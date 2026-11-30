@@ -1,6 +1,47 @@
 # 🗺️ UniFi MCP Server roadmap
 
-**Last updated:** November 21, 2026
+**Last updated:** November 29, 2026
+
+## 🚦 Development queue
+
+Work happens in this order. Each step is its own pull request and release, so it can be reviewed and rolled back by itself. Steps that change existing behavior get a major version.
+
+### 1. 2.2.1: docs and workflow hardening
+- [ ] README: turn on MFA for the UniFi account. With remote management on, that login guards the whole network.
+- [ ] README: say that the API key is a full-admin credential (`UNIFI_READ_ONLY` is enforced by this server, not by the key), and how to rotate it.
+- [ ] Docs: list what the Network API can't reach, so the AI doesn't try: IGMP snooping and querier, STP port modes (Edge/Infrastructure), BPDU guard and loop protection, port profiles, DHCP reservations, PPSK, SafeOps, UPnP, management VLAN, IDS/IPS, backups.
+- [ ] Docs: a change to the gateway's WAN, or to the network the console or access points connect through, can cut the cloud connector mid-change, and nothing rolls it back. Restarting the gateway does the same.
+- [ ] Docs: one line noting that client names, MACs and IPs go to the AI.
+- [ ] `claude.yml`: run on pull requests only when `@claude` is mentioned, like the issue triggers.
+
+### 2. 3.0.0: safe defaults (breaking)
+- [ ] `UNIFI_READ_ONLY` defaults to `true`; write tools need an explicit `false`.
+- [ ] Mark risky creates as destructive: `create_firewall_policy`, `create_acl_rule`, `create_network`, `create_wifi_broadcast`, `adopt_devices`. A new block rule or network can cause an outage as easily as a delete.
+- [ ] Guard `force` on deletes: check `get_network_references` first, and refuse `force` unless the caller confirms what will be orphaned.
+
+### 3. Live-console review (no code)
+- [ ] Read-only review of a real console's settings against the audit checks below, including the ones the API can't see. The results decide which checks step 4 includes first.
+
+### 4. 3.1.0: `audit_network` playbook (read-only)
+- [ ] Segmentation: `isolationEnabled` and `internetAccessEnabled` per network.
+- [ ] mDNS scope: `mdnsForwardingEnabled` per network; Wi-Fi mDNS proxy set to custom allow/block policies rather than auto. Warn that isolating a network blocks discovery across networks.
+- [ ] Rogue DHCP: `dhcpGuarding.trustedDhcpServerIpAddresses` set on each network.
+- [ ] Wi-Fi security: `pmfMode`, WPA3 or WPA2/WPA3, `clientIsolationEnabled` on guest and IoT, `groupRekeyIntervalSeconds`.
+- [ ] Firewall: user-defined policies use `connectionStateFilter` for return traffic and `loggingEnabled` where it matters. Note that built-in policies can't be edited and user-defined order is per zone pair.
+
+### 5. 3.2.0: blast-radius checks
+- [ ] `restart_device`: warn when the device is the gateway (cuts the cloud connector) or carries other devices' uplinks.
+- [ ] Power-cycle: check what's on the port first, and refuse an AP or switch uplink without explicit confirmation.
+
+### 6. Later
+- [ ] API key from the macOS Keychain or the MCP client instead of plain-text `secrets.env`
+- [ ] UniFi Protect API through the same cloud connector, generated from its spec
+- [ ] Typed request bodies for the most-used writes (firewall policy, network, Wi-Fi) instead of a free-form `body`
+- [ ] Optional local mode (direct to the console) using the same generated tools and a different base URL; the only route to settings the cloud API lacks
+- [ ] Change previews: show the diff between the current object and a planned `update_*` body (also catches edits made in the UniFi app since the last read)
+- [ ] Multi-console mode: pick the console per call instead of per server
+- [ ] Scheduled health summaries
+- [ ] Watch developer.ui.com for a Network API newer than 11.0.97 and regenerate
 
 ## ✅ 2.2.0: Network API v11.0.97 (done)
 
@@ -46,16 +87,3 @@ These depended on reaching the console directly, or called endpoints that aren't
 - The 26 hand-written status, host-listing and debug tools, replaced by `unifi_health`, `get_site_status`, `search_site` and the generated tools
 
 [troubleshooting.md](troubleshooting.md#a-tool-you-expected-is-missing) maps old tools to new ones.
-
-## 🔄 Next
-
-- [ ] UniFi Protect API through the same cloud connector, generated from its spec
-- [ ] Typed request bodies for the most-used writes (firewall policy, network, Wi-Fi) instead of a free-form `body`
-- [ ] Optional local mode (direct to the console) using the same generated tools and a different base URL
-- [ ] Watch developer.ui.com for a Network API newer than 11.0.97 and regenerate
-
-## 🌟 Later
-
-- [ ] Multi-console mode: pick the console per call instead of per server
-- [ ] Change previews: show the diff between the current object and a planned `update_*` body
-- [ ] Scheduled health summaries
