@@ -20,6 +20,7 @@ from unifi_mcp.guards import GUARDED
 from unifi_mcp.redact import redact, wrap as keep_secrets
 from unifi_mcp.audit import audit
 from unifi_mcp.setup_plan import plan as setup_plan
+from unifi_mcp import apply_setup
 from unifi_mcp.tools import FUNCTIONS, OPERATIONS
 
 ROOT = Path(__file__).resolve().parent
@@ -53,6 +54,32 @@ def register_api_tools() -> int:
         )
         count += 1
     return count
+
+# ========= Write helpers (only with UNIFI_READ_ONLY=false) =========
+def apply_network_setup(
+    plan_code: Annotated[str, Field(description="plan_code from plan_network_setup, sent once the user agrees to the plan.")],
+    tier: Annotated[Literal["essentials", "recommended", "hardened"], Field(description="The tier the plan was made for.")] = "recommended",
+    site_id: Annotated[Optional[str], Field(description="Site ID; empty = default site.")] = None,
+) -> Dict[str, Any]:
+    """Create what plan_network_setup planned, only if plan_code still matches. Wi-Fi is created off. Returns a run_id for undo_network_setup."""
+    return apply_setup.apply(tier, plan_code, site_id)
+
+def undo_network_setup(
+    run_id: Annotated[str, Field(description="run_id an apply_network_setup call returned.")],
+    site_id: Annotated[Optional[str], Field(description="Site ID; empty = the site of the run.")] = None,
+) -> Dict[str, Any]:
+    """Delete exactly what one apply_network_setup run created, newest first; objects renamed since are left alone."""
+    return apply_setup.undo(run_id, site_id)
+
+WRITE_HELPERS = {"apply_network_setup": apply_network_setup, "undo_network_setup": undo_network_setup}
+
+def register_write_helpers() -> int:
+    if uc.READ_ONLY:
+        return 0
+    for name, fn in WRITE_HELPERS.items():
+        mcp.add_tool(keep_secrets(fn), name=name,
+                     annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True))
+    return len(WRITE_HELPERS)
 
 # ========= Schema lookup =========
 _SPECS: Dict[str, Dict[str, Any]] = {}
@@ -258,6 +285,7 @@ def audit_network_prompt(tier: str = "recommended") -> str:
 
 # ========= Entrypoint =========
 api_tool_count = register_api_tools()
+write_helper_count = register_write_helpers()
 
 if __name__ == "__main__":
     uc.log(f"UniFi MCP (cloud) -> {uc.CLOUD_BASE}; {api_tool_count} API tools"

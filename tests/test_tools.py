@@ -20,6 +20,8 @@ import unifi_mcp.guards as guards
 import unifi_mcp.redact as redact
 import unifi_mcp.audit as audit_mod
 import unifi_mcp.setup_plan as setup_plan
+import unifi_mcp.apply_setup as apply_setup
+import tempfile
 import main
 
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -69,7 +71,7 @@ class CoverageTest(unittest.TestCase):
 
     def test_registered_tools_match_commands_md(self):
         names = {t.name for t in asyncio.run(main.mcp.list_tools())}
-        expected = {o["name"] for o in unifi_tools.OPERATIONS} | {n for n, _ in generate_tools.HELPERS}
+        expected = {o["name"] for o in unifi_tools.OPERATIONS} | {n for n, _ in generate_tools.HELPERS + generate_tools.WRITE_HELPERS}
         self.assertEqual(names, expected)
 
 class RequestShapeTest(unittest.TestCase):
@@ -739,12 +741,12 @@ class SetupPlanTest(unittest.TestCase):
     def test_recommended_creates_guest_and_iot_only(self):
         p = self.plan()
         self.assertEqual([(s["tool"], s["ref"]) for s in p["steps"]], [
-            ("create_network", "guest-network"), ("create_wifi_broadcast", "guest-wifi"),
+            ("create_custom_firewall_zone", "guest-zone"), ("create_network", "guest-network"), ("create_wifi_broadcast", "guest-wifi"),
             ("create_custom_firewall_zone", "iot-zone"), ("create_network", "iot-network"),
             ("create_firewall_policy", "iot-allow-from-internal"), ("create_wifi_broadcast", "iot-wifi")])
         self.assertTrue(all(s["tool"].startswith("create_") for s in p["steps"]), "the plan only creates")
-        guest = p["steps"][0]["body"]
-        self.assertEqual(guest["zoneId"], "11111111-0000-0000-0000-000000000005")  # the Hotspot zone
+        guest = p["steps"][1]["body"]
+        self.assertEqual(guest["zoneId"], "$ref:guest-zone.id")  # a zone of its own (the API can't create in Hotspot)
         self.assertTrue(guest["isolationEnabled"])
         self.assertEqual(guest["dhcpGuarding"]["trustedDhcpServerIpAddresses"], [guest["ipv4Configuration"]["hostIpAddress"]])
         for s in p["steps"]:
@@ -769,7 +771,7 @@ class SetupPlanTest(unittest.TestCase):
         self.assertNotIn("cameras-network", {s["ref"] for s in p["steps"]})
 
     def test_tier_and_exceptions_limit_the_plan(self):
-        self.assertEqual({s["ref"] for s in self.plan("essentials")["steps"]}, {"guest-network", "guest-wifi"})
+        self.assertEqual({s["ref"] for s in self.plan("essentials")["steps"]}, {"guest-zone", "guest-network", "guest-wifi"})
         mock.patch.stopall()
         p = self.plan(accept="setup.segment:Guest = guests use the neighbour's Wi-Fi; wifi.open:Open")
         self.assertNotIn("guest-network", {s["ref"] for s in p["steps"]})
@@ -789,7 +791,7 @@ class SetupPlanTest(unittest.TestCase):
             return d
         with mock.patch.object(unifi_tools, "get_network_details", taken), mock.patch.dict(os.environ, {"UNIFI_AUDIT_ACCEPT": ""}):
             p = main.plan_network_setup(site_id="site-1", tier="essentials")
-        body = p["steps"][0]["body"]
+        body = p["steps"][1]["body"]
         self.assertEqual(body["vlanId"], 51)
         self.assertNotEqual(body["ipv4Configuration"]["hostIpAddress"], "192.168.51.1")
 
@@ -803,6 +805,129 @@ class SetupPlanTest(unittest.TestCase):
         self.assertEqual(sent, [], "every read is mocked; nothing else may be called")
         tools = {t.name: t for t in asyncio.run(main.mcp.list_tools())}
         self.assertTrue(tools["plan_network_setup"].annotations.readOnlyHint)
+
+class ApplySetupTest(unittest.TestCase):
+    console = AuditTest.console
+    Z = AuditTest.Z
+
+    def setUp(self):
+        for p in self.console():
+            p.start()
+        self.addCleanup(mock.patch.stopall)
+        self.tmp = Path(tempfile.mkdtemp()) / "setup-runs.json"
+        mock.patch.object(apply_setup, "RUNS", self.tmp).start()
+        mock.patch.dict(os.environ, {"UNIFI_AUDIT_ACCEPT": ""}).start()
+        self.made, self.deleted, self.fail_on = {}, [], None
+        def creator(kind):
+            def create(body, site_id=None):
+                if kind == self.fail_on:
+                    echoed = (body.get("securityConfiguration") or {}).get("passphrase", "")
+                    raise uc.UniFiHTTPError(f"400 api.validation: passphrase {echoed} too weak")
+                oid = f"{kind}-{len(self.made) + 1}"
+                self.made[oid] = dict(body, id=oid)
+                return {"id": oid, "name": body.get("name")}
+            return create
+        def getter(param):
+            def get(site_id=None, **kw):
+                oid = kw[param]
+                if oid not in self.made:
+                    raise uc.UniFiHTTPError("404")
+                return self.made[oid]
+            return get
+        def deleter(param):
+            def delete(site_id=None, **kw):
+                self.deleted.append(kw[param])
+                self.made.pop(kw[param])
+            return delete
+        for kind, (g, d, param) in {"create_custom_firewall_zone": ("get_firewall_zone", "delete_custom_firewall_zone", "firewall_zone_id"),
+                                    "create_network": ("get_network_details_created", "delete_network", "network_id"),
+                                    "create_firewall_policy": ("get_firewall_policy", "delete_firewall_policy", "firewall_policy_id"),
+                                    "create_wifi_broadcast": ("get_wifi_broadcast_details_created", "delete_wifi_broadcast", "wifi_broadcast_id")}.items():
+            mock.patch.object(unifi_tools, kind, creator(kind)).start()
+            mock.patch.object(unifi_tools, d, deleter(param)).start()
+            if not g.endswith("_created"):
+                mock.patch.object(unifi_tools, g, getter(param)).start()
+        # network and Wi-Fi getters also serve the console's existing objects to the planner
+        for name, param in (("get_network_details", "network_id"), ("get_wifi_broadcast_details", "wifi_broadcast_id")):
+            existing = getattr(unifi_tools, name)
+            def both(site_id=None, _existing=existing, _param=param, **kw):
+                return self.made[kw[_param]] if kw[_param] in self.made else _existing(site_id=site_id, **kw)
+            mock.patch.object(unifi_tools, name, both).start()
+
+    def tool(self, name):
+        return {t.name: t for t in main.mcp._tool_manager.list_tools()}[name].fn
+
+    def test_wrong_code_creates_nothing(self):
+        with self.assertRaisesRegex(guards.UniFiGuardError, "plan_code doesn't match") as cm:
+            self.tool("apply_network_setup")(plan_code="nope", tier="recommended", site_id="site-1")
+        self.assertEqual(self.made, {})
+        self.assertIn("create_network", str(cm.exception))
+
+    def test_apply_fills_refs_keeps_passphrases_out_and_undo_removes_it_all(self):
+        plan = main.plan_network_setup(site_id="site-1")
+        out = self.tool("apply_network_setup")(plan_code=plan["plan_code"], tier="recommended", site_id="site-1")
+        refs = {c["ref"]: c["id"] for c in out["created"]}
+        self.assertEqual(list(refs), [s["ref"] for s in plan["steps"]])
+        self.assertEqual(self.made[refs["guest-network"]]["zoneId"], refs["guest-zone"])
+        iot_net, policy, iot_wifi = self.made[refs["iot-network"]], self.made[refs["iot-allow-from-internal"]], self.made[refs["iot-wifi"]]
+        self.assertEqual(iot_net["zoneId"], refs["iot-zone"])
+        self.assertEqual(policy["destination"]["zoneId"], refs["iot-zone"])
+        self.assertEqual(iot_wifi["network"]["networkId"], refs["iot-network"])
+        secret = iot_wifi["securityConfiguration"]["passphrase"]
+        self.assertNotEqual(secret, setup_plan.GENERATED)
+        self.assertGreaterEqual(len(secret), 24)
+        self.assertNotEqual(secret, self.made[refs["guest-wifi"]]["securityConfiguration"]["passphrase"])
+        self.assertNotIn(secret, json.dumps(out))
+        self.assertNotIn(secret, self.tmp.read_text())
+        self.assertFalse(iot_wifi["enabled"])
+        runs = json.loads(self.tmp.read_text())
+        self.assertTrue(runs[out["run_id"]]["finished"])
+        self.made[refs["guest-network"]]["name"] = "Guest (mine now)"  # renamed since: left alone
+        undone = self.tool("undo_network_setup")(run_id=out["run_id"])
+        self.assertEqual(self.deleted, [refs[r] for r in ("iot-wifi", "iot-allow-from-internal", "iot-network", "iot-zone", "guest-wifi", "guest-zone")])
+        self.assertEqual([i["ref"] for i in undone["left_alone"]], ["guest-network"])
+        self.assertEqual(list(self.made), [refs["guest-network"]])
+
+    def test_a_failed_step_stops_and_reports_the_run(self):
+        self.fail_on = "create_wifi_broadcast"
+        plan = main.plan_network_setup(site_id="site-1")
+        with self.assertRaisesRegex(guards.UniFiGuardError, "Stopped at step 3 of 7") as cm:
+            self.tool("apply_network_setup")(plan_code=plan["plan_code"], tier="recommended", site_id="site-1")
+        self.assertIn("passphrase [REDACTED] too weak", str(cm.exception), "the generated passphrase is scrubbed")
+        self.assertNotIn("[REDACTED] too weak", self.tmp.read_text().replace("passphrase [REDACTED] too weak", ""))
+        run_id = re.search(r"run_id='([^']+)'", str(cm.exception)).group(1)
+        self.assertEqual(len(json.loads(self.tmp.read_text())[run_id]["created"]), 2)
+        self.tool("undo_network_setup")(run_id=run_id)
+        self.assertEqual(self.made, {})
+
+    def test_undo_retries_and_never_mistakes_an_error_for_gone(self):
+        plan = main.plan_network_setup(site_id="site-1", tier="essentials")
+        out = self.tool("apply_network_setup")(plan_code=plan["plan_code"], tier="essentials", site_id="site-1")
+        zone_id = out["created"][0]["id"]
+        calls = {"n": 0}
+        real_get = unifi_tools.get_firewall_zone
+        def flaky(site_id=None, **kw):
+            calls["n"] += 1
+            raise uc.UniFiHTTPError("GET .../zones -> 500 Internal Server Error")
+        with mock.patch.object(apply_setup, "_sleep", lambda s: None), mock.patch.object(unifi_tools, "get_firewall_zone", flaky):
+            first = self.tool("undo_network_setup")(run_id=out["run_id"])
+        self.assertEqual(calls["n"], 2, "one retry")
+        self.assertIn(zone_id, self.made, "an error is not 'already gone'")
+        self.assertIn("run undo again", first["left_alone"][0]["why"])
+        second = self.tool("undo_network_setup")(run_id=out["run_id"])  # the console is back
+        self.assertEqual([i["ref"] for i in second["removed"]], ["guest-zone"])
+        self.assertEqual(self.made, {})
+
+    def test_undo_only_knows_recorded_runs(self):
+        with self.assertRaisesRegex(guards.UniFiGuardError, "No setup run"):
+            self.tool("undo_network_setup")(run_id="20260101-000000-abcdef")
+
+    def test_write_helpers_need_write_mode(self):
+        with mock.patch.object(uc, "READ_ONLY", True):
+            self.assertEqual(main.register_write_helpers(), 0)
+        tools = {t.name: t for t in asyncio.run(main.mcp.list_tools())}
+        for name in ("apply_network_setup", "undo_network_setup"):
+            self.assertTrue(tools[name].annotations.destructiveHint)
 
 class DescriptionTest(unittest.TestCase):
     def test_filter_tables_move_to_describe_operation(self):
@@ -824,19 +949,19 @@ class DescriptionTest(unittest.TestCase):
         tools = asyncio.run(main.mcp.list_tools())
         size = len(json.dumps([t.model_dump(mode="json") for t in tools]))
         # A ratchet: 123 KB before 2.3.1, 104 KB after. Raise it only for new tools, not longer text.
-        self.assertLess(size, 107_000, "tool descriptions grew; the AI reads every byte on every turn")
+        self.assertLess(size, 109_000, "tool descriptions grew; the AI reads every byte on every turn")
 
 class DocsTest(unittest.TestCase):
     """Counts and versions in the README and agent card follow the generated tools."""
     def counts(self):
-        ops = unifi_tools.OPERATIONS
-        network = sum(o["api"] == "network" for o in ops)
-        read_only = sum(o["read_only"] for o in ops)
+        # From what the server actually registers (the tests run in write mode), not from the generator's lists
+        tools = asyncio.run(main.mcp.list_tools())
+        read_only = sum(bool(t.annotations.readOnlyHint) for t in tools)
         return {
-            "total": len(ops) + len(generate_tools.HELPERS),
-            "network": network,
-            "read_only_registered": read_only + len(generate_tools.HELPERS),
-            "can_change": len(ops) - read_only,
+            "total": len(tools),
+            "network": sum(o["api"] == "network" for o in unifi_tools.OPERATIONS),
+            "read_only_registered": read_only,
+            "can_change": len(tools) - read_only,
         }
 
     def test_readme_counts_and_version(self):
@@ -859,12 +984,12 @@ class DocsTest(unittest.TestCase):
                          {u for u, _ in generate_tools.RESOURCES})
         self.assertEqual({p.name for p in asyncio.run(main.mcp.list_prompts())}, {n for n, _ in generate_tools.PROMPTS})
         readme = (ROOT / "README.md").read_text()
-        for name in [n for n, _ in generate_tools.HELPERS] + [o["name"] for o in unifi_tools.OPERATIONS]:
+        for name in [n for n, _ in generate_tools.HELPERS + generate_tools.WRITE_HELPERS] + [o["name"] for o in unifi_tools.OPERATIONS]:
             self.assertIn(f"`{name}`", readme, name)
 
     def test_agent_card_confirmation_list_matches_destructive_tools(self):
         card = json.loads((ROOT / "docs/agent-card.json").read_text())
-        destructive = {o["name"] for o in unifi_tools.OPERATIONS if o["destructive"]}
+        destructive = {o["name"] for o in unifi_tools.OPERATIONS if o["destructive"]} | {n for n, _ in generate_tools.WRITE_HELPERS}
         self.assertEqual(set(card["safety"]["confirmation_required"]), destructive)
 
     def test_agent_card_counts_and_version(self):

@@ -1,8 +1,8 @@
 {
   "$schema": "https://modelcontextprotocol.io/schemas/agent-card.schema.json",
   "name": "UniFi MCP Server",
-  "description": "Cloud-only MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.61 operations, reached through the Site Manager cloud connector at api.ui.com, plus the 9 Site Manager API operations and 7 helpers.",
-  "version": "3.4.0",
+  "description": "Cloud-only MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.61 operations, reached through the Site Manager cloud connector at api.ui.com, plus the 9 Site Manager API operations and 9 helpers (2 of them only in write mode).",
+  "version": "3.5.0",
   "url": "https://github.com/ry-ops/unifi-mcp-server",
   "protocol": {
     "type": "mcp",
@@ -109,7 +109,7 @@
     },
     {
       "name": "security_policy",
-      "description": "Audit security against a tier (essentials, recommended, hardened) and plan the new segments a tier needs, both read-only, and manage firewall zones and policies and their order, ACL rules, DNS policies and traffic matching lists.",
+      "description": "Audit security against a tier (essentials, recommended, hardened) and plan the new segments a tier needs, both read-only; apply or undo such a plan in write mode; and manage firewall zones and policies and their order, ACL rules, DNS policies and traffic matching lists.",
       "category": "security",
       "prompts": [
         "audit_network",
@@ -118,6 +118,8 @@
       "tools": [
         "audit_network",
         "plan_network_setup",
+        "apply_network_setup",
+        "undo_network_setup",
         "list_firewall_policies",
         "create_firewall_policy",
         "get_user_defined_firewall_policy_ordering",
@@ -332,11 +334,14 @@
       "delete_traffic_matching_list",
       "update_traffic_matching_list",
       "delete_wifi_broadcast",
-      "update_wifi_broadcast"
+      "update_wifi_broadcast",
+      "apply_network_setup",
+      "undo_network_setup"
     ],
     "forced_delete_guard": "delete_network and delete_wifi_broadcast with force=true return the impact and a confirm_force code; they delete only when the code is sent back",
     "secret_redaction": "Wi-Fi passphrases and Hotspot guest passwords come back as [REDACTED]; sending [REDACTED] in update_wifi_broadcast keeps the current value. UNIFI_SHOW_SECRETS=true turns it off.",
-    "blast_radius_guard": "execute_adopted_device_action (RESTART of the gateway or a device others uplink through) and execute_port_action (POWER_CYCLE of a powered port on a switch others uplink through) refuse on the first call with the devices that would go offline and a confirm_impact code."
+    "blast_radius_guard": "execute_adopted_device_action (RESTART of the gateway or a device others uplink through) and execute_port_action (POWER_CYCLE of a powered port on a switch others uplink through) refuse on the first call with the devices that would go offline and a confirm_impact code.",
+    "setup_plan_guard": "apply_network_setup runs only with the plan_code of the plan as it is now; it only creates, Wi-Fi off, passphrases generated server-side and never returned; undo_network_setup deletes exactly what one recorded run created."
   },
   "metadata": {
     "license": "MIT",

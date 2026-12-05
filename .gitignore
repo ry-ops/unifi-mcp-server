@@ -14,3 +14,6 @@ secrets.env
 !secrets.env.example
 *.env
 .env
+
+# Records of apply_network_setup runs (ids it created, for undo_network_setup)
+setup-runs.json
