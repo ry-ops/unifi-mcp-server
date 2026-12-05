@@ -83,13 +83,13 @@ Workspaces, workspace admins, devices, device detail, device clients, and three 
 
 Work happens in this order. Each step is its own pull request and release, so it can be reviewed and rolled back by itself. Steps that change existing behavior get a major version.
 
-### 1. 2.2.1: docs and workflow hardening
-- [ ] README: turn on MFA for the UniFi account. With remote management on, that login guards the whole network.
-- [ ] README: say that the API key is a full-admin credential (`UNIFI_READ_ONLY` is enforced by this server, not by the key), and how to rotate it.
-- [ ] Docs: list what the Network API can't reach, so the AI doesn't try: IGMP snooping and querier, STP port modes (Edge/Infrastructure), BPDU guard and loop protection, port profiles, DHCP reservations, PPSK, SafeOps, UPnP, management VLAN, IDS/IPS, backups.
-- [ ] Docs: a change to the gateway's WAN, or to the network the console or access points connect through, can cut the cloud connector mid-change, and nothing rolls it back. Restarting the gateway does the same.
+### 1. Docs and workflow hardening (after 3.0.1)
+- [x] README: turn on MFA for the UniFi account. With remote management on, that login guards the whole network.
+- [x] README: say that the API key is a full-admin credential (`UNIFI_READ_ONLY` is enforced by this server, not by the key), and how to rotate it.
+- [x] Docs: list what the Network API can't reach, so the AI doesn't try. Checked against the v11.1.61 spec: PPSK *is* reachable (`presharedKeys`), so it came off the list; port VLANs, port forwarding, routes, firmware upgrades, client block/kick and admins went on. The list is in troubleshooting.md and in the server's MCP instructions, which the AI sees every session.
+- [x] Docs: a change to the gateway's WAN, or to the network the console or access points connect through, can cut the cloud connector mid-change, and nothing rolls it back. Restarting the gateway does the same.
 - [x] Docs: one line noting that client names, MACs and IPs go to the AI (done in 3.0.1, with the secret redaction).
-- [ ] `claude.yml`: run on pull requests only when `@claude` is mentioned, like the issue triggers.
+- [x] `claude.yml`: run on pull requests only when `@claude` is mentioned in a review or review comment, like the issue triggers.
 
 ### 2. 2.3.0: Network API v11.1.61
 - [x] Bundle `specs/network-v11.1.61.openapi.json`, drop 11.0.97, and regenerate: 79 Network tools, 93 in all
@@ -119,7 +119,7 @@ The console review (below) found that `get_wifi_broadcast_details` returns Wi-Fi
 - [x] Redact secrets in every tool result, error message, helper and resource by default. Fields come from the specs at generate time (`passphrase`, `password`, which covers Wi-Fi, pre-shared keys and guest passwords), with a name pattern as a backstop for responses the specs don't describe
 - [x] `update_wifi_broadcast` (a full replace): `[REDACTED]` in the body is replaced with the current value before sending (pre-shared keys matched by network); a create with `[REDACTED]` is refused. Checked live as a dry run: every broadcast round-trips exactly
 - [x] `UNIFI_SHOW_SECRETS=true` to opt out, documented next to a "what reaches the AI" note (which also covers that step 1 item)
-- [ ] Release notes: say which versions returned passphrases, and suggest rotating Wi-Fi passwords that an AI client may have read
+- [x] Release notes: say which versions returned passphrases, and suggest rotating Wi-Fi passwords that an AI client may have read
 
 ### 6. Live-console review (no code)
 - [x] Read-only review of a real console (UDM Pro, Network 11.1.61) against the audit checks below. Results stay private; what they mean for step 7:

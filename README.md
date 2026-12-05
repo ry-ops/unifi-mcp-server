@@ -75,7 +75,12 @@ The full list, with each tool's HTTP call and whether it changes anything, is in
 
 You need **Python 3.12+** with [`uv`](https://github.com/astral-sh/uv), and a UniFi console with remote management turned on and linked to your UniFi account.
 
-**1. Get an API key.** At [unifi.ui.com](https://unifi.ui.com), go to **Settings → API Keys** and choose **Create New API Key**. Use the account that owns the console: a key from another account sees no consoles.
+**1. Secure the account, then get an API key.**
+
+- **Turn on multi-factor authentication** for your UniFi account first. With remote management on, that login reaches your whole network from the internet, and so does anything holding a key it created.
+- At [unifi.ui.com](https://unifi.ui.com), go to **Settings → API Keys** and choose **Create New API Key**. Use the account that owns the console: a key from another account sees no consoles.
+- **Treat the key like the account's password.** A personal key reaches every console the account owns, and an organization key every console in the organization. Assume it can make any change the API allows: `UNIFI_READ_ONLY` limits what this server does, not what the key can do.
+- **To rotate it:** create a new key, put it in `secrets.env`, restart the server and run `unifi_health`, then delete the old key at unifi.ui.com. Do the same right away if the key may have leaked.
 
 **2. Install**
 
@@ -136,6 +141,7 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 - **36 tools can change your network.** 4 create things that can't cut traffic (firewall zones, DNS policies, traffic matching lists, vouchers). 32 can disrupt it: they delete, replace or restart things, end a guest's access, or create the kind of object that can cause an outage as easily as a delete (firewall policies, ACL rules, networks, Wi-Fi, adopted devices). The **playbooks** tell the AI to read first, fetch the schema, and confirm with you. Apart from forced deletes (below), the **tools themselves don't enforce confirmation**, so keep your MCP client's tool approval on.
 - **Secrets stay out of the AI's context.** Since 3.0.1, Wi-Fi passphrases and Hotspot guest passwords come back as `[REDACTED]`, in results and in error messages. Send `[REDACTED]` back in `update_wifi_broadcast` and the server keeps the current password. `UNIFI_SHOW_SECRETS=true` turns this off. **Versions before 3.0.1 returned Wi-Fi passphrases** from `get_wifi_broadcast_details`; if an AI client read your Wi-Fi config with one, consider changing those passwords.
 - **What does reach the AI:** names, MAC and IP addresses of clients and devices, network and firewall settings. That's what the tools are for, so use an MCP client and model provider you're comfortable sharing that with.
+- **Some changes can cut the server off mid-change.** Everything goes through UniFi's cloud connector, which runs on the console. Changing the gateway's WAN, or the network the console and access points use (usually the default network), or restarting the gateway, can drop that link partway through. Nothing rolls a half-applied change back, and the AI can't reach the console to fix it. Make those changes on site or with a way back in.
 - **Forced deletes show what they'd orphan.** `delete_network` and `delete_wifi_broadcast` with `force=true` don't delete on the first call. They return what still uses the object and a `confirm_force` code, and only delete when that code comes back. If the references change in between, the code stops working.
 - **Every tool carries MCP hints** (`readOnlyHint`, `destructiveHint`, `idempotentHint`), so clients that respect them can auto-approve reads and stop on the rest.
 - **`UNIFI_READ_ONLY=true`** (the default) registers only the 57 tools that can't change anything.
@@ -221,7 +227,7 @@ Call `describe_operation` with the tool's name to get the full body schema, incl
 Run `uv run python main.py` in a terminal. The server logs to stderr and stays quiet on stdout, which carries the MCP protocol, so any stray output there is a bug.
 </details>
 
-There's more in [docs/troubleshooting.md](docs/troubleshooting.md) and [docs/network-playbook.md](docs/network-playbook.md).
+There's more in [docs/troubleshooting.md](docs/troubleshooting.md) and [docs/network-playbook.md](docs/network-playbook.md). [What the API can't reach](docs/troubleshooting.md#what-the-api-cant-reach) lists the settings no tool can change.
 
 ## 🗺️ Roadmap
 
