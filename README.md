@@ -96,6 +96,7 @@ UNIFI_SITE_ID=      # only needed if the console has several sites and none is "
 UNIFI_READ_ONLY=true  # the default; false turns on tools that change the network
 UNIFI_TIMEOUT_S=30  # seconds, 1-600
 UNIFI_MAX_ITEMS=1000  # most items all_pages returns
+UNIFI_SHOW_SECRETS=false  # true shows Wi-Fi passphrases and guest passwords to the AI
 ```
 
 **4. Check it**
@@ -133,6 +134,8 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 
 - **Read-only by default.** Since 3.0.0 the server registers only the 57 tools that can't change anything unless `UNIFI_READ_ONLY=false` is set. A missing setting never means "may change the network", and a value that isn't true or false stops the server at startup.
 - **36 tools can change your network.** 4 create things that can't cut traffic (firewall zones, DNS policies, traffic matching lists, vouchers). 32 can disrupt it: they delete, replace or restart things, end a guest's access, or create the kind of object that can cause an outage as easily as a delete (firewall policies, ACL rules, networks, Wi-Fi, adopted devices). The **playbooks** tell the AI to read first, fetch the schema, and confirm with you. Apart from forced deletes (below), the **tools themselves don't enforce confirmation**, so keep your MCP client's tool approval on.
+- **Secrets stay out of the AI's context.** Since 3.0.1, Wi-Fi passphrases and Hotspot guest passwords come back as `[REDACTED]`, in results and in error messages. Send `[REDACTED]` back in `update_wifi_broadcast` and the server keeps the current password. `UNIFI_SHOW_SECRETS=true` turns this off. **Versions before 3.0.1 returned Wi-Fi passphrases** from `get_wifi_broadcast_details`; if an AI client read your Wi-Fi config with one, consider changing those passwords.
+- **What does reach the AI:** names, MAC and IP addresses of clients and devices, network and firewall settings. That's what the tools are for, so use an MCP client and model provider you're comfortable sharing that with.
 - **Forced deletes show what they'd orphan.** `delete_network` and `delete_wifi_broadcast` with `force=true` don't delete on the first call. They return what still uses the object and a `confirm_force` code, and only delete when that code comes back. If the references change in between, the code stops working.
 - **Every tool carries MCP hints** (`readOnlyHint`, `destructiveHint`, `idempotentHint`), so clients that respect them can auto-approve reads and stop on the rest.
 - **`UNIFI_READ_ONLY=true`** (the default) registers only the 57 tools that can't change anything.
@@ -222,7 +225,7 @@ There's more in [docs/troubleshooting.md](docs/troubleshooting.md) and [docs/net
 
 ## 🗺️ Roadmap
 
-What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. **3.0.0** makes read-only the default, marks risky creates destructive, and guards forced deletes.
+What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. **3.0.0** makes read-only the default, marks risky creates destructive, and guards forced deletes. **3.0.1** keeps Wi-Fi passphrases and guest passwords out of tool results.
 
 > **Upgrading to 3.0.0:** if you use tools that change your network, set `UNIFI_READ_ONLY=false` in `secrets.env` or your MCP client's environment. Without it the server now starts read-only. Release notes are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
 

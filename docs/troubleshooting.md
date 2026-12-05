@@ -81,6 +81,12 @@ Every request is retried up to 3 times, waiting as long as `Retry-After` says (a
 ### "force=true needs the list of what uses network ..."
 The console couldn't return the network's references. On Network 11.1.61 `get_network_references` answers 500 for some networks (seen on the default network and one VLAN). The guard won't force a delete it can't check. Delete without `force` to let the console check references itself, or remove what uses the network first.
 
+### A password shows as `[REDACTED]`
+Tool results hide Wi-Fi passphrases and Hotspot guest passwords (3.0.1), because whatever a tool returns goes to the AI. To change something else on a Wi-Fi broadcast, send the object back with `[REDACTED]` left in place: `update_wifi_broadcast` swaps in the current password before it saves. To set a new password, put the new value in its place. If you need the AI to see the real values, set `UNIFI_SHOW_SECRETS=true` and restart the server.
+
+### "... can't take [REDACTED]" or "matches 0 current entries"
+A create has no current password to keep, so it needs the real value. On an update, a pre-shared key entry with `[REDACTED]` is matched to the current entry with the same network; if you changed its network or added a new entry, give the real passphrase for it.
+
 ## MCP client problems
 
 ### "Server disconnected" right after start
