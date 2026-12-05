@@ -493,6 +493,12 @@ class DocsTest(unittest.TestCase):
         self.assertIn(f"**{c['can_change']} tools can change your network.**", readme)
         self.assertIn(f"registers only the {c['read_only_registered']} tools", readme)
 
+    def test_server_instructions_reach_the_client(self):
+        self.assertEqual(main.mcp._mcp_server.instructions, main.INSTRUCTIONS)
+        for must in ("Read-only by default", "[REDACTED]", "can cut the connector", "The API can't reach"):
+            self.assertIn(must, main.INSTRUCTIONS)
+        self.assertLess(len(main.INSTRUCTIONS), 1500, "instructions are read every session; keep them short")
+
     def test_agent_card_confirmation_list_matches_destructive_tools(self):
         card = json.loads((ROOT / "docs/agent-card.json").read_text())
         destructive = {o["name"] for o in unifi_tools.OPERATIONS if o["destructive"]}

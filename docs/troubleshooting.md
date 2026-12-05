@@ -64,7 +64,7 @@ No password can be issued right now, for example because personal Wi-Fi password
 Check the syntax: `name.like('U*')`, `state.eq('ONLINE')`, `and(type.eq('WIRED'),name.like('pve*'))`. Each list tool's description lists the fields it can filter on and the functions each field allows.
 
 ### Timeouts
-The cloud connector adds a round trip. Raise `UNIFI_TIMEOUT_S` (default 30, 1 to 600). The server won't start with a value that isn't a whole number in that range, and says so on stderr.
+The cloud connector adds a round trip, and it ends any request to the console that takes longer than **25 seconds**. Raising `UNIFI_TIMEOUT_S` (default 30, 1 to 600) past that only helps Site Manager calls. For a slow Network call, fetch less: a `filter`, a smaller `limit`, or no `all_pages`. The connector also caps responses at 10 MB and each console at 100 requests a minute. The server won't start with a `UNIFI_TIMEOUT_S` that isn't a whole number in range, and says so on stderr.
 
 ### "The cloud connector couldn't reach the console"
 The connector answered 502, 503 or 504 four times in a row (reads are retried 3 times with backoff). The console is offline, rebooting, or has lost its internet link. `cloud_list_hosts` and unifi.ui.com show its state. Writes aren't retried on these errors, because the change may have reached the console; read the object back before trying again.
@@ -100,6 +100,17 @@ The server writes its logs to **stderr** and nothing to stdout, because stdout c
 
 ### The server can't find `secrets.env`
 It reads `secrets.env` from the folder `main.py` is in, wherever the client starts it. Environment variables set by the client win over the file.
+
+### What the API can't reach
+The UniFi Network API (v11.1.61) has no endpoint for these, so no tool can read or change them. Use the UniFi app or the console's web UI:
+
+- **Switching:** IGMP snooping and querier, STP and port modes (Edge, Infrastructure), BPDU guard, loop protection, port profiles, a port's native and tagged VLANs, and port names. For ports the API can only power-cycle PoE.
+- **Gateway:** port forwarding, static and policy-based routes, UPnP, IDS/IPS (threat management), SafeOps.
+- **Network:** DHCP reservations (fixed IPs), the management VLAN.
+- **Clients and devices:** blocking or kicking a client (guest access can be ended), locating a device, firmware upgrades (the API only says whether one is waiting), speed tests.
+- **Console:** backups, admins and users.
+
+Wi-Fi private pre-shared keys (PPSK) *are* reachable: they're the `presharedKeys` of a WPA2 broadcast.
 
 ### A tool you expected is missing
 - **Read-only is the default since 3.0.0.** The 36 tools that can change things are only registered with `UNIFI_READ_ONLY=false`. `unifi_health` says which mode the server is in. Restart the server after changing it.

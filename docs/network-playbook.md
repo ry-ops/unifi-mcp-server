@@ -42,6 +42,8 @@ List tools return 25 items by default. Ask for "all of them" and the AI passes `
 
 `update_*` tools replace the whole object (PUT), so the AI should fetch the current object, change only what you asked, and send it all back. `patch_firewall_policy` is the one partial update.
 
+> **Changes that can cut the connection:** the server reaches the console through UniFi's cloud connector. Changing the gateway's WAN, or the network the console and access points use, or restarting the gateway, can drop that link mid-change with nothing to roll it back. Do those on site.
+
 ## 🔴 Firewall and policy (use the `change_firewall_safely` playbook)
 
 1. **Read:** `list_firewall_zones`, `list_firewall_policies` (82 policies is normal; most are built-in).
