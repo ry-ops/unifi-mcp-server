@@ -19,6 +19,7 @@ import unifi_mcp.tools as unifi_tools
 import unifi_mcp.guards as guards
 import unifi_mcp.redact as redact
 import unifi_mcp.audit as audit_mod
+import unifi_mcp.setup_plan as setup_plan
 import main
 
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -465,7 +466,8 @@ class AuditTest(unittest.TestCase):
         zones = [{"id": z["int"], "name": "Internal", "networkIds": ["n1", "n2", "n3"], "metadata": {"origin": "SYSTEM_DEFINED"}},
                  {"id": z["iot"], "name": "IoT", "networkIds": [], "metadata": {"origin": "USER_DEFINED"}},
                  {"id": z["empty"], "name": "Spare", "networkIds": [], "metadata": {"origin": "USER_DEFINED"}},
-                 {"id": z["ext"], "name": "External", "networkIds": [], "metadata": {"origin": "SYSTEM_DEFINED"}}]
+                 {"id": z["ext"], "name": "External", "networkIds": [], "metadata": {"origin": "SYSTEM_DEFINED"}},
+                 {"id": "11111111-0000-0000-0000-000000000005", "name": "Hotspot", "networkIds": [], "metadata": {"origin": "SYSTEM_DEFINED"}}]
         def pol(name, src, dst, action, origin="USER_DEFINED", index=10000, **kw):
             return {"id": name, "name": name, "enabled": kw.pop("enabled", True), "index": index, "action": {"type": action},
                     "source": {"zoneId": z[src], **kw.pop("source", {})}, "destination": {"zoneId": z[dst]},
@@ -723,6 +725,85 @@ class BlastRadiusTest(unittest.TestCase):
             self.assertIn("confirm_impact", tools[name].inputSchema["properties"])
             self.assertTrue(tools[name].annotations.destructiveHint)
 
+class SetupPlanTest(unittest.TestCase):
+    console = AuditTest.console
+    Z = AuditTest.Z
+
+    def plan(self, tier="recommended", extra=(), accept=""):
+        for p in self.console() + list(extra):
+            p.start()
+        self.addCleanup(mock.patch.stopall)
+        with mock.patch.dict(os.environ, {"UNIFI_AUDIT_ACCEPT": accept}):
+            return main.plan_network_setup(site_id="site-1", tier=tier)
+
+    def test_recommended_creates_guest_and_iot_only(self):
+        p = self.plan()
+        self.assertEqual([(s["tool"], s["ref"]) for s in p["steps"]], [
+            ("create_network", "guest-network"), ("create_wifi_broadcast", "guest-wifi"),
+            ("create_custom_firewall_zone", "iot-zone"), ("create_network", "iot-network"),
+            ("create_firewall_policy", "iot-allow-from-internal"), ("create_wifi_broadcast", "iot-wifi")])
+        self.assertTrue(all(s["tool"].startswith("create_") for s in p["steps"]), "the plan only creates")
+        guest = p["steps"][0]["body"]
+        self.assertEqual(guest["zoneId"], "11111111-0000-0000-0000-000000000005")  # the Hotspot zone
+        self.assertTrue(guest["isolationEnabled"])
+        self.assertEqual(guest["dhcpGuarding"]["trustedDhcpServerIpAddresses"], [guest["ipv4Configuration"]["hostIpAddress"]])
+        for s in p["steps"]:
+            if s["tool"] == "create_wifi_broadcast":
+                self.assertFalse(s["body"]["enabled"], "Wi-Fi is created turned off")
+                self.assertEqual(s["body"]["securityConfiguration"]["passphrase"], setup_plan.GENERATED)
+                self.assertTrue(s["body"]["clientIsolationEnabled"])
+        defined = set()
+        for s in p["steps"]:  # every $ref points at an earlier step
+            for ref in re.findall(r"\$ref:([\w-]+)\.id", json.dumps(s["body"])):
+                self.assertIn(ref, defined, s["ref"])
+            defined.add(s["ref"])
+        self.assertEqual(p["plan_code"], setup_plan.plan_code(p["steps"]))
+        self.assertIn("wifi.open:Open", {m["id"] for m in p["manual"]})
+        self.assertEqual(next(m for m in p["manual"] if m["id"] == "wifi.open:Open")["tool"], "update_wifi_broadcast")
+
+    def test_existing_segment_is_skipped_and_moving_it_is_manual(self):
+        p = self.plan("hardened")
+        self.assertIn({"segment": "Cameras", "reason": "network 'CAMS' already covers it"}, p["skipped_segments"])
+        (move,) = [m for m in p["manual"] if m["id"] == "setup.segment:Cameras"]
+        self.assertIn("a zone of its own", move["change"])
+        self.assertNotIn("cameras-network", {s["ref"] for s in p["steps"]})
+
+    def test_tier_and_exceptions_limit_the_plan(self):
+        self.assertEqual({s["ref"] for s in self.plan("essentials")["steps"]}, {"guest-network", "guest-wifi"})
+        mock.patch.stopall()
+        p = self.plan(accept="setup.segment:Guest = guests use the neighbour's Wi-Fi; wifi.open:Open")
+        self.assertNotIn("guest-network", {s["ref"] for s in p["steps"]})
+        self.assertIn("accepted", p["skipped_segments"][0]["reason"])
+        self.assertNotIn("wifi.open:Open", {m["id"] for m in p["manual"]})
+
+    def test_vlan_and_subnet_avoid_what_exists(self):
+        for p in self.console():
+            p.start()
+        self.addCleanup(mock.patch.stopall)
+        real = unifi_tools.get_network_details  # the console's fake, now that it's started
+        def taken(network_id, site_id=None):
+            d = dict(real(network_id=network_id, site_id=site_id))
+            if network_id == "n1":
+                d.update(vlanId=50, ipv4Configuration={"hostIpAddress": "192.168.51.1", "prefixLength": 24,
+                                                       "dhcpConfiguration": {"mode": "SERVER"}})
+            return d
+        with mock.patch.object(unifi_tools, "get_network_details", taken), mock.patch.dict(os.environ, {"UNIFI_AUDIT_ACCEPT": ""}):
+            p = main.plan_network_setup(site_id="site-1", tier="essentials")
+        body = p["steps"][0]["body"]
+        self.assertEqual(body["vlanId"], 51)
+        self.assertNotEqual(body["ipv4Configuration"]["hostIpAddress"], "192.168.51.1")
+
+    def test_reads_only(self):
+        sent = []
+        for p in self.console():
+            p.start()
+        self.addCleanup(mock.patch.stopall)
+        with mock.patch.object(uc.SESSION, "request", side_effect=lambda m, u, **kw: sent.append(m)):
+            main.plan_network_setup(site_id="site-1")
+        self.assertEqual(sent, [], "every read is mocked; nothing else may be called")
+        tools = {t.name: t for t in asyncio.run(main.mcp.list_tools())}
+        self.assertTrue(tools["plan_network_setup"].annotations.readOnlyHint)
+
 class DescriptionTest(unittest.TestCase):
     def test_filter_tables_move_to_describe_operation(self):
         for op in unifi_tools.OPERATIONS:
@@ -743,7 +824,7 @@ class DescriptionTest(unittest.TestCase):
         tools = asyncio.run(main.mcp.list_tools())
         size = len(json.dumps([t.model_dump(mode="json") for t in tools]))
         # A ratchet: 123 KB before 2.3.1, 104 KB after. Raise it only for new tools, not longer text.
-        self.assertLess(size, 106_000, "tool descriptions grew; the AI reads every byte on every turn")
+        self.assertLess(size, 107_000, "tool descriptions grew; the AI reads every byte on every turn")
 
 class DocsTest(unittest.TestCase):
     """Counts and versions in the README and agent card follow the generated tools."""

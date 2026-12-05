@@ -11,6 +11,7 @@ Things to ask, and the tools the AI uses to answer. Every tool is listed in [com
 | "How's the gateway doing: CPU, memory, uptime?" | `list_adopted_devices` → `get_latest_adopted_device_statistics` |
 | "What version of Network is the console running?" | `get_application_info` |
 | "List every console on my account." | `cloud_list_hosts` |
+| "Plan what it would take to reach Recommended." | `plan_network_setup` with `tier` (read-only: the new segments to create, then the other gaps as manual steps) |
 | "Audit my network's security." / "Does my network meet Hardened?" | `audit_network` with `tier` (read-only; the tier the site meets, the gaps with a fix each, plus what it couldn't check) |
 | "How was my ISP's latency and packet loss today?" | `cloud_get_isp_metrics` (type `5m` or `1h`) |
 
@@ -77,7 +78,19 @@ Accepted findings move to `accepted`, with their reason, and don't count against
 
 Rules: `wifi.open`, `wifi.wpa2-only`, `wifi.pmf-off`, `wifi.transition-mode`, `wifi.pmf-not-required`, `wifi.client-isolation`, `dhcp.unguarded`, `firmware.update-waiting`, `zone.shared-allow`, `zone.unused`, `zone.policies-match-nothing`, `zone.default-allow`, `network.camera-internet`, `firewall.mac-allow`, `firewall.block-unlogged`, `mdns.isolated-forwarding` (and the notes `network.no-internet`, `firewall.disabled`, which no tier counts).
 
-A later release will turn a review's gaps into a setup plan that only creates new things (networks, zones, Wi-Fi, policies) and never moves or deletes what's there.
+### Planning a setup
+
+`plan_network_setup` turns a tier into a plan, and changes nothing. The plan only creates: it adds new segments next to your network and never moves an existing network between zones, never edits or deletes anything, and never touches the WAN or the network the console and access points use. Existing devices keep connecting as before; you move devices to the new segments when you're ready.
+
+| Tier | Segment it adds, if the site doesn't have one |
+|---|---|
+| Essentials | **Guest**: a network in the Hotspot zone, isolated, plus a Guest Wi-Fi with client isolation |
+| Recommended | **IoT**: its own zone and network, a policy so Internal can reach IoT (IoT can't start connections into Internal), and an IoT Wi-Fi |
+| Hardened | **Cameras**: its own zone and a network with no internet access (Protect works locally); Wi-Fi is WPA3 |
+
+Each new network gets a free VLAN and /24, isolation and DHCP guarding. Wi-Fi is created **turned off**, and its passphrase is generated when the plan is applied and only shown in the UniFi app. A network whose name already matches a segment (guest, IoT, camera or security) counts as that segment; if it shares a zone with other networks, moving it is listed as a manual step. Accept `setup.segment:Guest` (or `IoT`, `Cameras`) in `UNIFI_AUDIT_ACCEPT` to leave a segment out.
+
+Everything else the review found is under `manual`, with the tool that would make the change and why it isn't automatic (it edits something existing, or older devices might not rejoin). Port VLANs for wired devices, DHCP reservations, IDS/IPS and the management VLAN aren't in the API at all. The plan returns a `plan_code`; applying a plan comes in the next release.
 
 ## Filter cheat sheet
 

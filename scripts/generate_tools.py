@@ -21,6 +21,7 @@ HELPERS = [
     ("get_site_status", "Device states, offline devices, pending firmware and clients by type, in one call."),
     ("search_site", "Find clients and devices by part of a name, MAC or IP."),
     ("audit_network", "Read-only security review against a tier (Essentials, Recommended, Hardened): the tier met, gaps with fixes, what it couldn't check."),
+    ("plan_network_setup", "Read-only plan for a tier: new segments to create (never moves, edits or deletes) and the other gaps as manual steps."),
     ("list_operations", "Every API operation this server covers, optionally for one group."),
     ("describe_operation", "Full request-body schema for an API tool, before a create or update."),
 ]

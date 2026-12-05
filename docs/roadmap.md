@@ -160,9 +160,9 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 - [x] Prompt takes the tier; docs explain the tiers (network-playbook.md, "Review tiers"). Live: the review console meets none yet, with 3 Essentials gaps (two open Wi-Fi networks, DHCP guarding on PRINT), 8 Recommended and 3 Hardened
 
 ### 10. 3.4.0: setup plan (read-only)
-- [ ] `plan_network_setup(tier)`: the review's gaps as an ordered list of changes, each with the exact request and the traffic it would block. Reads only
-- [ ] **Create only:** new networks, zones, Wi-Fi broadcasts and firewall policies. Never moves an existing network between zones, never deletes, never touches the WAN or the network the console and access points use
-- [ ] Says what the API can't do and the user must do in the UniFi app: port VLANs and profiles for wired devices, DHCP reservations, IDS/IPS, management VLAN
+- [x] `plan_network_setup(tier)`: new segments the tier needs (Guest for Essentials, IoT for Recommended, Cameras for Hardened) as ordered create steps with exact bodies, `$ref` links between steps, a free VLAN and /24 each, and a `plan_code`; every other gap as a manual step with its tool and why it isn't automatic. Reads only. Live dry run: the review console gets a Guest network and Wi-Fi; its IoT and SECURITY networks already cover the other segments, so moving them into their own zones is listed as manual
+- [x] **Create only:** new networks, zones, Wi-Fi broadcasts and firewall policies. Never moves an existing network between zones, never deletes, never touches the WAN or the network the console and access points use
+- [x] Says what the API can't do and the user must do in the UniFi app: port VLANs and profiles for wired devices, DHCP reservations, IDS/IPS, management VLAN
 
 ### 11. 3.5.0: apply a setup plan
 - [ ] `apply_network_setup`: runs a plan only with the `confirm` code built from it (like the force and blast-radius guards); creates in a safe order (zones, then networks, then policies, then Wi-Fi, created disabled where possible); stops at the first error

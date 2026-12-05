@@ -19,6 +19,7 @@ from unifi_mcp.filters import filter_table
 from unifi_mcp.guards import GUARDED
 from unifi_mcp.redact import redact, wrap as keep_secrets
 from unifi_mcp.audit import audit
+from unifi_mcp.setup_plan import plan as setup_plan
 from unifi_mcp.tools import FUNCTIONS, OPERATIONS
 
 ROOT = Path(__file__).resolve().parent
@@ -121,6 +122,14 @@ def audit_network(
 ) -> Dict[str, Any]:
     """Read-only security review against a tier. Returns the highest tier met, gaps with fixes, and not_checked. Findings listed in UNIFI_AUDIT_ACCEPT don't count."""
     return audit(site_id, tier)
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
+def plan_network_setup(
+    tier: Annotated[Literal["essentials", "recommended", "hardened"], Field(description="Target; each includes the ones before it.")] = "recommended",
+    site_id: Annotated[Optional[str], Field(description="Site ID; empty = default site.")] = None,
+) -> Dict[str, Any]:
+    """Read-only. Plans new segments a tier needs (create only: never moves, edits or deletes) and lists other gaps as manual steps."""
+    return setup_plan(site_id, tier)
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
 def get_site_status(
