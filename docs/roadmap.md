@@ -34,7 +34,7 @@ Schema changes in the calls we already cover:
 - Domain filters allow at most 10,000 domains and compare them case-insensitively, so entries that differ only in case are rejected as duplicates.
 - Network filters: `matchOpposite` isn't supported for the External destination zone; for External, use the WAN and VPN client network IDs from that zone's `networkIds`.
 - Guest authorization details include `voucherId`, so a guest can be traced back to the voucher it used.
-- Network references can now be of type `WAN`. The `force` guard in step 3 needs to know about it.
+- Network references can now be of type `WAN`. The `force` guard in step 4 needs to know about it.
 
 ### Protect API v7.4.114: 83 calls with no tool
 
@@ -88,7 +88,7 @@ Work happens in this order. Each step is its own pull request and release, so it
 - [ ] README: say that the API key is a full-admin credential (`UNIFI_READ_ONLY` is enforced by this server, not by the key), and how to rotate it.
 - [ ] Docs: list what the Network API can't reach, so the AI doesn't try: IGMP snooping and querier, STP port modes (Edge/Infrastructure), BPDU guard and loop protection, port profiles, DHCP reservations, PPSK, SafeOps, UPnP, management VLAN, IDS/IPS, backups.
 - [ ] Docs: a change to the gateway's WAN, or to the network the console or access points connect through, can cut the cloud connector mid-change, and nothing rolls it back. Restarting the gateway does the same.
-- [ ] Docs: one line noting that client names, MACs and IPs go to the AI.
+- [ ] Docs: one line noting that client names, MACs and IPs go to the AI (and, until step 5, Wi-Fi passphrases).
 - [ ] `claude.yml`: run on pull requests only when `@claude` is mentioned, like the issue triggers.
 
 ### 2. 2.3.0: Network API v11.1.61
@@ -114,21 +114,38 @@ Work happens in this order. Each step is its own pull request and release, so it
 - [x] Guard `force` on deletes: `delete_network` lists what uses the network (including `WAN`) and `delete_wifi_broadcast` shows the broadcast; both delete only when the returned `confirm_force` code comes back, and the code changes if the references do. If references can't be read, force is refused.
 - [ ] Report to Ubiquiti: `get_network_references` answers 500 for some networks (the default network and one VLAN on a UDM Pro, Network 11.1.61)
 
-### 5. Live-console review (no code)
-- [ ] Read-only review of a real console's settings against the audit checks below, including the ones the API can't see. The results decide which checks step 6 includes first.
+### 5. 3.0.1: keep secrets out of tool output
+The console review (below) found that `get_wifi_broadcast_details` returns Wi-Fi passphrases in plain text, so any AI client that reads a Wi-Fi config receives the password. Hotspot guest tools return personal Wi-Fi passwords too (for admin keys).
+- [ ] Redact secrets in every tool result by default: `passphrase`, personal Wi-Fi passwords, RADIUS secrets, VPN pre-shared keys, and any field the spec marks as a password or secret (found from the specs at generate time, not a hand list)
+- [ ] `update_wifi_broadcast` (a full replace): when the body carries the redaction placeholder, put the current value back before sending, so reading then writing a broadcast never sets its password to the placeholder; test it
+- [ ] `UNIFI_SHOW_SECRETS=true` to opt out, documented next to the "what goes to the AI" note from step 1
+- [ ] Release notes: say which versions returned passphrases, and suggest rotating Wi-Fi passwords that an AI client may have read
 
-### 6. 3.1.0: `audit_network` playbook (read-only)
-- [ ] Segmentation: `isolationEnabled` and `internetAccessEnabled` per network.
-- [ ] mDNS scope: `mdnsForwardingEnabled` per network; Wi-Fi mDNS proxy set to custom allow/block policies rather than auto. Warn that isolating a network blocks discovery across networks.
-- [ ] Rogue DHCP: `dhcpGuarding.trustedDhcpServerIpAddresses` set on each network.
-- [ ] Wi-Fi security: `pmfMode`, WPA3 or WPA2/WPA3, `clientIsolationEnabled` on guest and IoT, `groupRekeyIntervalSeconds`.
-- [ ] Firewall: user-defined policies use `connectionStateFilter` for return traffic and `loggingEnabled` where it matters. Note that built-in policies can't be edited and user-defined order is per zone pair.
+### 6. Live-console review (no code)
+- [x] Read-only review of a real console (UDM Pro, Network 11.1.61) against the audit checks below. Results stay private; what they mean for step 7:
+  - **Zone membership matters more than per-network flags.** User-defined zones can exist with no networks in them, so their zone-pair policies do nothing, and every network can sit in Internal, where Internal→Internal is allowed by default. Segmentation then rests on `isolationEnabled` and IP-based policies. The audit has to read zones, networks and policies together.
+  - **Open Wi-Fi with a MAC allowlist** showed up on IoT and printer SSIDs. MAC filtering isn't security (MACs are sent in the clear and easy to copy), and open networks aren't encrypted.
+  - **DHCP guarding** can be on for most networks and off for one; a per-network check catches it.
+  - **mDNS forwarding on isolated networks** lets discovery cross the isolation; flag it as a trade-off, not an error.
+  - **MAC-based allow policies** (trust a device across VLANs by MAC) are spoofable; flag them.
+  - **Not readable through the API:** `groupRekeyIntervalSeconds` (absent from Wi-Fi details), `connectionStateFilter` (absent from policy reads), and the mDNS proxy mode on most broadcasts (only present when set). Checks on these can't run.
+  - Logging coverage and firmware state were fine and are already covered (`get_site_status`), so they're low priority.
+  - `get_network_references` answered 500 for 2 of 6 networks (see step 4).
 
-### 7. 3.2.0: blast-radius checks
+### 7. 3.1.0: `audit_network` playbook (read-only)
+In priority order, from the console review:
+- [ ] Segmentation: networks per zone (flag zones with policies but no networks, and many networks sharing Internal); `isolationEnabled` and `internetAccessEnabled` per network; which zone pairs actually allow traffic
+- [ ] Wi-Fi security: open SSIDs (and MAC filters used in their place); `pmfMode`; WPA3 or WPA2/WPA3 instead of WPA2 only; `clientIsolationEnabled` on guest and IoT broadcasts
+- [ ] Rogue DHCP: `dhcpGuarding.trustedDhcpServerIpAddresses` set on each network
+- [ ] Firewall: MAC-address allow policies across VLANs; user-defined policies without logging where it matters; built-in policies can't be edited and user-defined order is per zone pair
+- [ ] mDNS scope: `mdnsForwardingEnabled` on isolated networks, and Wi-Fi mDNS proxy mode where the API reports it; warn that isolating a network blocks discovery across networks
+- [ ] Say which checks couldn't run because the API doesn't expose the field (group rekey interval, connection-state filters) or the setting at all (step 1 list)
+
+### 8. 3.2.0: blast-radius checks
 - [ ] `restart_device`: warn when the device is the gateway (cuts the cloud connector) or carries other devices' uplinks.
 - [ ] Power-cycle: check what's on the port first, and refuse an AP or switch uplink without explicit confirmation.
 
-### 8. 3.3.0: Protect API v7.4.114
+### 9. 3.3.0: Protect API v7.4.114
 - [ ] Generator: fallback operation ID from method and path when `operationId` is missing; per-API docs-link format
 - [ ] Client: a connector prefix for each application (`network`, `protect`, `innerspace`); a clear error when the console doesn't run that app
 - [ ] Binary responses: `get_camera_snapshot` returns MCP image content, not text
@@ -138,11 +155,11 @@ Work happens in this order. Each step is its own pull request and release, so it
 - [ ] A `collect_protect_events(seconds)` helper over `/v1/subscribe/events` instead of tools for the 3 WebSocket calls
 - [ ] Playbooks: "what happened on camera X today", "arm the system", "check the doorbell"
 
-### 9. 3.4.0: InnerSpace and Mobility
+### 10. 3.4.0: InnerSpace and Mobility
 - [ ] InnerSpace v1.3.23: 6 read-only tools through the connector; floor-plan assets come back as images; a helper that puts offline APs from `get_site_status` on the floor plan
 - [ ] Mobility v1.0.0: 8 tools at `api.ui.com/v1/mobility`; document the `mobility` key scope and the 100 requests per minute limit; the 3 PUTs are destructive
 
-### 10. Later
+### 11. Later
 - [ ] API key from the macOS Keychain or the MCP client instead of plain-text `secrets.env`
 - [ ] Typed request bodies for the most-used writes (firewall policy, network, Wi-Fi) instead of a free-form `body`
 - [ ] Optional local mode (direct to the console) using the same generated tools and a different base URL; the only route to settings the cloud API lacks
