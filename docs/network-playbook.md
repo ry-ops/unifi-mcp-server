@@ -36,7 +36,7 @@ List tools return 25 items by default. Ask for "all of them" and the AI passes `
 | "Make 10 one-day vouchers." | `generate_vouchers` (check the fields with `describe_operation`) |
 | "Kick everyone in room 101 off the Hotspot." | `list_hotspot_guests` with `guestDetails.roomNumber.eq('101')` → confirm → `end_hotspot_guest_access_by_filter` with the same filter, repeated until `unauthorizedGuestDeviceCount` is 0 |
 | "Give the guest in room 12 a new Wi-Fi password." | `list_hotspot_guests` → confirm → `issue_personal_wifi_password` (the old password stops working within seconds) |
-| "Turn off the guest Wi-Fi." | `list_wifi_broadcasts` → `get_wifi_broadcast_details` → `update_wifi_broadcast` with `enabled: false` |
+| "Turn off the guest Wi-Fi." | `list_wifi_broadcasts` → `get_wifi_broadcast_details` → `update_wifi_broadcast` with `enabled: false` (leave the passphrase as `[REDACTED]`; the server keeps the current one) |
 | "Adopt the new switch." | `list_devices_pending_adoption` → `adopt_devices` |
 | "Delete the old IoT network." | `get_network_references` → `delete_network`; with `force=true` the first call returns what would be orphaned and a `confirm_force` code to send back once you agree |
 

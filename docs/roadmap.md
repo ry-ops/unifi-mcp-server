@@ -88,7 +88,7 @@ Work happens in this order. Each step is its own pull request and release, so it
 - [ ] README: say that the API key is a full-admin credential (`UNIFI_READ_ONLY` is enforced by this server, not by the key), and how to rotate it.
 - [ ] Docs: list what the Network API can't reach, so the AI doesn't try: IGMP snooping and querier, STP port modes (Edge/Infrastructure), BPDU guard and loop protection, port profiles, DHCP reservations, PPSK, SafeOps, UPnP, management VLAN, IDS/IPS, backups.
 - [ ] Docs: a change to the gateway's WAN, or to the network the console or access points connect through, can cut the cloud connector mid-change, and nothing rolls it back. Restarting the gateway does the same.
-- [ ] Docs: one line noting that client names, MACs and IPs go to the AI (and, until step 5, Wi-Fi passphrases).
+- [x] Docs: one line noting that client names, MACs and IPs go to the AI (done in 3.0.1, with the secret redaction).
 - [ ] `claude.yml`: run on pull requests only when `@claude` is mentioned, like the issue triggers.
 
 ### 2. 2.3.0: Network API v11.1.61
@@ -116,9 +116,9 @@ Work happens in this order. Each step is its own pull request and release, so it
 
 ### 5. 3.0.1: keep secrets out of tool output
 The console review (below) found that `get_wifi_broadcast_details` returns Wi-Fi passphrases in plain text, so any AI client that reads a Wi-Fi config receives the password. Hotspot guest tools return personal Wi-Fi passwords too (for admin keys).
-- [ ] Redact secrets in every tool result by default: `passphrase`, personal Wi-Fi passwords, RADIUS secrets, VPN pre-shared keys, and any field the spec marks as a password or secret (found from the specs at generate time, not a hand list)
-- [ ] `update_wifi_broadcast` (a full replace): when the body carries the redaction placeholder, put the current value back before sending, so reading then writing a broadcast never sets its password to the placeholder; test it
-- [ ] `UNIFI_SHOW_SECRETS=true` to opt out, documented next to the "what goes to the AI" note from step 1
+- [x] Redact secrets in every tool result, error message, helper and resource by default. Fields come from the specs at generate time (`passphrase`, `password`, which covers Wi-Fi, pre-shared keys and guest passwords), with a name pattern as a backstop for responses the specs don't describe
+- [x] `update_wifi_broadcast` (a full replace): `[REDACTED]` in the body is replaced with the current value before sending (pre-shared keys matched by network); a create with `[REDACTED]` is refused. Checked live as a dry run: every broadcast round-trips exactly
+- [x] `UNIFI_SHOW_SECRETS=true` to opt out, documented next to a "what reaches the AI" note (which also covers that step 1 item)
 - [ ] Release notes: say which versions returned passphrases, and suggest rotating Wi-Fi passwords that an AI client may have read
 
 ### 6. Live-console review (no code)

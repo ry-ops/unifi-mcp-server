@@ -69,6 +69,8 @@ UNIFI_SITE_ID     = os.getenv("UNIFI_SITE_ID", "").strip()
 # Read-only unless the user turns writes on (3.0.0): a missing setting must never mean "may change the network"
 READ_ONLY         = env_bool("UNIFI_READ_ONLY", True)
 REQUEST_TIMEOUT_S = env_int("UNIFI_TIMEOUT_S", 30, 1, 600)
+# Tool results hide Wi-Fi passphrases and guest passwords unless this is true (3.0.1)
+SHOW_SECRETS      = env_bool("UNIFI_SHOW_SECRETS", False)
 # all_pages stops after this many items, so one call can't flood the AI's context
 MAX_ITEMS         = env_int("UNIFI_MAX_ITEMS", 1000, 1, 100_000)
 

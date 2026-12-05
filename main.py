@@ -17,6 +17,7 @@ from pydantic import Field
 import unifi_mcp.client as uc
 from unifi_mcp.filters import filter_table
 from unifi_mcp.guards import GUARDED
+from unifi_mcp.redact import redact, wrap as keep_secrets
 from unifi_mcp.tools import FUNCTIONS, OPERATIONS
 
 ROOT = Path(__file__).resolve().parent
@@ -30,7 +31,7 @@ def register_api_tools() -> int:
         if uc.READ_ONLY and not op["read_only"]:
             continue
         mcp.add_tool(
-            GUARDED.get(op["name"], FUNCTIONS[op["name"]]),
+            keep_secrets(GUARDED.get(op["name"], FUNCTIONS[op["name"]]), op),
             name=op["name"],
             annotations=ToolAnnotations(
                 title=op["summary"],
@@ -140,10 +141,11 @@ def search_site(
     q = query.lower()
     def hit(item: Dict[str, Any]) -> bool:
         return any(q in str(item.get(k) or "").lower() for k in ("name", "macAddress", "ipAddress"))
-    return {
+    out = {
         "devices": [d for d in uc.paginate("/v1/sites/{siteId}/devices", site_id) if hit(d)],
         "clients": [c for c in uc.paginate("/v1/sites/{siteId}/clients", site_id) if hit(c)],
     }
+    return out if uc.SHOW_SECRETS else redact(out)
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
 def list_operations(
@@ -180,11 +182,13 @@ def health_resource() -> Dict[str, Any]:
 
 @mcp.resource("unifi://sites/{site_id}/devices")
 def devices_resource(site_id: str) -> List[Dict[str, Any]]:
-    return uc.paginate("/v1/sites/{siteId}/devices", site_id)
+    items = uc.paginate("/v1/sites/{siteId}/devices", site_id)
+    return items if uc.SHOW_SECRETS else redact(items)
 
 @mcp.resource("unifi://sites/{site_id}/clients")
 def clients_resource(site_id: str) -> List[Dict[str, Any]]:
-    return uc.paginate("/v1/sites/{siteId}/clients", site_id)
+    items = uc.paginate("/v1/sites/{siteId}/clients", site_id)
+    return items if uc.SHOW_SECRETS else redact(items)
 
 # ========= Prompt playbooks =========
 @mcp.prompt("check_unifi_health")

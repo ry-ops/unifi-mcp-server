@@ -17,6 +17,7 @@ os.environ["UNIFI_READ_ONLY"] = "false"  # register every tool; ConfigTest cover
 import unifi_mcp.client as uc
 import unifi_mcp.tools as unifi_tools
 import unifi_mcp.guards as guards
+import unifi_mcp.redact as redact
 import main
 
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -354,6 +355,99 @@ class ForceGuardTest(unittest.TestCase):
             self.assertIn("confirm_force", tools[name].inputSchema["properties"], name)
             gen_params = set(inspect.signature(unifi_tools.FUNCTIONS[name]).parameters)
             self.assertEqual(set(inspect.signature(guards.GUARDED[name]).parameters), gen_params | {"confirm_force"}, name)
+
+class RedactTest(unittest.TestCase):
+    WIFI = "33333333-3333-3333-3333-333333333333"
+    CURRENT = {"id": WIFI, "name": "Home", "enabled": True,
+               "securityConfiguration": {"type": "WPA2_PERSONAL", "passphrase": "real-secret-1",
+                                         "presharedKeys": [{"network": {"networkId": "n1"}, "passphrase": "ppsk-one"},
+                                                           {"network": {"networkId": "n2"}, "passphrase": "ppsk-two"}]}}
+
+    def tool(self, name):
+        return {t.name: t for t in main.mcp._tool_manager.list_tools()}[name].fn
+
+    def console(self, sent):
+        def handler(method, url, **kw):
+            if method == "GET":
+                return fake(200, self.CURRENT)
+            sent.append(kw.get("json"))
+            return fake(200, {**kw.get("json", {}), "id": self.WIFI})
+        return mock.patch.object(uc.SESSION, "request", side_effect=handler)
+
+    def test_spec_secret_fields(self):
+        self.assertEqual(set(unifi_tools.SECRET_FIELDS), {"passphrase", "password"})
+        self.assertEqual({o["name"] for o in unifi_tools.OPERATIONS if o["body_has_secrets"]},
+                         {"create_wifi_broadcast", "update_wifi_broadcast"})
+
+    def test_results_hide_secrets_everywhere(self):
+        with self.console([]):
+            out = self.tool("get_wifi_broadcast_details")(wifi_broadcast_id=self.WIFI)
+        text = json.dumps(out)
+        self.assertNotIn("real-secret-1", text)
+        self.assertNotIn("ppsk-", text)
+        self.assertEqual(out["securityConfiguration"]["passphrase"], redact.PLACEHOLDER)
+        self.assertEqual(out["name"], "Home")
+        guest = {"data": [{"id": "g", "personalWifiPassword": {"ssid": "Guests", "password": "guest-pw", "chosenByGuest": False}}]}
+        self.assertEqual(redact.redact(guest)["data"][0]["personalWifiPassword"],
+                         {"ssid": "Guests", "password": redact.PLACEHOLDER, "chosenByGuest": False})
+        # Backstop for responses the specs don't describe; non-string and empty values are left alone
+        self.assertEqual(redact.redact({"radiusSecret": "x", "presharedKeyNetworkIds": ["n1"], "password": ""}),
+                         {"radiusSecret": redact.PLACEHOLDER, "presharedKeyNetworkIds": ["n1"], "password": ""})
+
+    def test_update_keeps_the_current_secret_when_sent_redacted(self):
+        with self.console([]):
+            body = self.tool("get_wifi_broadcast_details")(wifi_broadcast_id=self.WIFI)
+        body["name"] = "Home renamed"
+        body["securityConfiguration"]["presharedKeys"].reverse()  # matched by network, not position
+        sent = []
+        with self.console(sent):
+            out = self.tool("update_wifi_broadcast")(wifi_broadcast_id=self.WIFI, body=body)
+        (put,) = sent
+        self.assertEqual(put["securityConfiguration"]["passphrase"], "real-secret-1")
+        self.assertEqual([k["passphrase"] for k in put["securityConfiguration"]["presharedKeys"]], ["ppsk-two", "ppsk-one"])
+        self.assertEqual(put["name"], "Home renamed")
+        self.assertNotIn("real-secret-1", json.dumps(out))  # the response is redacted too
+
+    def test_a_new_secret_is_sent_as_given(self):
+        sent = []
+        body = json.loads(json.dumps(self.CURRENT))
+        body["securityConfiguration"]["passphrase"] = "brand-new-secret"
+        body["securityConfiguration"].pop("presharedKeys")
+        with self.console(sent) as req:
+            self.tool("update_wifi_broadcast")(wifi_broadcast_id=self.WIFI, body=body)
+        self.assertEqual(sent[0]["securityConfiguration"]["passphrase"], "brand-new-secret")
+        self.assertEqual([c.args[0] for c in req.call_args_list], ["PUT"])  # no lookup needed
+
+    def test_placeholder_refused_where_it_cannot_be_kept(self):
+        with self.console([]):
+            with self.assertRaisesRegex(redact.UniFiSecretError, "no current value"):
+                self.tool("create_wifi_broadcast")(body={"name": "x", "securityConfiguration": {"passphrase": redact.PLACEHOLDER}})
+        body = json.loads(json.dumps(self.CURRENT))
+        body["securityConfiguration"]["presharedKeys"] = [{"network": {"networkId": "n9"}, "passphrase": redact.PLACEHOLDER}]
+        sent = []
+        with self.console(sent):
+            with self.assertRaisesRegex(redact.UniFiSecretError, "matches 0 current entries"):
+                self.tool("update_wifi_broadcast")(wifi_broadcast_id=self.WIFI, body=body)
+        self.assertEqual(sent, [])
+
+    def test_errors_hide_secrets(self):
+        err = fake(400, {"message": "bad", "request": {"passphrase": "leaky", "name": "x"}})
+        with mock.patch.object(uc.SESSION, "request", return_value=err):
+            with self.assertRaises(uc.UniFiHTTPError) as cm:
+                self.tool("list_wifi_broadcasts")()
+        self.assertNotIn("leaky", str(cm.exception))
+        self.assertIn(redact.PLACEHOLDER, str(cm.exception))
+
+    def test_opt_out_shows_secrets(self):
+        with mock.patch.object(uc, "SHOW_SECRETS", True), self.console([]):
+            out = self.tool("get_wifi_broadcast_details")(wifi_broadcast_id=self.WIFI)
+        self.assertEqual(out["securityConfiguration"]["passphrase"], "real-secret-1")
+
+    def test_wrapping_keeps_the_tool_schema(self):
+        tools = {t.name: t for t in asyncio.run(main.mcp.list_tools())}
+        self.assertEqual(set(tools["update_wifi_broadcast"].inputSchema["properties"]), {"wifi_broadcast_id", "body", "site_id"})
+        self.assertIn("confirm_force", tools["delete_network"].inputSchema["properties"])  # guard still in place
+        self.assertTrue(tools["update_wifi_broadcast"].description.startswith("Update Wifi Broadcast."))
 
 class DescriptionTest(unittest.TestCase):
     def test_filter_tables_move_to_describe_operation(self):

@@ -139,6 +139,42 @@ def body_outline(spec: dict, schema: dict, indent: str = "    ") -> list:
         lines.append(f"{indent}{n}{'*' if n in req else ''} ({describe_prop(spec, p)})" + (f": {desc}" if desc else ""))
     return lines
 
+# String fields that hold secrets (Wi-Fi passphrases, guest passwords ...). Found in the specs by name, so a new
+# secret field in a new API version is picked up by regenerating. unifi_mcp/redact.py hides them in tool results.
+SECRET_NAME = re.compile(r"pass(word|phrase)|secret|pre_?shared_?key$|psk$|private_?key", re.I)
+
+def secret_fields(spec: dict) -> set:
+    found = set()
+    def walk(node):
+        if isinstance(node, dict):
+            for name, prop in (node.get("properties") or {}).items():
+                if SECRET_NAME.search(name) and resolve(spec, prop).get("type") == "string":
+                    found.add(name)
+                walk(prop)
+            for key in ("allOf", "oneOf", "anyOf"):
+                for part in node.get(key, []):
+                    walk(part)
+            walk(node.get("items"))
+    for schema in spec.get("components", {}).get("schemas", {}).values():
+        walk(schema)
+    return found
+
+def body_has_secrets(spec: dict, schema: dict, fields: set, seen: tuple = ()) -> bool:
+    """Whether a request body (following refs, variants and arrays) can carry a secret field."""
+    if not isinstance(schema, dict):
+        return False
+    if "$ref" in schema:
+        name = schema["$ref"].split("/")[-1]
+        if name in seen:
+            return False
+        return body_has_secrets(spec, spec["components"]["schemas"][name], fields, seen + (name,))
+    if any(n in fields for n in (schema.get("properties") or {})):
+        return True
+    parts = list((schema.get("properties") or {}).values()) + [schema.get("items")]
+    parts += [p for k in ("allOf", "oneOf", "anyOf") for p in schema.get(k, [])]
+    parts += [{"$ref": r} for r in (schema.get("discriminator") or {}).get("mapping", {}).values()]
+    return any(body_has_secrets(spec, p, fields, seen) for p in parts if p)
+
 def operations():
     for entry in SPECS:
         api, spec_file, prefix, skip = entry["api"], entry["file"], entry["prefix"], entry["skip"]
@@ -169,6 +205,9 @@ def render() -> str:
     ]
     registry = []
     names = set()
+    secrets = set()
+    for entry in SPECS:
+        secrets |= secret_fields(json.loads((ROOT / entry["file"]).read_text()))
     for api, spec, spec_file, docs, prefix, path, method, op in operations():
         op_id = op["operationId"]
         name = prefix + tool_name(op["summary"])
@@ -233,6 +272,7 @@ def render() -> str:
             "name": name, "api": api, "method": method, "path": path, "operation_id": op_id,
             "summary": op["summary"], "tag": (op.get("tags") or [""])[0], "spec": spec_file,
             "docs": f"{docs}/{op_id.lower()}",
+            "body_has_secrets": body_schema is not None and body_has_secrets(spec, body_schema, secret_fields(spec)),
             "body_schema": body_ref, **h,
         })
 
@@ -242,6 +282,9 @@ def render() -> str:
     out.append("]")
     out.append("")
     out.append("FUNCTIONS = {op['name']: globals()[op['name']] for op in OPERATIONS}")
+    out.append("")
+    out.append("# String fields the specs use for secrets; unifi_mcp/redact.py hides them in tool results")
+    out.append(f"SECRET_FIELDS = {sorted(secrets)!r}")
     out.append("")
     return "\n".join(out), registry
 
