@@ -65,6 +65,18 @@ The same pattern works for ACL rules (`*_acl_rule*`), DNS policies (`*_dns_polic
 | **Recommended** | WPA2/WPA3 at least, with PMF on; networks that share an allow-by-default zone are isolated or split into zones; client isolation on broadcasts carrying isolated networks; block policies log; no mDNS forwarding on isolated networks; no custom zones that separate nothing |
 | **Hardened** | WPA3 with PMF required, and encrypted guest Wi-Fi; default block between every pair of zones that hold networks; no MAC-based allow policies; no internet access on networks named like camera or security networks |
 
+### Accepting a finding on purpose
+
+Some findings are deliberate: an open Wi-Fi network for printers that can't do WPA, say. Every finding has an `id` (`rule:name`). List the ones you accept in `UNIFI_AUDIT_ACCEPT` (in `secrets.env` or your MCP client's environment), separated by `;`, each with an optional reason after `=`, then restart the server:
+
+```bash
+UNIFI_AUDIT_ACCEPT="wifi.open:Printers = old printers can't do WPA; dhcp.unguarded:Lab; firmware.update-waiting:*"
+```
+
+Accepted findings move to `accepted`, with their reason, and don't count against the tier, so a site can "meet Essentials" with exceptions you chose. `rule:*` accepts a rule everywhere. A finding that lists several things (several networks, policies or devices) also lists each one's `id`, so you can accept them one at a time. An entry that no longer matches anything, for example after a rename, shows up in `unmatched_exceptions`.
+
+Rules: `wifi.open`, `wifi.wpa2-only`, `wifi.pmf-off`, `wifi.transition-mode`, `wifi.pmf-not-required`, `wifi.client-isolation`, `dhcp.unguarded`, `firmware.update-waiting`, `zone.shared-allow`, `zone.unused`, `zone.policies-match-nothing`, `zone.default-allow`, `network.camera-internet`, `firewall.mac-allow`, `firewall.block-unlogged`, `mdns.isolated-forwarding` (and the notes `network.no-internet`, `firewall.disabled`, which no tier counts).
+
 A later release will turn a review's gaps into a setup plan that only creates new things (networks, zones, Wi-Fi, policies) and never moves or deletes what's there.
 
 ## Filter cheat sheet

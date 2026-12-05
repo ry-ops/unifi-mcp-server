@@ -119,7 +119,7 @@ def audit_network(
     tier: Annotated[Literal["essentials", "recommended", "hardened"], Field(description="Target; each includes the ones before it.")] = "recommended",
     site_id: Annotated[Optional[str], Field(description="Site ID; empty = default site.")] = None,
 ) -> Dict[str, Any]:
-    """Read-only security review against a tier. Returns the highest tier met, gaps with fixes, and not_checked."""
+    """Read-only security review against a tier. Returns the highest tier met, gaps with fixes, and not_checked. Findings listed in UNIFI_AUDIT_ACCEPT don't count."""
     return audit(site_id, tier)
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
@@ -242,7 +242,7 @@ def audit_network_prompt(tier: str = "recommended") -> str:
     return (f"Call audit_network with tier={tier!r} (essentials, recommended or hardened; each includes the ones before "
             "it). Start with the tier the site meets and how many gaps stand between it and the next one. Then go "
             "through the findings tier by tier, high severity first: for each, what it means for this network in one "
-            "sentence and the fix. Use segmentation and zone_defaults to explain which networks can reach each other. "
+            "sentence, the fix, and its id (the user can accept it on purpose in UNIFI_AUDIT_ACCEPT). Mention accepted exceptions briefly. Use segmentation and zone_defaults to explain which networks can reach each other. "
             "End with not_checked, so the user knows what the audit couldn't see; those settings can be checked in the "
             "UniFi app. Don't change anything: offer to fix a finding only when the user asks, and then follow "
             "change_firewall_safely or show the planned JSON first.")

@@ -156,6 +156,7 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 - [x] **Essentials:** no open Wi-Fi except Hotspot broadcasts with client isolation; WPA2 or better; DHCP guarding on every network the gateway serves; no firmware updates waiting
 - [x] **Recommended:** WPA2/WPA3 at least, PMF not off; networks that share an allow-by-default zone are isolated or split into zones; client isolation on broadcasts carrying isolated networks; block policies log; no mDNS forwarding on isolated networks; no custom zones that separate nothing
 - [x] **Hardened:** WPA3 with PMF required, and encrypted guest Wi-Fi; default block between every pair of zones that hold networks; no MAC-based allow policies; no internet access on camera and security networks (found by name: the API doesn't say what a network holds)
+- [x] Accepted exceptions: every finding has an id (`rule:name`); `UNIFI_AUDIT_ACCEPT` lists the ones accepted on purpose, with optional reasons. They move to `accepted` and don't count against the tier; `rule:*` accepts a rule everywhere; grouped findings list each item's id; stale entries show in `unmatched_exceptions`. The setup plan (step 10) will skip them too
 - [x] Prompt takes the tier; docs explain the tiers (network-playbook.md, "Review tiers"). Live: the review console meets none yet, with 3 Essentials gaps (two open Wi-Fi networks, DHCP guarding on PRINT), 8 Recommended and 3 Hardened
 
 ### 10. 3.4.0: setup plan (read-only)

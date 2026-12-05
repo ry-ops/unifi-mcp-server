@@ -8,8 +8,8 @@
 # The setup planner (roadmap step 10) will close the same gaps, so the tiers live here, in one place.
 # Everything the API can't show is listed under not_checked, so a partial audit isn't presented as complete.
 
-import re
-from typing import Any, Callable, Dict, List, Optional
+import os, re
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from unifi_mcp import client as uc
 from unifi_mcp import tools as t
@@ -32,17 +32,61 @@ NOT_IN_API = [
 ]
 
 
+def parse_exceptions(raw: str) -> Dict[str, str]:
+    """UNIFI_AUDIT_ACCEPT: entries separated by ';', each a finding id with an optional '= reason'.
+    An id is rule:name, as audit_network returns it; name '*' accepts the rule everywhere."""
+    out: Dict[str, str] = {}
+    for entry in raw.split(";"):
+        fid, _, reason = entry.partition("=")
+        if fid.strip():
+            out[fid.strip()] = reason.strip()
+    return out
+
+
 class _Audit:
-    def __init__(self, site_id: Optional[str]):
+    def __init__(self, site_id: Optional[str], exceptions: Dict[str, str]):
         self.site_id = site_id
         self.findings: List[Dict[str, Any]] = []
+        self.accepted: List[Dict[str, Any]] = []
         self.not_checked: List[str] = []
         self.failed = False
+        self.exceptions = exceptions
+        self.used: set = set()
+        self.grouped: Dict[str, List[str]] = {}  # rule -> names a grouped finding lists, for per-item ids
 
-    def add(self, tier: Optional[str], severity: str, check: str, subject: str, finding: str, fix: str) -> None:
-        """tier: the lowest tier that requires fixing this; None for notes that no tier requires."""
-        self.findings.append({"tier": tier, "severity": severity, "check": check, "subject": subject,
-                              "finding": finding, "fix": fix})
+    def _accepted(self, rule: str, name: str) -> Optional[str]:
+        """The exception entry that accepts rule:name, if any."""
+        for key in (f"{rule}:{name}", f"{rule}:*"):
+            if key in self.exceptions:
+                self.used.add(key)
+                return key
+        return None
+
+    def add(self, tier: Optional[str], severity: str, rule: str, name: str, subject: str, finding: str, fix: str) -> None:
+        """tier: the lowest tier that requires fixing this; None for notes that no tier requires.
+        rule and name make the finding's id, which UNIFI_AUDIT_ACCEPT uses to accept it on purpose."""
+        fid = f"{rule}:{name}"
+        key = self._accepted(rule, name)
+        if key:
+            self.accepted.append({"id": fid, "tier": tier, "reason": self.exceptions[key] or None, "finding": f"{subject} {finding}"})
+            return
+        entry = {"id": fid, "tier": tier, "severity": severity, "subject": subject, "finding": finding, "fix": fix}
+        if name == "*" and len(self.grouped.get(rule, [])) > 1:
+            entry["ids"] = [f"{rule}:{n}" for n in self.grouped[rule]]  # accept one item, or rule:* for all
+        self.findings.append(entry)
+
+    def group(self, tier: Optional[str], rule: str, items: Iterable[Tuple[str, Any]], what: str) -> List[Any]:
+        """For findings that list several things: the items not accepted. Accepted ones are recorded one by one."""
+        kept = []
+        for name, item in items:
+            key = self._accepted(rule, name)
+            if key:
+                self.accepted.append({"id": f"{rule}:{name}", "tier": tier, "reason": self.exceptions[key] or None,
+                                      "finding": f"{name}: {what}"})
+            else:
+                kept.append(item)
+                self.grouped.setdefault(rule, []).append(name)
+        return kept
 
     def fetch(self, what: str, call: Callable[[], Any]) -> Any:
         """call(), or None with a not_checked entry if the console refused or failed."""
@@ -80,10 +124,12 @@ def _default_action(policies: List[Dict[str, Any]]) -> Optional[str]:
     return max(catch, key=lambda p: p.get("index", 0))["action"]["type"]
 
 
-def audit(site_id: Optional[str] = None, tier: str = "recommended") -> Dict[str, Any]:
+def audit(site_id: Optional[str] = None, tier: str = "recommended", exceptions: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     if tier not in TIERS:
         raise uc.UniFiConfigError(f"tier must be one of {', '.join(TIERS)}, not {tier!r}")
-    a = _Audit(site_id)
+    if exceptions is None:
+        exceptions = parse_exceptions(os.getenv("UNIFI_AUDIT_ACCEPT", ""))
+    a = _Audit(site_id, exceptions)
     nets_list = a.items("networks", t.list_networks)
     zones = a.items("firewall zones", t.list_firewall_zones)
     policies = a.items("firewall policies", t.list_firewall_policies)
@@ -124,13 +170,14 @@ def audit(site_id: Optional[str] = None, tier: str = "recommended") -> Dict[str,
                 continue
             uses = [p for p in user if z["id"] in (p["source"].get("zoneId"), p["destination"].get("zoneId"))]
             if uses:
-                a.add("recommended", "medium", "segmentation", f"zone {z['name']}",
+                a.add("recommended", "medium", "zone.policies-match-nothing", z["name"], f"zone {z['name']}",
                       f"has no networks, so its {len(uses)} user-defined policies ({_names(uses)}) match nothing.",
                       "Move the intended networks into this zone, or delete the policies.")
             else:
                 unused.append(z)
+        unused = a.group("recommended", "zone.unused", ((z["name"], z) for z in unused), "custom zone with no networks or policies")
         if unused:
-            a.add("recommended", "low", "segmentation", _names(unused),
+            a.add("recommended", "low", "zone.unused", "*" if len(unused) > 1 else unused[0]["name"], _names(unused),
                   f"{len(unused)} custom zones have no networks and no policies, so they separate nothing. "
                   "Their system defaults would block traffic to other zones if networks were moved in.",
                   "Move the networks they were made for into them (check what each network needs to reach first), or delete them.")
@@ -142,23 +189,24 @@ def audit(site_id: Optional[str] = None, tier: str = "recommended") -> Dict[str,
             if len(open_nets) >= 2:
                 blocks = [p for p in user if p.get("enabled") and p["action"]["type"] == "BLOCK"
                           and p["source"].get("zoneId") == z["id"] and p["destination"].get("zoneId") == z["id"]]
-                a.add("recommended", "medium", "segmentation", f"zone {zname}",
+                a.add("recommended", "medium", "zone.shared-allow", zname, f"zone {zname}",
                       f"{len(members)} networks share this zone and traffic between them is allowed by default. "
                       f"Not isolated: {_names(open_nets)}. {len(blocks)} user-defined block policies narrow that.",
                       "Put networks that shouldn't talk freely in their own zones (default between zones is block), "
                       "or check that the block policies cover every pair that matters.")
         allowed = sorted(p for p, act in defaults.items() if act == "ALLOW" and p.split(" -> ")[0] != p.split(" -> ")[1])
+        allowed = a.group("hardened", "zone.default-allow", ((p, p) for p in allowed), "zone pair allows traffic by default")
         if allowed:
-            a.add("hardened", "low", "segmentation", ", ".join(allowed),
+            a.add("hardened", "low", "zone.default-allow", "*" if len(allowed) > 1 else allowed[0], ", ".join(allowed),
                   f"{len(allowed)} pairs of zones with networks allow traffic by default.",
                   "Hardened networks block between zones by default and allow only what's needed, with explicit policies.")
     for n in nets:
         if n.get("internetAccessEnabled") and CAMERA_NAME.search(str(n.get("name", ""))):
-            a.add("hardened", "low", "segmentation", f"network {n.get('name')}",
+            a.add("hardened", "low", "network.camera-internet", str(n.get("name")), f"network {n.get('name')}",
                   "looks like a camera or security network (by its name) and has internet access.",
                   "Turn off internet access if the devices only need to reach a local recorder (UniFi Protect works locally).")
         if n.get("internetAccessEnabled") is False:
-            a.add(None, "info", "segmentation", f"network {n.get('name')}", "has internet access turned off.",
+            a.add(None, "info", "network.no-internet", str(n.get("name")), f"network {n.get('name')}", "has internet access turned off.",
                   "Nothing to do if intended.")
 
     # 2. Wi-Fi security
@@ -170,7 +218,7 @@ def audit(site_id: Optional[str] = None, tier: str = "recommended") -> Dict[str,
     for w in wifi:
         if not w.get("enabled", True):
             continue
-        name = f"Wi-Fi {w.get('name')}"
+        name, key = f"Wi-Fi {w.get('name')}", str(w.get("name"))
         sec = w.get("securityConfiguration") or {}
         kind = sec.get("type")
         mac = w.get("clientFilteringPolicy") or {}
@@ -178,34 +226,34 @@ def audit(site_id: Optional[str] = None, tier: str = "recommended") -> Dict[str,
         zname = (zone_of_net.get(net.get("id")) or {}).get("name")
         if kind == "OPEN":
             if mac.get("action") == "ALLOW":
-                a.add("essentials", "high", "wifi", name, f"is open (no encryption) and relies on a MAC allowlist of "
+                a.add("essentials", "high", "wifi.open", key, name, f"is open (no encryption) and relies on a MAC allowlist of "
                       f"{len(mac.get('macAddressFilter') or [])} addresses. MAC addresses are easy to copy, and open "
                       "Wi-Fi traffic can be read by anyone nearby.",
                       "Use WPA2/WPA3 or WPA3 personal; for devices that can't, a separate WPA2 network with its own passphrase.")
             elif zname == "Hotspot" and w.get("clientIsolationEnabled"):
-                a.add("hardened", "low", "wifi", name, "is an open guest network (Hotspot, clients isolated).",
+                a.add("hardened", "low", "wifi.open", key, name, "is an open guest network (Hotspot, clients isolated).",
                       "Fine for a captive portal. Hardened: an encrypted guest network (WPA2/WPA3 with a shared passphrase).")
             else:
-                a.add("essentials", "high" if zname != "Hotspot" else "medium", "wifi", name,
+                a.add("essentials", "high" if zname != "Hotspot" else "medium", "wifi.open", key, name,
                       "is open (no encryption)" + (" on a Hotspot network without client isolation" if zname == "Hotspot" else "") + ".",
                       "Use WPA2/WPA3 or WPA3; open Wi-Fi is only for a guest portal with client isolation.")
         elif kind in ("WPA2_PERSONAL", "WPA2_ENTERPRISE"):
-            a.add("recommended", "medium", "wifi", name, f"uses {kind} only, with no WPA3.",
+            a.add("recommended", "medium", "wifi.wpa2-only", key, name, f"uses {kind} only, with no WPA3.",
                   "Switch to the WPA2/WPA3 transition mode unless a device here can't join it.")
         elif kind in ("WPA2_WPA3_PERSONAL", "WPA2_WPA3_ENTERPRISE"):
             if sec.get("pmfMode") == "DISABLED":
-                a.add("recommended", "medium", "wifi", name, "has protected management frames turned off.",
+                a.add("recommended", "medium", "wifi.pmf-off", key, name, "has protected management frames turned off.",
                       "Set PMF to optional or required.")
-            a.add("hardened", "low", "wifi", name,
+            a.add("hardened", "low", "wifi.transition-mode", key, name,
                   f"is in WPA2/WPA3 transition mode{' with PMF optional' if sec.get('pmfMode') == 'OPTIONAL' else ''}, "
                   "which older clients need but which lets them connect with WPA2.",
                   "Move to WPA3 with PMF required once every client supports it.")
         elif kind in ("WPA3_PERSONAL", "WPA3_ENTERPRISE") and sec.get("pmfMode") not in (None, "REQUIRED"):
-            a.add("hardened", "low", "wifi", name, f"uses WPA3 with PMF {sec.get('pmfMode', '').lower()}.", "Set PMF to required.")
+            a.add("hardened", "low", "wifi.pmf-not-required", key, name, f"uses WPA3 with PMF {sec.get('pmfMode', '').lower()}.", "Set PMF to required.")
         if kind and kind != "OPEN" and "groupRekeyIntervalSeconds" not in sec:
             rekey_missing += 1
         if not w.get("clientIsolationEnabled") and net.get("isolationEnabled") and zname != "Hotspot":
-            a.add("recommended", "medium", "wifi", name,
+            a.add("recommended", "medium", "wifi.client-isolation", key, name,
                   f"carries isolated network {net.get('name')}, but clients on it can still reach each other.",
                   "Turn on client isolation for this broadcast, unless its devices need to talk to each other.")
     if rekey_missing:
@@ -217,8 +265,9 @@ def audit(site_id: Optional[str] = None, tier: str = "recommended") -> Dict[str,
     # 3. Rogue DHCP
     served = [n for n in nets if ((n.get("ipv4Configuration") or {}).get("dhcpConfiguration") or {}).get("mode") == "SERVER"]
     unguarded = [n for n in served if not (n.get("dhcpGuarding") or {}).get("trustedDhcpServerIpAddresses")]
+    unguarded = a.group("essentials", "dhcp.unguarded", ((str(n.get("name")), n) for n in unguarded), "no DHCP guarding")
     if unguarded:
-        a.add("essentials", "medium", "dhcp", _names(unguarded),
+        a.add("essentials", "medium", "dhcp.unguarded", "*" if len(unguarded) > 1 else str(unguarded[0].get("name")), _names(unguarded),
               f"{len(unguarded)} of {len(served)} networks the gateway serves DHCP on {'has' if len(unguarded) == 1 else 'have'} no DHCP guarding, "
               "so a rogue DHCP server there can hand out its own gateway and DNS.",
               "Turn on DHCP guarding with the gateway's address as the trusted server.")
@@ -232,30 +281,33 @@ def audit(site_id: Optional[str] = None, tier: str = "recommended") -> Dict[str,
                            for s in ("source", "destination"))
                 src = zone_by_id.get(p["source"].get("zoneId"), {}).get("name")
                 dst = zone_by_id.get(p["destination"].get("zoneId"), {}).get("name")
-                a.add("hardened", "medium", "firewall", f"policy {p.get('name')}",
+                a.add("hardened", "medium", "firewall.mac-allow", str(p.get("name")), f"policy {p.get('name')}",
                       f"allows {src} -> {dst} by MAC address ({macs} addresses). Any device that copies one of those "
                       "MACs gets the same access." + ("" if p.get("loggingEnabled") else " Logging is off."),
                       "Match by IP with DHCP reservations, or by network, and turn on logging.")
         unlogged = [p for p in user if p.get("enabled") and p["action"]["type"] in ("BLOCK", "REJECT") and not p.get("loggingEnabled")]
+        unlogged = a.group("recommended", "firewall.block-unlogged", ((str(p.get("name")), p) for p in unlogged), "block policy doesn't log")
         if unlogged:
-            a.add("recommended", "low", "firewall", _names(unlogged), f"{len(unlogged)} user-defined block policies don't log.",
+            a.add("recommended", "low", "firewall.block-unlogged", "*" if len(unlogged) > 1 else str(unlogged[0].get("name")), _names(unlogged), f"{len(unlogged)} user-defined block policies don't log.",
                   "Turn on logging so blocked attempts show up.")
         disabled = [p for p in user if not p.get("enabled")]
         if disabled:
-            a.add(None, "info", "firewall", _names(disabled), f"{len(disabled)} user-defined policies are turned off.",
+            a.grouped["firewall.disabled"] = sorted(str(p.get("name")) for p in disabled)
+            a.add(None, "info", "firewall.disabled", "*", _names(disabled), f"{len(disabled)} user-defined policies are turned off.",
                   "Delete them if they're no longer needed.")
 
     # 5. mDNS
     for n in nets:
         if n.get("isolationEnabled") and n.get("mdnsForwardingEnabled"):
-            a.add("recommended", "low", "mdns", f"network {n.get('name')}",
+            a.add("recommended", "low", "mdns.isolated-forwarding", str(n.get("name")), f"network {n.get('name')}",
                   "is isolated but forwards mDNS, so its devices are still discoverable from other networks.",
                   "Fine for printers or casting; otherwise turn off mDNS forwarding.")
 
     # 6. Firmware
     waiting = [d for d in devices or [] if d.get("firmwareUpdatable")]
+    waiting = a.group("essentials", "firmware.update-waiting", ((str(d.get("name")), d) for d in waiting), "firmware update waiting")
     if waiting:
-        a.add("essentials", "medium", "firmware", _names(waiting),
+        a.add("essentials", "medium", "firmware.update-waiting", "*" if len(waiting) > 1 else str(waiting[0].get("name")), _names(waiting),
               f"{len(waiting)} devices have a firmware update waiting.",
               "Update them in the UniFi app (the API can't start an upgrade), ideally at a quiet time.")
 
@@ -268,6 +320,7 @@ def audit(site_id: Optional[str] = None, tier: str = "recommended") -> Dict[str,
         meets = name
     shown = [f for f in a.findings if f["tier"] is None or rank[f["tier"]] <= rank[tier]]
     shown.sort(key=lambda f: (rank.get(f["tier"], len(TIERS)), SEVERITY.index(f["severity"])))
+    a.accepted.sort(key=lambda f: (rank.get(f["tier"], len(TIERS)), f["id"]))
     return {
         "site_id": site_id or uc.default_site_id(),
         "tier": tier,
@@ -280,5 +333,10 @@ def audit(site_id: Optional[str] = None, tier: str = "recommended") -> Dict[str,
         "segmentation": segmentation,
         "zone_defaults": defaults,
         "findings": shown,
+        "accepted": [f for f in a.accepted if f["tier"] is None or rank[f["tier"]] <= rank[tier]],
+        "unmatched_exceptions": sorted(set(exceptions) - a.used),
+        "how_to_accept": ("To accept a finding on purpose, add its id to UNIFI_AUDIT_ACCEPT (';'-separated, optional "
+                          "'= reason') and restart the server. Accepted findings don't count against the tier."
+                          if shown else None),
         "not_checked": a.not_checked + [f"{x}: not in the Network API" for x in NOT_IN_API],
     }

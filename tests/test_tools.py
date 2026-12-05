@@ -508,7 +508,8 @@ class AuditTest(unittest.TestCase):
         return main.audit_network(site_id="site-1", tier=tier)
 
     def find(self, out, check, subject_part):
-        return [f for f in out["findings"] if f["check"] == check and subject_part in f["subject"]]
+        cats = {"segmentation": ("zone", "network")}.get(check, (check,))
+        return [f for f in out["findings"] if f["id"].split(".")[0] in cats and subject_part in f["subject"]]
 
     def test_findings(self):
         out = self.run_audit()
@@ -580,6 +581,41 @@ class AuditTest(unittest.TestCase):
         out = self.run_audit(empty + [mock.patch.object(unifi_tools, "list_firewall_zones", broken)])
         self.assertEqual(out["meets"], "hardened")
         self.assertIn("may not fully meet", out["meets_note"])
+
+    def test_accepted_exceptions(self):
+        accept = "wifi.open:Open = cameras can't do WPA; dhcp.unguarded:*; firewall.block-unlogged:iot block; wifi.open:Gone"
+        with mock.patch.dict(os.environ, {"UNIFI_AUDIT_ACCEPT": accept}):
+            out = self.run_audit(tier="essentials")
+        ids = {f["id"] for f in out["accepted"]}
+        self.assertEqual(ids, {"wifi.open:Open", "dhcp.unguarded:CAMS"})  # only up to the tier asked for
+        with mock.patch.dict(os.environ, {"UNIFI_AUDIT_ACCEPT": accept}):
+            out = self.run_audit(tier="hardened")
+        self.assertIn("firewall.block-unlogged:iot block", {f["id"] for f in out["accepted"]})
+        self.assertEqual(out["gaps"]["essentials"], 1)  # firmware is still waiting
+        self.assertNotIn("wifi.open:Open", {f["id"] for f in out["findings"]})
+        reason = next(f["reason"] for f in out["accepted"] if f["id"] == "wifi.open:Open")
+        self.assertEqual(reason, "cameras can't do WPA")
+        self.assertEqual(out["unmatched_exceptions"], ["wifi.open:Gone"])
+        self.assertIn("UNIFI_AUDIT_ACCEPT", out["how_to_accept"])
+
+    def test_grouped_findings_list_each_id(self):
+        out = self.run_audit([mock.patch.object(unifi_tools, "list_adopted_devices",
+                                                lambda **kw: {"data": [{"id": "a", "name": "sw1", "firmwareUpdatable": True},
+                                                                       {"id": "b", "name": "sw2", "firmwareUpdatable": True}]})])
+        (fw,) = self.find(out, "firmware", "sw1")
+        self.assertEqual(fw["id"], "firmware.update-waiting:*")
+        self.assertEqual(fw["ids"], ["firmware.update-waiting:sw1", "firmware.update-waiting:sw2"])
+        mock.patch.stopall()
+        with mock.patch.dict(os.environ, {"UNIFI_AUDIT_ACCEPT": "firmware.update-waiting:sw1"}):
+            out = self.run_audit([mock.patch.object(unifi_tools, "list_adopted_devices",
+                                                    lambda **kw: {"data": [{"id": "a", "name": "sw1", "firmwareUpdatable": True},
+                                                                           {"id": "b", "name": "sw2", "firmwareUpdatable": True}]})])
+        (fw,) = self.find(out, "firmware", "sw2")
+        self.assertEqual(fw["id"], "firmware.update-waiting:sw2")
+        self.assertNotIn("ids", fw)
+
+    def test_exception_parsing(self):
+        self.assertEqual(audit_mod.parse_exceptions(" a.b:x = why = because ;; c.d:* ;"), {"a.b:x": "why = because", "c.d:*": ""})
 
     def test_a_failed_read_is_reported_not_raised(self):
         def broken(**kw):
