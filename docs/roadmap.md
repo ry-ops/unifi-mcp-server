@@ -150,7 +150,25 @@ Built from the uplink tree: every adopted device reports the device it uplinks t
 - [x] CI: `pip-audit` scans the locked dependencies for CVEs on every pull request, on push to main and weekly (`.github/workflows/security.yml`)
 - [ ] Later: narrow port candidates if the API starts reporting the uplink port (LLDP); ask Ubiquiti
 
-### 9. 3.3.0: Protect API v7.4.114
+### 9. 3.3.0: reviews by tier
+Decided December 5, 2026: reviews come before Protect; setup only ever creates; the tiers are named Essentials, Recommended and Hardened. Each tier is a security target, and the review and the setup use the same three. Each finding names the lowest tier that requires it, so a review can say "meets Essentials; 4 changes to reach Recommended".
+- [x] `audit_network(tier=...)`: findings tagged with a tier; returns the highest tier met, plus the gaps up to the one asked for
+- [x] **Essentials:** no open Wi-Fi except Hotspot broadcasts with client isolation; WPA2 or better; DHCP guarding on every network the gateway serves; no firmware updates waiting
+- [x] **Recommended:** WPA2/WPA3 at least, PMF not off; networks that share an allow-by-default zone are isolated or split into zones; client isolation on broadcasts carrying isolated networks; block policies log; no mDNS forwarding on isolated networks; no custom zones that separate nothing
+- [x] **Hardened:** WPA3 with PMF required, and encrypted guest Wi-Fi; default block between every pair of zones that hold networks; no MAC-based allow policies; no internet access on camera and security networks (found by name: the API doesn't say what a network holds)
+- [x] Prompt takes the tier; docs explain the tiers (network-playbook.md, "Review tiers"). Live: the review console meets none yet, with 3 Essentials gaps (two open Wi-Fi networks, DHCP guarding on PRINT), 8 Recommended and 3 Hardened
+
+### 10. 3.4.0: setup plan (read-only)
+- [ ] `plan_network_setup(tier)`: the review's gaps as an ordered list of changes, each with the exact request and the traffic it would block. Reads only
+- [ ] **Create only:** new networks, zones, Wi-Fi broadcasts and firewall policies. Never moves an existing network between zones, never deletes, never touches the WAN or the network the console and access points use
+- [ ] Says what the API can't do and the user must do in the UniFi app: port VLANs and profiles for wired devices, DHCP reservations, IDS/IPS, management VLAN
+
+### 11. 3.5.0: apply a setup plan
+- [ ] `apply_network_setup`: runs a plan only with the `confirm` code built from it (like the force and blast-radius guards); creates in a safe order (zones, then networks, then policies, then Wi-Fi, created disabled where possible); stops at the first error
+- [ ] Records the IDs it created, and can remove them again
+- [ ] Live test on a spare site or with `mcp-test-*` objects, created disabled
+
+### 12. 3.6.0: Protect API v7.4.114
 - [ ] Generator: fallback operation ID from method and path when `operationId` is missing; per-API docs-link format
 - [ ] Client: a connector prefix for each application (`network`, `protect`, `innerspace`); a clear error when the console doesn't run that app
 - [ ] Binary responses: `get_camera_snapshot` returns MCP image content, not text
@@ -160,11 +178,11 @@ Built from the uplink tree: every adopted device reports the device it uplinks t
 - [ ] A `collect_protect_events(seconds)` helper over `/v1/subscribe/events` instead of tools for the 3 WebSocket calls
 - [ ] Playbooks: "what happened on camera X today", "arm the system", "check the doorbell"
 
-### 10. 3.4.0: InnerSpace and Mobility
+### 13. 3.7.0: InnerSpace and Mobility
 - [ ] InnerSpace v1.3.23: 6 read-only tools through the connector; floor-plan assets come back as images; a helper that puts offline APs from `get_site_status` on the floor plan
 - [ ] Mobility v1.0.0: 8 tools at `api.ui.com/v1/mobility`; document the `mobility` key scope and the 100 requests per minute limit; the 3 PUTs are destructive
 
-### 11. Later
+### 14. Later
 - [ ] API key from the macOS Keychain or the MCP client instead of plain-text `secrets.env`
 - [ ] Typed request bodies for the most-used writes (firewall policy, network, Wi-Fi) instead of a free-form `body`
 - [ ] Optional local mode (direct to the console) using the same generated tools and a different base URL; the only route to settings the cloud API lacks

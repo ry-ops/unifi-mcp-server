@@ -11,7 +11,7 @@ Things to ask, and the tools the AI uses to answer. Every tool is listed in [com
 | "How's the gateway doing: CPU, memory, uptime?" | `list_adopted_devices` → `get_latest_adopted_device_statistics` |
 | "What version of Network is the console running?" | `get_application_info` |
 | "List every console on my account." | `cloud_list_hosts` |
-| "Audit my network's security." | `audit_network` (read-only; findings by severity, each with a fix, plus what it couldn't check) |
+| "Audit my network's security." / "Does my network meet Hardened?" | `audit_network` with `tier` (read-only; the tier the site meets, the gaps with a fix each, plus what it couldn't check) |
 | "How was my ISP's latency and packet loss today?" | `cloud_get_isp_metrics` (type `5m` or `1h`) |
 
 ## 🔎 Finding things
@@ -55,6 +55,18 @@ List tools return 25 items by default. Ask for "all of them" and the AI passes `
 
 The same pattern works for ACL rules (`*_acl_rule*`), DNS policies (`*_dns_policy`) and traffic matching lists (`*_traffic_matching_list`), which firewall policies can reference.
 
+## Review tiers
+
+`audit_network` reviews a site against one of three tiers. Each tier includes the ones before it, and every finding names the lowest tier that requires fixing it, so the result reads like "meets Essentials; 8 gaps to Recommended". The default is `recommended`.
+
+| Tier | Requires |
+|---|---|
+| **Essentials** | No open Wi-Fi except Hotspot broadcasts with client isolation (and no MAC allowlists in place of encryption); WPA2 or better; DHCP guarding on every network the gateway serves; no firmware updates waiting |
+| **Recommended** | WPA2/WPA3 at least, with PMF on; networks that share an allow-by-default zone are isolated or split into zones; client isolation on broadcasts carrying isolated networks; block policies log; no mDNS forwarding on isolated networks; no custom zones that separate nothing |
+| **Hardened** | WPA3 with PMF required, and encrypted guest Wi-Fi; default block between every pair of zones that hold networks; no MAC-based allow policies; no internet access on networks named like camera or security networks |
+
+A later release will turn a review's gaps into a setup plan that only creates new things (networks, zones, Wi-Fi, policies) and never moves or deletes what's there.
+
 ## Filter cheat sheet
 
 | Want | Filter |
@@ -75,4 +87,4 @@ The fields each list tool can filter on are in its description.
 | `restart_device` | find, confirm, `execute_adopted_device_action` |
 | `change_firewall_safely` | the five firewall steps above |
 | `guest_access` | find the guest, authorize, or use vouchers for many guests; list Hotspot guests and end their access |
-| `audit_network` | run `audit_network`, explain findings high to low, say what couldn't be checked, change nothing unless asked |
+| `audit_network` | takes a `tier`; says which tier the site meets, explains the gaps tier by tier, says what couldn't be checked, changes nothing unless asked |

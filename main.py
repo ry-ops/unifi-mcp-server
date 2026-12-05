@@ -5,7 +5,7 @@
 # - A few hand-written helpers on top: health, site status, search, describe_operation
 # - UNIFI_READ_ONLY=true registers only the tools that never change anything
 
-from typing import Annotated, Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 from datetime import datetime, timezone
 from pathlib import Path
 import json
@@ -116,10 +116,11 @@ def unifi_health() -> Dict[str, Any]:
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
 def audit_network(
-    site_id: Annotated[Optional[str], Field(description="Site ID; empty for the default site.")] = None,
+    tier: Annotated[Literal["essentials", "recommended", "hardened"], Field(description="Target; each includes the ones before it.")] = "recommended",
+    site_id: Annotated[Optional[str], Field(description="Site ID; empty = default site.")] = None,
 ) -> Dict[str, Any]:
-    """Read-only security review: segmentation, Wi-Fi, DHCP guarding, firewall, mDNS. Findings by severity with fixes, and not_checked."""
-    return audit(site_id)
+    """Read-only security review against a tier. Returns the highest tier met, gaps with fixes, and not_checked."""
+    return audit(site_id, tier)
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
 def get_site_status(
@@ -237,12 +238,14 @@ def guest_access() -> str:
             "within seconds, so confirm before calling it.")
 
 @mcp.prompt("audit_network")
-def audit_network_prompt() -> str:
-    return ("Call audit_network. Present the findings by severity, high first: for each, what it means for this "
-            "network in one sentence and the fix. Use segmentation and zone_defaults to explain which networks can "
-            "reach each other. End with not_checked, so the user knows what the audit couldn't see; those settings "
-            "can be checked in the UniFi app. Don't change anything: offer to fix a finding only when the user asks, "
-            "and then follow change_firewall_safely or show the planned JSON first.")
+def audit_network_prompt(tier: str = "recommended") -> str:
+    return (f"Call audit_network with tier={tier!r} (essentials, recommended or hardened; each includes the ones before "
+            "it). Start with the tier the site meets and how many gaps stand between it and the next one. Then go "
+            "through the findings tier by tier, high severity first: for each, what it means for this network in one "
+            "sentence and the fix. Use segmentation and zone_defaults to explain which networks can reach each other. "
+            "End with not_checked, so the user knows what the audit couldn't see; those settings can be checked in the "
+            "UniFi app. Don't change anything: offer to fix a finding only when the user asks, and then follow "
+            "change_firewall_safely or show the planned JSON first.")
 
 # ========= Entrypoint =========
 api_tool_count = register_api_tools()
