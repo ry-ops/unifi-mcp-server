@@ -200,9 +200,15 @@ def change_firewall_safely() -> str:
 
 @mcp.prompt("guest_access")
 def guest_access() -> str:
-    return ("Find the guest with list_connected_clients (filter by name or macAddress), then call "
+    return ("To let a guest in: find the device with list_connected_clients (filter by name or macAddress), then call "
             "execute_client_action with {\"action\": \"AUTHORIZE_GUEST_ACCESS\", \"timeLimitMinutes\": 60}. "
-            "For many guests, generate_vouchers is usually the better fit.")
+            "For many guests, generate_vouchers is usually the better fit. "
+            "To see who is on: list_hotspot_guests (filter e.g. authorization.voucherId.eq(<id>) or "
+            "macAddress.eq('aa:bb:cc:dd:ee:ff'), lowercase with colons). "
+            "To end access: confirm the guests with the user first, then call end_hotspot_guest_access for one guest, or "
+            "end_hotspot_guest_access_by_filter for many; that ends at most 500 devices per call, so repeat it until "
+            "unauthorizedGuestDeviceCount is 0. issue_personal_wifi_password replaces the guest's current password "
+            "within seconds, so confirm before calling it.")
 
 # ========= Entrypoint =========
 api_tool_count = register_api_tools()

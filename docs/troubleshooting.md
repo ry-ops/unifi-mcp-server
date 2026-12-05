@@ -52,6 +52,14 @@ The console also checks rules the spec doesn't spell out. These came up in live 
 | "band steering setting requires broadcasting on multiple bands" | Leave out `bandSteeringEnabled`, or list more than one band in `broadcastingFrequenciesGHz`. |
 | `api.wifi-broadcast.validation.too-many-wifi-broadcasts` | An access point already broadcasts as many Wi-Fi networks as it can. Use `broadcastingDeviceFilter` to put the new one on access points that have room, or remove one. |
 
+Network API v11.1.61 spells out a few more rules for firewall policies:
+
+- **External destination zone:** `matchOpposite` on a network filter isn't supported. To match networks there, use the WAN and VPN client network IDs listed in that zone's `networkIds` (`get_firewall_zone`).
+- **Domain filters** (source `DOMAIN`, new in v11.1.61, and destination): at most 10,000 domains, compared case-insensitively, so entries that differ only in case are rejected as duplicates.
+
+### 409 from `issue_personal_wifi_password`
+No password can be issued right now, for example because personal Wi-Fi passwords aren't turned on for the guest's Hotspot. The tool's description lists the cases.
+
 ### 400 on a list with `filter`
 Check the syntax: `name.like('U*')`, `state.eq('ONLINE')`, `and(type.eq('WIRED'),name.like('pve*'))`. Each list tool's description lists the fields it can filter on and the functions each field allows.
 
@@ -73,7 +81,7 @@ The server writes its logs to **stderr** and nothing to stdout, because stdout c
 It reads `secrets.env` from the folder `main.py` is in, wherever the client starts it. Environment variables set by the client win over the file.
 
 ### A tool you expected is missing
-- `UNIFI_READ_ONLY=true` hides the 32 tools that can change things.
+- `UNIFI_READ_ONLY=true` hides the 36 tools that can change things.
 - Tools from before 2.0 (`block_client`, `kick_client`, `locate_device`, `list_hosts`, `wlan_set_enabled_legacy`, Protect and Access tools) were removed. They called the local console or endpoints that aren't in the Network API. See the table below for replacements.
 
 | Old tool | Use instead |

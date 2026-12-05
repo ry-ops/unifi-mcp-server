@@ -1,8 +1,8 @@
 {
   "$schema": "https://modelcontextprotocol.io/schemas/agent-card.schema.json",
   "name": "UniFi MCP Server",
-  "description": "Cloud-only MCP server for UniFi: one tool for each of the 73 UniFi Network API v11.0.97 operations, reached through the Site Manager cloud connector at api.ui.com, plus the 9 Site Manager API operations and 5 helpers.",
-  "version": "2.2.0",
+  "description": "Cloud-only MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.61 operations, reached through the Site Manager cloud connector at api.ui.com, plus the 9 Site Manager API operations and 5 helpers.",
+  "version": "2.3.0",
   "url": "https://github.com/ry-ops/unifi-mcp-server",
   "protocol": {
     "type": "mcp",
@@ -154,7 +154,7 @@
     },
     {
       "name": "hotspot",
-      "description": "Generate, list and delete guest vouchers.",
+      "description": "Generate, list and delete guest vouchers; list Hotspot guests, end their access, and issue or revoke personal Wi-Fi passwords.",
       "category": "guest_access",
       "prompts": [
         "guest_access"
@@ -164,11 +164,19 @@
         "list_vouchers",
         "generate_vouchers",
         "delete_voucher",
-        "get_voucher_details"
+        "get_voucher_details",
+        "end_hotspot_guest_access_by_filter",
+        "list_hotspot_guests",
+        "end_hotspot_guest_access",
+        "get_hotspot_guest_details",
+        "revoke_personal_wifi_password",
+        "issue_personal_wifi_password"
       ],
       "resources": [],
       "examples": [
-        "Make 10 one-day vouchers"
+        "Make 10 one-day vouchers",
+        "Who is signed in to the guest Hotspot?",
+        "End guest access for room 101"
       ]
     },
     {
@@ -305,6 +313,10 @@
       "update_firewall_policy",
       "delete_custom_firewall_zone",
       "update_firewall_zone",
+      "end_hotspot_guest_access_by_filter",
+      "end_hotspot_guest_access",
+      "revoke_personal_wifi_password",
+      "issue_personal_wifi_password",
       "delete_vouchers",
       "delete_voucher",
       "delete_network",
@@ -322,7 +334,7 @@
     "documentation": "https://github.com/ry-ops/unifi-mcp-server/blob/main/README.md",
     "playbook": "https://github.com/ry-ops/unifi-mcp-server/blob/main/docs/network-playbook.md",
     "api_specs": [
-      "https://developer.ui.com/network/v11.0.97/openapi.json",
+      "https://developer.ui.com/network/v11.1.61/openapi.json",
       "https://developer.ui.com/site-manager/v1.0.0/openapi.json"
     ]
   }

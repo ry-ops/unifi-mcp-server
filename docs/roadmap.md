@@ -92,13 +92,14 @@ Work happens in this order. Each step is its own pull request and release, so it
 - [ ] `claude.yml`: run on pull requests only when `@claude` is mentioned, like the issue triggers.
 
 ### 2. 2.3.0: Network API v11.1.61
-- [ ] Bundle `specs/network-v11.1.61.openapi.json`, drop 11.0.97, and regenerate: 79 Network tools, 93 in all
-- [ ] Mark `issue_personal_wifi_password` destructive (add `issuePersonalWifiPassword` to `DESTRUCTIVE_POSTS`)
-- [ ] `guest_access` playbook: use `list_hotspot_guests`, `end_hotspot_guest_access` and `end_hotspot_guest_access_by_filter`; ending guests by filter repeats until `unauthorizedGuestDeviceCount` is 0
-- [ ] Troubleshooting: the External zone rules for `matchOpposite` and `networkIds`; domain lists are case-insensitive with a 10,000 limit
-- [ ] Keep the spec list in one place, used by the generator, the `commands.md` header and the tests; a test checks the README and agent-card counts
-- [ ] Live check of the 6 new calls on the UDM Pro, using a test voucher guest
-- [ ] Update README badges and text, `agent-card.json`, `toolbox.svg` and `safety.svg`
+- [x] Bundle `specs/network-v11.1.61.openapi.json`, drop 11.0.97, and regenerate: 79 Network tools, 93 in all
+- [x] Mark `issue_personal_wifi_password` destructive (add `issuePersonalWifiPassword` to `DESTRUCTIVE_POSTS`)
+- [x] `guest_access` playbook: use `list_hotspot_guests`, `end_hotspot_guest_access` and `end_hotspot_guest_access_by_filter`; ending guests by filter repeats until `unauthorizedGuestDeviceCount` is 0
+- [x] Troubleshooting: the External zone rules for `matchOpposite` and `networkIds`; domain lists are case-insensitive with a 10,000 limit
+- [x] Keep the spec list in one place, used by the generator, the `commands.md` header and the tests; a test checks the README and agent-card counts; `docs/safety.svg` is now generated from the tool hints
+- [x] Live check of the 6 new calls on the UDM Pro (Network 11.1.61): reads return the guest list; per-guest actions sent a made-up ID got 404 `api.resource-not-found`; by-filter with a match-nothing filter ended 0 devices
+- [ ] Happy-path check with a real test voucher guest (issue, revoke, end access); the site had no active guests
+- [x] Update README badges and text, `agent-card.json`, `toolbox.svg` and `safety.svg`
 
 ### 3. 2.3.1: client hardening
 - [ ] `all_pages` gets a `max_items` cap (default about 1,000) and returns `truncated: true` past it; fix `totalCount` when starting from an offset
