@@ -103,6 +103,7 @@ UNIFI_READ_ONLY=true  # the default; false turns on tools that change the networ
 UNIFI_TIMEOUT_S=30  # seconds, 1-600
 UNIFI_MAX_ITEMS=1000  # most items all_pages returns
 UNIFI_SHOW_SECRETS=false  # true shows Wi-Fi passphrases and guest passwords to the AI
+UNIFI_AUDIT_ACCEPT=   # audit findings you accept on purpose, e.g. "wifi.open:Printers = can't do WPA"
 ```
 
 **4. Check it**
@@ -234,7 +235,7 @@ There's more in [docs/troubleshooting.md](docs/troubleshooting.md) and [docs/net
 
 ## 🗺️ Roadmap
 
-What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. **3.0.0** makes read-only the default, marks risky creates destructive, and guards forced deletes. **3.0.1** keeps Wi-Fi passphrases and guest passwords out of tool results. **3.1.0** adds `audit_network`, a read-only security review. **3.2.0** makes restarts and power-cycles show what they'd take down first, and scans dependencies for CVEs in CI. **3.3.0** reviews against three tiers: Essentials, Recommended and Hardened ([what each requires](docs/network-playbook.md#review-tiers)).
+What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. **3.0.0** makes read-only the default, marks risky creates destructive, and guards forced deletes. **3.0.1** keeps Wi-Fi passphrases and guest passwords out of tool results. **3.1.0** adds `audit_network`, a read-only security review. **3.2.0** makes restarts and power-cycles show what they'd take down first, and scans dependencies for CVEs in CI. **3.3.0** reviews against three tiers: Essentials, Recommended and Hardened ([what each requires](docs/network-playbook.md#review-tiers)), and lets you accept findings on purpose.
 
 > **Upgrading to 3.0.0:** if you use tools that change your network, set `UNIFI_READ_ONLY=false` in `secrets.env` or your MCP client's environment. Without it the server now starts read-only. Release notes are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
 
