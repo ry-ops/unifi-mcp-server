@@ -38,6 +38,7 @@
 - ✅ **Tested on a real console.** All 88 API tools have been run against a UniFi Dream Machine Pro through the cloud. Write tools created, changed and deleted test objects; restart, power-cycle and guest-access tools were sent a made-up ID so nothing rebooted and no one was cut off.
 - 🧭 **Reviews your security.** `audit_network` checks a site against one of three tiers (Essentials, Recommended, Hardened), says which one it meets, and gives a fix for each gap. Findings you've chosen on purpose can be accepted so they stop counting. `plan_network_setup` turns a tier into a create-only plan (new Guest, IoT or Cameras segments next to your network), and in write mode `apply_network_setup` runs it and `undo_network_setup` takes it back.
 - 🧯 **Guards the risky calls.** Wi-Fi passwords never reach the AI, forced deletes show what they'd orphan, and restarts or power-cycles that would take other devices down show the impact and wait for a confirm code.
+- 📹 **UniFi Protect too, if you want it.** `UNIFI_APIS=protect` adds a tool for each Protect API call: cameras, snapshots the AI can look at, lights, sensors, sirens, relays, chimes and arm profiles, plus `collect_protect_events` to listen to the live event feed.
 - 🛡️ **Read-only until you say otherwise.** Out of the box, only the tools that read are registered. Every tool is marked read-only, write or destructive, and `UNIFI_READ_ONLY=false` turns on the ones that can change your network.
 
 **Ask things like:**
@@ -94,6 +95,40 @@
 - `guest_access`: authorize guests, vouchers, list and end Hotspot access
 - `audit_network`: review against a tier, explain the gaps, change nothing
 
+**With `UNIFI_APIS=protect`: 81 more tools** for UniFi Protect v7.4.114: 1 helper and 80 Protect API tools in 22 groups. 39 only read, 7 create something harmless, and 35 can disrupt (arm or disarm, sirens, relays, PTZ, stream and talkback access). Plus 3 playbooks.
+
+| Group | Tools |
+|---|---|
+| **Protect helper** (1) | `collect_protect_events` |
+| **Information about application** (1) | `protect_get_application_information` |
+| **Viewer information & management** (3) | `protect_get_viewer_details`, `protect_patch_viewer_settings`, `protect_get_all_viewers` |
+| **Live view management** (4) | `protect_get_live_view_details`, `protect_patch_live_view_configuration`, `protect_get_all_live_views`, `protect_create_live_view` |
+| **Camera PTZ control & management** (3) | `protect_start_a_camera_ptz_patrol`, `protect_stop_active_camera_ptz_patrol`, `protect_move_ptz_camera_to_preset` |
+| **Alarm manager integration** (1) | `protect_send_a_webhook_to_the_alarm_manager` |
+| **Arm profile management** (14) | `protect_get_all_arm_profiles`, `protect_create_arm_profile`, `protect_set_current_arm_profile`, `protect_update_arm_profile`, `protect_delete_arm_profile`, `protect_enable_arm_alarm`, `protect_disable_arm_alarm`, `protect_get_external_arm_profiles`, `protect_create_an_external_arm_profile`, `protect_get_an_external_arm_profile`, `protect_update_an_external_arm_profile`, `protect_delete_an_external_arm_profile`, `protect_arm_an_external_arm_profile`, `protect_disarm_an_external_arm_profile` |
+| **Light information & management** (3) | `protect_get_light_details`, `protect_patch_light_settings`, `protect_get_all_lights` |
+| **Camera information & management** (9) | `protect_get_camera_details`, `protect_patch_camera_settings`, `protect_get_all_cameras`, `protect_create_rtsps_streams_for_camera`, `protect_delete_camera_rtsps_stream`, `protect_get_rtsps_streams_for_camera`, `protect_get_camera_snapshot`, `protect_permanently_disable_camera_microphone` (also needs `UNIFI_PROTECT_ALLOW_MIC_DISABLE=true`), `protect_create_talkback_session_for_camera` |
+| **Sensor information & management** (3) | `protect_get_sensor_details`, `protect_patch_sensor_settings`, `protect_get_all_sensors` |
+| **Siren information & management** (6) | `protect_get_siren_details`, `protect_patch_siren_settings`, `protect_get_all_sirens`, `protect_play_siren`, `protect_stop_siren`, `protect_test_siren_sound` |
+| **Fob information & management** (3) | `protect_get_fob_details`, `protect_patch_fob_settings`, `protect_get_all_fobs` |
+| **Relay information & management** (4) | `protect_get_relay_details`, `protect_patch_relay_settings`, `protect_get_all_relays`, `protect_activate_relay_output` |
+| **Speaker information & management** (5) | `protect_get_speaker_details`, `protect_patch_speaker_settings`, `protect_get_all_speakers`, `protect_test_speaker_sound`, `protect_stop_speaker_siren` |
+| **Bridge information & management** (3) | `protect_get_bridge_details`, `protect_patch_bridge_settings`, `protect_get_all_bridges` |
+| **Link station information & management** (3) | `protect_get_link_station_details`, `protect_patch_link_station_settings`, `protect_get_all_link_stations` |
+| **Alarm hub information & management** (4) | `protect_get_alarm_hub_details`, `protect_patch_alarm_hub_settings`, `protect_get_all_alarm_hubs`, `protect_trigger_alarm_hub_output` |
+| **NVR information & management** (1) | `protect_get_nvr_details` |
+| **Device asset file management** (2) | `protect_upload_device_asset_file`, `protect_get_device_asset_files` |
+| **Chime information & management** (3) | `protect_get_chime_details`, `protect_patch_chime_settings`, `protect_get_all_chimes` |
+| **Protect User information** (2) | `protect_get_user_details`, `protect_get_all_users` |
+| **UniFi Identity User information** (2) | `protect_get_identity_user_details`, `protect_get_all_identity_users` |
+| **Point of sale event ingestion** (1) | `protect_ingest_a_pos_transaction` |
+
+**Protect playbooks** (3):
+
+- `check_cameras`: list cameras and their state, then a snapshot of the one asked about
+- `arm_protect`: show arm profiles, confirm, then arm or disarm
+- `check_doorbell`: doorbell camera state, a snapshot, and recent rings from the live feed
+
 <!-- tools:end -->
 
 The full list, with each tool's HTTP call and whether it changes anything, is in [docs/commands.md](docs/commands.md). It's generated from the specs, so it always matches the code.
@@ -134,6 +169,8 @@ UNIFI_TIMEOUT_S=30  # seconds, 1-600
 UNIFI_MAX_ITEMS=1000  # most items all_pages returns
 UNIFI_SHOW_SECRETS=false  # true shows Wi-Fi passphrases and guest passwords to the AI
 UNIFI_AUDIT_ACCEPT=   # audit findings you accept on purpose, e.g. "wifi.open:Printers = can't do WPA"
+UNIFI_APIS=           # protect adds the UniFi Protect tools (cameras, sensors, arm profiles)
+UNIFI_PROTECT_ALLOW_MIC_DISABLE=false  # true registers the one tool that disables a camera mic for good
 ```
 
 **4. Check it**
@@ -176,6 +213,7 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 - **Some changes can cut the server off mid-change.** Everything goes through UniFi's cloud connector, which runs on the console. Changing the gateway's WAN, or the network the console and access points use (usually the default network), or restarting the gateway, can drop that link partway through. Nothing rolls a half-applied change back, and the AI can't reach the console to fix it. Make those changes on site or with a way back in.
 - **Restarts and power-cycles show what they'd take down.** Since 3.2.0, restarting the gateway (which also cuts this server's connection) or a device others uplink through, and power-cycling a powered port on a switch others uplink through, don't run on the first call. They return the devices that would go offline and a `confirm_impact` code, and only run when that code comes back. A device with nothing behind it restarts right away.
 - **Forced deletes show what they'd orphan.** `delete_network` and `delete_wifi_broadcast` with `force=true` don't delete on the first call. They return what still uses the object and a `confirm_force` code, and only delete when that code comes back. If the references change in between, the code stops working.
+- **Protect actions that reach the physical world are marked destructive.** Arming or disarming, sirens and test sounds, relays and alarm-hub outputs, PTZ moves, and RTSPS stream or talkback access. Permanently disabling a camera microphone can't be undone, so it isn't registered unless `UNIFI_PROTECT_ALLOW_MIC_DISABLE=true` is set as well.
 - **Every tool carries MCP hints** (`readOnlyHint`, `destructiveHint`, `idempotentHint`), so clients that respect them can auto-approve reads and stop on the rest.
 - **`UNIFI_READ_ONLY=true`** (the default) registers only the 59 tools that can't change anything.
 - **Retries are careful.** Reads are retried up to 3 times on 429, 502, 503 and 504 or a dropped connection, honoring `Retry-After`. Writes are retried only on 429, which means the request wasn't processed, so a change is never sent twice.
@@ -209,6 +247,7 @@ CI runs the same tests and checks that the generated files match the specs.
 |---|---|
 | `main.py` | The MCP server: registers the tools, helpers, resources and playbooks |
 | `unifi_mcp/audit.py`, `setup_plan.py`, `apply_setup.py` | The tiered review, the create-only setup plan, and applying or undoing it |
+| `unifi_mcp/media.py`, `protect_events.py` | Protect snapshots as images, uploads, and the live event feed |
 | `unifi_mcp/guards.py`, `redact.py` | Confirm codes for forced deletes, restarts and power-cycles; secrets kept out of results |
 | `unifi_mcp/client.py` | HTTP client for `api.ui.com`: auth, console and site discovery, pagination, path checks |
 | `unifi_mcp/tools.py` | One function per API operation, **generated**; don't edit by hand |
@@ -221,7 +260,7 @@ CI runs the same tests and checks that the generated files match the specs.
 
 ## 🤝 Agent-to-agent (A2A)
 
-[`docs/agent-card.json`](docs/agent-card.json) describes this server to other agents: 9 skills (site health, devices, clients, networks and Wi-Fi, security policy, hotspot, switching and reference data, the cloud account, and API discovery), the tools and playbooks behind each, how to authenticate, and which tools need confirmation.
+[`docs/agent-card.json`](docs/agent-card.json) describes this server to other agents: 10 skills (site health, devices, clients, networks and Wi-Fi, security policy, hotspot, switching and reference data, the cloud account, and API discovery), the tools and playbooks behind each, how to authenticate, and which tools need confirmation.
 
 <a id="troubleshooting"></a>
 
@@ -267,7 +306,7 @@ There's more in [docs/troubleshooting.md](docs/troubleshooting.md) and [docs/net
 
 ## 🗺️ Roadmap
 
-What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. **3.0.0** makes read-only the default, marks risky creates destructive, and guards forced deletes. **3.0.1** keeps Wi-Fi passphrases and guest passwords out of tool results. **3.1.0** adds `audit_network`, a read-only security review. **3.2.0** makes restarts and power-cycles show what they'd take down first, and scans dependencies for CVEs in CI. **3.3.0** reviews against three tiers: Essentials, Recommended and Hardened ([what each requires](docs/network-playbook.md#review-tiers)), and lets you accept findings on purpose. **3.4.0** adds `plan_network_setup`: a read-only, create-only plan for the segments a tier needs. **3.5.0** adds `apply_network_setup` and `undo_network_setup`.
+What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. **3.0.0** makes read-only the default, marks risky creates destructive, and guards forced deletes. **3.0.1** keeps Wi-Fi passphrases and guest passwords out of tool results. **3.1.0** adds `audit_network`, a read-only security review. **3.2.0** makes restarts and power-cycles show what they'd take down first, and scans dependencies for CVEs in CI. **3.3.0** reviews against three tiers: Essentials, Recommended and Hardened ([what each requires](docs/network-playbook.md#review-tiers)), and lets you accept findings on purpose. **3.4.0** adds `plan_network_setup`: a read-only, create-only plan for the segments a tier needs. **3.5.0** adds `apply_network_setup` and `undo_network_setup`. **3.6.0** adds UniFi Protect, opt-in with `UNIFI_APIS=protect`.
 
 > **Upgrading to 3.0.0:** if you use tools that change your network, set `UNIFI_READ_ONLY=false` in `secrets.env` or your MCP client's environment. Without it the server now starts read-only. Release notes are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
 

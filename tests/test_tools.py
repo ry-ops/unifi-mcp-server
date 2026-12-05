@@ -21,6 +21,9 @@ import unifi_mcp.redact as redact
 import unifi_mcp.audit as audit_mod
 import unifi_mcp.setup_plan as setup_plan
 import unifi_mcp.apply_setup as apply_setup
+import unifi_mcp.protect_events as protect_events
+from mcp.server.fastmcp import Image
+import base64
 import tempfile
 import main
 
@@ -34,6 +37,7 @@ VERSIONS = {e["api"]: generate_tools.spec_version(e) for e in generate_tools.SPE
 class FakeResponse:
     status_code, reason, text = 200, "OK", '{"data": [], "count": 0, "totalCount": 0}'
     url = ""
+    content, headers = b"\xff\xd8jpeg", {"Content-Type": "image/jpeg"}
     def json(self):
         return json.loads(self.text)
 
@@ -41,7 +45,8 @@ def spec_operations(api):
     spec = json.loads(SPECS[api].read_text())
     for path, item in spec["paths"].items():
         for method, op in item.items():
-            if method in ("get", "post", "put", "patch", "delete") and not op["operationId"].startswith("Connector"):
+            entry = next(e for e in generate_tools.SPECS if e["api"] == api)
+            if method in ("get", "post", "put", "patch", "delete") and generate_tools.op_id_of(method, path, op) not in entry["skip"]:
                 yield method.upper(), path, op
 
 def sample_args(fn):
@@ -49,7 +54,7 @@ def sample_args(fn):
     for name, p in inspect.signature(fn).parameters.items():
         if p.default is not inspect.Parameter.empty:
             continue
-        args[name] = {"body": {"example": True}}.get(name, 7 if "int" in str(p.annotation) else f"{name}-value")
+        args[name] = {"body": {"example": True}, "file_base64": "aGk=", "file_name": "chime.mp3"}.get(name, 7 if "int" in str(p.annotation) else f"{name}-value")
     return args
 
 class CoverageTest(unittest.TestCase):
@@ -57,7 +62,7 @@ class CoverageTest(unittest.TestCase):
         tools = {(o["api"], o["method"], o["path"]) for o in unifi_tools.OPERATIONS}
         for api in SPECS:
             for method, path, op in spec_operations(api):
-                self.assertIn((api, method, path), tools, f"{op['operationId']} has no tool")
+                self.assertIn((api, method, path), tools, f"{method} {path} has no tool")
         self.assertEqual(len(tools), len(unifi_tools.OPERATIONS), "two tools share an operation")
 
     def test_network_operation_count(self):
@@ -71,8 +76,11 @@ class CoverageTest(unittest.TestCase):
 
     def test_registered_tools_match_commands_md(self):
         names = {t.name for t in asyncio.run(main.mcp.list_tools())}
-        expected = {o["name"] for o in unifi_tools.OPERATIONS} | {n for n, _ in generate_tools.HELPERS + generate_tools.WRITE_HELPERS}
+        expected = {o["name"] for o in unifi_tools.OPERATIONS if not o["optional"]} | {n for n, _ in generate_tools.HELPERS + generate_tools.WRITE_HELPERS}
         self.assertEqual(names, expected)
+        commands = (ROOT / "docs/commands.md").read_text()
+        for name in {o["name"] for o in unifi_tools.OPERATIONS} | {n for n, _ in generate_tools.PROTECT_HELPERS}:
+            self.assertIn(f"`{name}`", commands, name)
 
 class RequestShapeTest(unittest.TestCase):
     def test_each_tool_sends_its_method_and_path(self):
@@ -85,8 +93,8 @@ class RequestShapeTest(unittest.TestCase):
             kwargs = req.call_args.kwargs
             self.assertEqual(method, op["method"], op["name"])
             self.assertEqual(kwargs["headers"]["X-API-KEY"], "test-key")
-            prefix = (uc.CLOUD_BASE + "/v1/connector/consoles/CONSOLE:1/proxy/network/integration"
-                      if op["api"] == "network" else uc.CLOUD_BASE)
+            prefix = (uc.CLOUD_BASE + f"/v1/connector/consoles/CONSOLE:1/proxy/{op['api']}/integration"
+                      if op["api"] in ("network", "protect") else uc.CLOUD_BASE)
             pattern = re.escape(op["path"]).replace(r"\{siteId\}", re.escape(os.environ["UNIFI_SITE_ID"]))
             pattern = re.sub(r"\\\{\w+\\\}", r"[^/]+", pattern)
             self.assertRegex(url, "^" + re.escape(prefix) + pattern + "$", op["name"])
@@ -266,7 +274,7 @@ class ConfigTest(unittest.TestCase):
                 "print(main.uc.READ_ONLY, len(names), 'delete_network' in names, 'list_networks' in names, file=sys.stderr)")
         r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
-        read_only = sum(o["read_only"] for o in unifi_tools.OPERATIONS) + len(generate_tools.HELPERS)
+        read_only = sum(o["read_only"] and not o["optional"] for o in unifi_tools.OPERATIONS) + len(generate_tools.HELPERS)
         self.assertEqual(r.stderr.split()[-4:], ["True", str(read_only), "False", "True"])
 
     def test_read_only_needs_a_clear_true_or_false(self):
@@ -928,6 +936,121 @@ class ApplySetupTest(unittest.TestCase):
         tools = {t.name: t for t in asyncio.run(main.mcp.list_tools())}
         for name in ("apply_network_setup", "undo_network_setup"):
             self.assertTrue(tools[name].annotations.destructiveHint)
+
+class ProtectTest(unittest.TestCase):
+    def op(self, name):
+        return next(o for o in unifi_tools.OPERATIONS if o["name"] == name)
+
+    def run_server(self, **env):
+        code = ("import asyncio, json, main, sys; t = asyncio.run(main.mcp.list_tools()); p = asyncio.run(main.mcp.list_prompts()); "
+                "print(json.dumps({'names': [x.name for x in t], 'prompts': [x.name for x in p], "
+                "'size': len(json.dumps([x.model_dump(mode='json') for x in t]))}))")
+        r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env={**os.environ, **env}, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout.strip().splitlines()[-1])
+
+    def test_protect_is_opt_in(self):
+        off = self.run_server(UNIFI_APIS="")
+        self.assertFalse([n for n in off["names"] if n.startswith("protect_") or n == "collect_protect_events"])
+        on = self.run_server(UNIFI_APIS="protect", UNIFI_READ_ONLY="false")
+        protect = {o["name"] for o in unifi_tools.OPERATIONS if o["api"] == "protect"}
+        self.assertEqual(set(on["names"]) - set(off["names"]), (protect - {"protect_permanently_disable_camera_microphone"}) | {"collect_protect_events"})
+        self.assertEqual(set(on["prompts"]) - set(off["prompts"]), {n for n, _ in generate_tools.PROTECT_PROMPTS})
+        # Protect adds tools the AI reads every turn; keep them in check too
+        self.assertLess(on["size"] - off["size"], 75_000)
+        mic = self.run_server(UNIFI_APIS="protect", UNIFI_READ_ONLY="false", UNIFI_PROTECT_ALLOW_MIC_DISABLE="true")
+        self.assertIn("protect_permanently_disable_camera_microphone", mic["names"])
+        read_only = self.run_server(UNIFI_APIS="protect", UNIFI_READ_ONLY="true")
+        self.assertNotIn("protect_play_siren", read_only["names"])
+        self.assertIn("protect_get_all_cameras", read_only["names"])
+
+    def test_unknown_api_stops_startup(self):
+        r = subprocess.run([sys.executable, "-c", "import main"], cwd=ROOT, env={**os.environ, "UNIFI_APIS": "protcet"},
+                           capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("UNIFI_APIS: unknown protcet", r.stderr)
+
+    def test_physical_and_access_actions_are_destructive(self):
+        for name in ("protect_play_siren", "protect_enable_arm_alarm", "protect_disable_arm_alarm", "protect_activate_relay_output",
+                     "protect_trigger_alarm_hub_output", "protect_create_rtsps_streams_for_camera", "protect_create_talkback_session_for_camera",
+                     "protect_move_ptz_camera_to_preset", "protect_arm_an_external_arm_profile", "protect_permanently_disable_camera_microphone",
+                     "protect_patch_camera_settings", "protect_delete_arm_profile"):
+            self.assertTrue(self.op(name)["destructive"], name)
+        for name in ("protect_create_live_view", "protect_ingest_a_pos_transaction", "protect_upload_device_asset_file"):
+            o = self.op(name)
+            self.assertFalse(o["read_only"] or o["destructive"], name)
+        self.assertTrue(all(o["read_only"] for o in unifi_tools.OPERATIONS if o["api"] == "protect" and o["method"] == "GET"))
+        self.assertEqual(self.op("protect_get_all_cameras")["docs"], f"https://developer.ui.com/protect/v{VERSIONS['protect']}/get-v1cameras")
+
+    def test_snapshot_is_an_image(self):
+        with mock.patch.object(uc.SESSION, "request", return_value=FakeResponse()) as req:
+            img = unifi_tools.protect_get_camera_snapshot(id="cam-1", high_quality="true")
+        self.assertIsInstance(img, Image)
+        self.assertEqual((img.data, img._format), (b"\xff\xd8jpeg", "jpeg"))
+        self.assertEqual(req.call_args.kwargs["headers"]["Accept"], "*/*")
+        self.assertEqual(req.call_args.kwargs["params"], {"highQuality": "true"})
+        with mock.patch.object(uc.SESSION, "request", return_value=FakeResponse()):
+            content = asyncio.run(main.mcp._tool_manager.call_tool("get_application_info", {}))  # json tools unaffected
+        bad = FakeResponse()
+        bad.headers = {"Content-Type": "application/json"}
+        with mock.patch.object(uc.SESSION, "request", return_value=bad), self.assertRaisesRegex(uc.UniFiHTTPError, "Expected an image"):
+            unifi_tools.protect_get_camera_snapshot(id="cam-1")
+
+    def test_upload_is_multipart_and_checked(self):
+        with mock.patch.object(uc.SESSION, "request", return_value=FakeResponse()) as req:
+            unifi_tools.protect_upload_device_asset_file(file_type="animations", file_base64=base64.b64encode(b"ID3sound").decode(),
+                                                         file_name="chime.mp3", mime_type="audio/mpeg")
+        self.assertEqual(req.call_args.kwargs["files"], {"file": ("chime.mp3", b"ID3sound", "audio/mpeg")})
+        self.assertIsNone(req.call_args.kwargs["json"])
+        for kw, msg in (({"file_base64": "not base64!"}, "valid base64"), ({"file_name": "../x.mp3"}, "plain file name"),
+                        ({"file_base64": base64.b64encode(b"x" * (10 * 1024 * 1024 + 1)).decode()}, "at most")):
+            args = {"file_type": "animations", "file_base64": "aGk=", "file_name": "a.mp3", "mime_type": "audio/mpeg", **kw}
+            with mock.patch.object(uc.SESSION, "request") as req, self.assertRaisesRegex(uc.UniFiHTTPError, msg):
+                unifi_tools.protect_upload_device_asset_file(**args)
+            req.assert_not_called()
+
+    def test_a_console_without_protect_says_so(self):
+        missing = FakeResponse()
+        missing.status_code, missing.reason, missing.text = 404, "Not Found", "OK"
+        uc._APP_PRESENT.clear()
+        self.addCleanup(uc._APP_PRESENT.clear)
+        with mock.patch.object(uc.SESSION, "request", return_value=missing):
+            with self.assertRaisesRegex(uc.UniFiHTTPError, "Protect isn't running on this console"):
+                unifi_tools.protect_get_all_cameras()
+        uc._APP_PRESENT["protect"] = True  # Protect is there: a 404 is about the camera, and says so
+        with mock.patch.object(uc.SESSION, "request", return_value=missing):
+            with self.assertRaisesRegex(uc.UniFiHTTPError, r"-> 404 Not Found"):
+                unifi_tools.protect_get_camera_details(id="gone")
+
+    def test_collect_events_listens_then_returns(self):
+        class FakeWS:
+            def __init__(self, msgs):
+                self.msgs = list(msgs)
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+            def recv(self, timeout=None):
+                if not self.msgs:
+                    raise TimeoutError
+                return self.msgs.pop(0)
+        uc._APP_PRESENT["protect"] = True
+        self.addCleanup(uc._APP_PRESENT.clear)
+        msgs = ['{"type": "add", "item": {"type": "ring"}}', '{"type": "update"}']
+        with mock.patch.object(protect_events, "connect", return_value=FakeWS(msgs)) as conn:
+            out = protect_events.collect(seconds=2)
+        url = conn.call_args.args[0]
+        self.assertEqual(url, "wss://api.ui.com/v1/connector/consoles/CONSOLE:1/proxy/protect/integration/v1/subscribe/events")
+        self.assertEqual(conn.call_args.kwargs["additional_headers"], {"X-API-KEY": "test-key"})
+        self.assertEqual(out["count"], 2)
+        self.assertEqual(out["messages"][0]["item"]["type"], "ring")
+        with mock.patch.object(protect_events, "connect", return_value=FakeWS([])) as conn:
+            out = protect_events.collect(seconds=999, feed="updates", model_keys=["camera", "light"])
+        self.assertTrue(conn.call_args.args[0].endswith("/v1/subscribe/updates?modelKeys=camera%2Clight"))
+        self.assertEqual(out["seconds"], 60)
+        self.assertIn("keeps no history", out["note"])
+        with self.assertRaisesRegex(uc.UniFiHTTPError, "needs model_keys"):
+            protect_events.collect(feed="updates")
 
 class DescriptionTest(unittest.TestCase):
     def test_filter_tables_move_to_describe_operation(self):

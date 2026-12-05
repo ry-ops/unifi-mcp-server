@@ -2,7 +2,7 @@
   "$schema": "https://modelcontextprotocol.io/schemas/agent-card.schema.json",
   "name": "UniFi MCP Server",
   "description": "Cloud-only MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.61 operations, reached through the Site Manager cloud connector at api.ui.com, plus the 9 Site Manager API operations and 9 helpers (2 of them only in write mode).",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "url": "https://github.com/ry-ops/unifi-mcp-server",
   "protocol": {
     "type": "mcp",
@@ -247,6 +247,32 @@
       "examples": [
         "What fields does create_firewall_policy need?"
       ]
+    },
+    {
+      "name": "protect",
+      "description": "Optional, with UNIFI_APIS=protect: UniFi Protect v7.4.114 cameras, snapshots (as images), lights, sensors, sirens, relays, chimes, arm profiles, live views, and a few seconds of the live event feed. Arming, sirens, relays, PTZ, stream and talkback access need confirmation; permanently disabling a microphone also needs UNIFI_PROTECT_ALLOW_MIC_DISABLE=true.",
+      "category": "cameras-and-security",
+      "prompts": [
+        "check_cameras",
+        "arm_protect",
+        "check_doorbell"
+      ],
+      "tools": [
+        "collect_protect_events",
+        "protect_get_all_cameras",
+        "protect_get_camera_snapshot",
+        "protect_get_all_arm_profiles",
+        "protect_enable_arm_alarm",
+        "protect_disable_arm_alarm",
+        "protect_get_all_sensors",
+        "protect_get_all_lights"
+      ],
+      "resources": [],
+      "examples": [
+        "Show me a snapshot from the driveway camera.",
+        "Is any camera disconnected?",
+        "Arm the Away profile."
+      ]
     }
   ],
   "authentication": {
@@ -336,7 +362,42 @@
       "delete_wifi_broadcast",
       "update_wifi_broadcast",
       "apply_network_setup",
-      "undo_network_setup"
+      "undo_network_setup",
+      "protect_patch_viewer_settings",
+      "protect_patch_live_view_configuration",
+      "protect_start_a_camera_ptz_patrol",
+      "protect_stop_active_camera_ptz_patrol",
+      "protect_move_ptz_camera_to_preset",
+      "protect_send_a_webhook_to_the_alarm_manager",
+      "protect_set_current_arm_profile",
+      "protect_update_arm_profile",
+      "protect_delete_arm_profile",
+      "protect_enable_arm_alarm",
+      "protect_disable_arm_alarm",
+      "protect_update_an_external_arm_profile",
+      "protect_delete_an_external_arm_profile",
+      "protect_arm_an_external_arm_profile",
+      "protect_disarm_an_external_arm_profile",
+      "protect_patch_light_settings",
+      "protect_patch_camera_settings",
+      "protect_create_rtsps_streams_for_camera",
+      "protect_delete_camera_rtsps_stream",
+      "protect_permanently_disable_camera_microphone",
+      "protect_create_talkback_session_for_camera",
+      "protect_patch_sensor_settings",
+      "protect_patch_siren_settings",
+      "protect_play_siren",
+      "protect_test_siren_sound",
+      "protect_patch_fob_settings",
+      "protect_patch_relay_settings",
+      "protect_activate_relay_output",
+      "protect_patch_speaker_settings",
+      "protect_test_speaker_sound",
+      "protect_patch_bridge_settings",
+      "protect_patch_link_station_settings",
+      "protect_patch_alarm_hub_settings",
+      "protect_trigger_alarm_hub_output",
+      "protect_patch_chime_settings"
     ],
     "forced_delete_guard": "delete_network and delete_wifi_broadcast with force=true return the impact and a confirm_force code; they delete only when the code is sent back",
     "secret_redaction": "Wi-Fi passphrases and Hotspot guest passwords come back as [REDACTED]; sending [REDACTED] in update_wifi_broadcast keeps the current value. UNIFI_SHOW_SECRETS=true turns it off.",

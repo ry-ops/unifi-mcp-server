@@ -20,7 +20,7 @@ from unifi_mcp.guards import GUARDED
 from unifi_mcp.redact import redact, wrap as keep_secrets
 from unifi_mcp.audit import audit
 from unifi_mcp.setup_plan import plan as setup_plan
-from unifi_mcp import apply_setup
+from unifi_mcp import apply_setup, protect_events
 from unifi_mcp.tools import FUNCTIONS, OPERATIONS
 
 ROOT = Path(__file__).resolve().parent
@@ -36,10 +36,19 @@ INSTRUCTIONS = """UniFi network tools, reaching the console through UniFi's clou
 mcp = FastMCP("unifi", instructions=INSTRUCTIONS)
 
 # ========= Generated API tools =========
+OPT_INS = {"UNIFI_PROTECT_ALLOW_MIC_DISABLE": lambda: uc.ALLOW_MIC_DISABLE}
+
+def _registered(op: Dict[str, Any]) -> bool:
+    if uc.READ_ONLY and not op["read_only"]:
+        return False
+    if op["optional"] and op["api"] not in uc.APIS:
+        return False
+    return not op["opt_in"] or OPT_INS[op["opt_in"]]()
+
 def register_api_tools() -> int:
     count = 0
     for op in OPERATIONS:
-        if uc.READ_ONLY and not op["read_only"]:
+        if not _registered(op):
             continue
         mcp.add_tool(
             keep_secrets(GUARDED.get(op["name"], FUNCTIONS[op["name"]]), op),
@@ -207,7 +216,7 @@ def list_operations(
     """Every API operation this server covers, with its tool name, method, path and whether it changes anything."""
     return [
         {k: op[k] for k in ("name", "api", "tag", "method", "path", "summary", "read_only", "destructive")}
-        | {"registered": op["read_only"] or not uc.READ_ONLY}
+        | {"registered": _registered(op)}
         for op in OPERATIONS
         if tag is None or op["tag"].lower() == tag.lower()
     ]
@@ -283,12 +292,51 @@ def audit_network_prompt(tier: str = "recommended") -> str:
             "UniFi app. Don't change anything: offer to fix a finding only when the user asks, and then follow "
             "change_firewall_safely or show the planned JSON first.")
 
+# ========= UniFi Protect (only with UNIFI_APIS=protect) =========
+def collect_protect_events(
+    seconds: Annotated[int, Field(description="How long to listen, 1-60.", ge=1, le=60)] = 10,
+    feed: Annotated[Literal["events", "devices", "updates"], Field(description="events: motion, rings, smart detections; devices: device changes; updates: changes to the model_keys.")] = "events",
+    model_keys: Annotated[Optional[List[str]], Field(description="For feed=updates: camera, light, sensor, nvr, event ...")] = None,
+) -> Dict[str, Any]:
+    """Listen to a live Protect feed for a few seconds and return what arrived (at most 200). The API keeps no history."""
+    return protect_events.collect(seconds, feed, model_keys)
+
+def check_cameras(camera: str = "") -> str:
+    return ("Call protect_get_all_cameras and summarize each camera's name, state and model; flag any that aren't "
+            "CONNECTED. " + (f"Then find the camera named like {camera!r} and " if camera else "If the user named a camera, ")
+            + "call protect_get_camera_snapshot for it and describe what the image shows. Change nothing.")
+
+def arm_protect() -> str:
+    return ("Call protect_get_all_arm_profiles and show which profile is current and what each one arms. Ask the user "
+            "which to use and get a clear yes before protect_set_current_arm_profile, protect_enable_arm_alarm or "
+            "protect_disable_arm_alarm: arming starts alarms, sirens and automations, and disarming stops them. "
+            "Read the profiles again afterwards to confirm.")
+
+def check_doorbell() -> str:
+    return ("Call protect_get_all_cameras and pick the doorbell (featureFlags show a doorbell or a package camera). "
+            "Report its state, then call protect_get_camera_snapshot (channel=package as well if hasPackageCamera). "
+            "For rings, call collect_protect_events with feed=events: it only hears what happens while it listens, so "
+            "say that older rings are in the Protect app.")
+
+PROTECT_PROMPTS = {"check_cameras": check_cameras, "arm_protect": arm_protect, "check_doorbell": check_doorbell}
+
+def register_protect() -> int:
+    if "protect" not in uc.APIS:
+        return 0
+    mcp.add_tool(keep_secrets(collect_protect_events), name="collect_protect_events",
+                 annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
+    for name, fn in PROTECT_PROMPTS.items():
+        mcp.prompt(name)(fn)
+    return 1
+
 # ========= Entrypoint =========
 api_tool_count = register_api_tools()
 write_helper_count = register_write_helpers()
+protect_helper_count = register_protect()
 
 if __name__ == "__main__":
     uc.log(f"UniFi MCP (cloud) -> {uc.CLOUD_BASE}; {api_tool_count} API tools"
+           + (f" including UniFi Protect ({', '.join(sorted(uc.APIS))})" if uc.APIS else "")
            + (" (read-only mode, the default; set UNIFI_READ_ONLY=false to allow changes)" if uc.READ_ONLY
               else " (UNIFI_READ_ONLY=false: tools that change the network are on)"))
     if not uc.UNIFI_API_KEY:
