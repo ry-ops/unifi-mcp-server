@@ -353,9 +353,10 @@ class ForceGuardTest(unittest.TestCase):
     def test_guarded_tools_are_what_the_server_registers(self):
         tools = {t.name: t for t in asyncio.run(main.mcp.list_tools())}
         for name in guards.GUARDED:
-            self.assertIn("confirm_force", tools[name].inputSchema["properties"], name)
+            extra = "confirm_force" if name.startswith("delete_") else "confirm_impact"
+            self.assertIn(extra, tools[name].inputSchema["properties"], name)
             gen_params = set(inspect.signature(unifi_tools.FUNCTIONS[name]).parameters)
-            self.assertEqual(set(inspect.signature(guards.GUARDED[name]).parameters), gen_params | {"confirm_force"}, name)
+            self.assertEqual(set(inspect.signature(guards.GUARDED[name]).parameters), gen_params | {extra}, name)
 
 class RedactTest(unittest.TestCase):
     WIFI = "33333333-3333-3333-3333-333333333333"
@@ -553,6 +554,99 @@ class AuditTest(unittest.TestCase):
         tools = {t.name: t for t in asyncio.run(main.mcp.list_tools())}
         self.assertTrue(tools["audit_network"].annotations.readOnlyHint)
         self.assertIn("audit_network", {p.name for p in asyncio.run(main.mcp.list_prompts())})
+
+class BlastRadiusTest(unittest.TestCase):
+    GW, SW, AP, MESH, CAM = (f"{c * 8}-0000-0000-0000-000000000000" for c in "abcde")
+
+    def console(self, sent, broken=False):
+        devices = {
+            self.GW: {"name": "gateway", "model": "UDM Pro", "uplink": None, "ports": []},
+            self.SW: {"name": "switch", "model": "USW 24 PoE", "uplink": self.GW,
+                      "ports": [{"idx": 1, "state": "UP", "poe": {"enabled": True, "state": "UP"}},
+                                {"idx": 2, "state": "UP", "poe": {"enabled": True, "state": "DOWN"}}]},
+            self.AP: {"name": "office ap", "model": "U6+", "uplink": self.SW, "ports": []},
+            self.MESH: {"name": "garage ap", "model": "AC Pro", "uplink": self.AP, "ports": []},
+            self.CAM: {"name": "leaf switch", "model": "USW Flex", "uplink": self.SW,
+                       "ports": [{"idx": 3, "state": "UP", "poe": {"enabled": True, "state": "UP"}}]},
+        }
+        clients = [{"uplinkDeviceId": self.AP}, {"uplinkDeviceId": self.MESH}, {"uplinkDeviceId": self.GW}]
+        def handler(method, url, **kw):
+            if method == "POST":
+                sent.append((url, kw.get("json")))
+                return fake(200, {})
+            if broken and "/devices" in url:
+                return fake(500, {"message": "boom"})
+            tail = url.split("/devices")[-1].strip("/") if "/devices" in url else None
+            if url.endswith("/clients") or "/clients?" in url:
+                return fake(200, {"data": clients, "totalCount": len(clients), "offset": 0, "limit": 200})
+            if tail == "" or (tail and tail.startswith("?")):
+                return fake(200, {"data": [{"id": i, "name": d["name"], "model": d["model"], "state": "ONLINE"} for i, d in devices.items()],
+                                  "totalCount": len(devices), "offset": 0, "limit": 200})
+            d = devices[tail.split("?")[0]]
+            return fake(200, {"id": tail, "name": d["name"], "model": d["model"], "interfaces": {"ports": d["ports"]},
+                              **({"uplink": {"deviceId": d["uplink"]}} if d["uplink"] else {})})
+        return mock.patch.object(uc.SESSION, "request", side_effect=handler)
+
+    def tool(self, name):
+        return {t.name: t for t in main.mcp._tool_manager.list_tools()}[name].fn
+
+    def refused(self, call):
+        with self.assertRaises(guards.UniFiGuardError) as cm:
+            call()
+        msg = str(cm.exception)
+        code = msg.split("confirm_impact='")[1].split("'")[0]
+        impact = json.loads(msg.split("Impact: ", 1)[1])
+        return msg, code, impact
+
+    def test_gateway_restart_needs_confirming(self):
+        sent, restart = [], self.tool("execute_adopted_device_action")
+        with self.console(sent):
+            msg, code, impact = self.refused(lambda: restart(device_id=self.GW, body={"action": "RESTART"}))
+            self.assertTrue(impact["is_gateway"])
+            self.assertIn("loses its connection", msg)
+            self.assertEqual(len(impact["devices_behind_it"]), 4)
+            self.assertEqual(impact["clients_connected_through_them"], 3)
+            self.assertEqual(sent, [])
+            _, again, _ = self.refused(lambda: restart(device_id=self.GW, body={"action": "RESTART"}, confirm_impact="nope"))
+            self.assertEqual(again, code)
+            restart(device_id=self.GW, body={"action": "RESTART"}, confirm_impact=code)
+        self.assertEqual(len(sent), 1)
+        self.assertTrue(sent[0][0].endswith(f"/devices/{self.GW}/actions"))
+
+    def test_upstream_ap_needs_confirming_leaf_does_not(self):
+        sent, restart = [], self.tool("execute_adopted_device_action")
+        with self.console(sent):
+            msg, _, impact = self.refused(lambda: restart(device_id=self.AP, body={"action": "RESTART"}))
+            self.assertFalse(impact["is_gateway"])
+            self.assertEqual([d["name"] for d in impact["devices_behind_it"]], ["garage ap"])
+            self.assertEqual(impact["clients_connected_through_them"], 2)
+            restart(device_id=self.MESH, body={"action": "RESTART"})
+        self.assertEqual(len(sent), 1)
+
+    def test_powered_port_with_devices_behind_the_switch_needs_confirming(self):
+        sent, cycle = [], self.tool("execute_port_action")
+        with self.console(sent):
+            msg, code, impact = self.refused(lambda: cycle(device_id=self.SW, port_idx=1, body={"action": "POWER_CYCLE"}))
+            self.assertIn("doesn't say which one", msg)
+            names = {c["name"]: [b["name"] for b in c["devices_behind_it"]] for c in impact["could_be_powering"]}
+            self.assertEqual(names, {"office ap": ["garage ap"], "leaf switch": []})
+            cycle(device_id=self.SW, port_idx=2, body={"action": "POWER_CYCLE"})  # PoE not delivering: nothing to cut
+            cycle(device_id=self.CAM, port_idx=3, body={"action": "POWER_CYCLE"})  # nothing uplinks through it
+            cycle(device_id=self.SW, port_idx=1, body={"action": "POWER_CYCLE"}, confirm_impact=code)
+        self.assertEqual(len(sent), 3)
+
+    def test_unreadable_topology_refuses(self):
+        sent, restart = [], self.tool("execute_adopted_device_action")
+        with self.console(sent, broken=True):
+            with self.assertRaisesRegex(guards.UniFiGuardError, "couldn't read the device topology"):
+                restart(device_id=self.GW, body={"action": "RESTART"})
+        self.assertEqual(sent, [])
+
+    def test_schema_offers_confirm_impact(self):
+        tools = {t.name: t for t in asyncio.run(main.mcp.list_tools())}
+        for name in ("execute_adopted_device_action", "execute_port_action"):
+            self.assertIn("confirm_impact", tools[name].inputSchema["properties"])
+            self.assertTrue(tools[name].annotations.destructiveHint)
 
 class DescriptionTest(unittest.TestCase):
     def test_filter_tables_move_to_describe_operation(self):

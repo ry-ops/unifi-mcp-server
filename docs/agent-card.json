@@ -2,7 +2,7 @@
   "$schema": "https://modelcontextprotocol.io/schemas/agent-card.schema.json",
   "name": "UniFi MCP Server",
   "description": "Cloud-only MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.61 operations, reached through the Site Manager cloud connector at api.ui.com, plus the 9 Site Manager API operations and 6 helpers.",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "url": "https://github.com/ry-ops/unifi-mcp-server",
   "protocol": {
     "type": "mcp",
@@ -334,7 +334,8 @@
       "update_wifi_broadcast"
     ],
     "forced_delete_guard": "delete_network and delete_wifi_broadcast with force=true return the impact and a confirm_force code; they delete only when the code is sent back",
-    "secret_redaction": "Wi-Fi passphrases and Hotspot guest passwords come back as [REDACTED]; sending [REDACTED] in update_wifi_broadcast keeps the current value. UNIFI_SHOW_SECRETS=true turns it off."
+    "secret_redaction": "Wi-Fi passphrases and Hotspot guest passwords come back as [REDACTED]; sending [REDACTED] in update_wifi_broadcast keeps the current value. UNIFI_SHOW_SECRETS=true turns it off.",
+    "blast_radius_guard": "execute_adopted_device_action (RESTART of the gateway or a device others uplink through) and execute_port_action (POWER_CYCLE of a powered port on a switch others uplink through) refuse on the first call with the devices that would go offline and a confirm_impact code."
   },
   "metadata": {
     "license": "MIT",

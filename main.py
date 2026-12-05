@@ -28,7 +28,7 @@ INSTRUCTIONS = """UniFi network tools, reaching the console through UniFi's clou
 - Read-only by default: tools that change the network exist only when the user sets UNIFI_READ_ONLY=false. unifi_health says which mode is on.
 - Wi-Fi passphrases and guest passwords show as [REDACTED]. Leave [REDACTED] in place in update_wifi_broadcast to keep the current password.
 - Before a create or update, call describe_operation for the exact body; update_* tools replace the whole object.
-- Confirm with the user before anything that deletes, replaces, restarts or blocks. Changing the gateway's WAN, the network the console and access points use, or restarting the gateway can cut the connector mid-change with no rollback; suggest doing those on site.
+- Confirm with the user before anything that deletes, replaces, restarts or blocks. Restarts and power-cycles that would take other devices down return a confirm_impact code first; show the user the impact before sending it. Changing the gateway's WAN, the network the console and access points use, or restarting the gateway can cut the connector mid-change with no rollback; suggest doing those on site.
 - The API can't reach: IGMP, STP and port modes, BPDU guard, loop protection, port profiles, port VLANs, port forwarding, static or policy routes, UPnP, IDS/IPS, SafeOps, DHCP reservations, the management VLAN, client block or kick, firmware upgrades, backups, admins. Say so instead of trying; the user can change these in the UniFi app."""
 
 mcp = FastMCP("unifi", instructions=INSTRUCTIONS)
