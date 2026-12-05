@@ -11,6 +11,7 @@ Things to ask, and the tools the AI uses to answer. Every tool is listed in [com
 | "How's the gateway doing: CPU, memory, uptime?" | `list_adopted_devices` → `get_latest_adopted_device_statistics` |
 | "What version of Network is the console running?" | `get_application_info` |
 | "List every console on my account." | `cloud_list_hosts` |
+| "Audit my network's security." | `audit_network` (read-only; findings by severity, each with a fix, plus what it couldn't check) |
 | "How was my ISP's latency and packet loss today?" | `cloud_get_isp_metrics` (type `5m` or `1h`) |
 
 ## 🔎 Finding things
@@ -74,3 +75,4 @@ The fields each list tool can filter on are in its description.
 | `restart_device` | find, confirm, `execute_adopted_device_action` |
 | `change_firewall_safely` | the five firewall steps above |
 | `guest_access` | find the guest, authorize, or use vouchers for many guests; list Hotspot guests and end their access |
+| `audit_network` | run `audit_network`, explain findings high to low, say what couldn't be checked, change nothing unless asked |
