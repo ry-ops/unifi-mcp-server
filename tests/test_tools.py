@@ -773,6 +773,14 @@ class DocsTest(unittest.TestCase):
             self.assertIn(must, main.INSTRUCTIONS)
         self.assertLess(len(main.INSTRUCTIONS), 1500, "instructions are read every session; keep them short")
 
+    def test_readme_lists_what_the_server_registers(self):
+        self.assertEqual({str(r.uri) for r in asyncio.run(main.mcp.list_resources())} | {r.uriTemplate for r in asyncio.run(main.mcp.list_resource_templates())},
+                         {u for u, _ in generate_tools.RESOURCES})
+        self.assertEqual({p.name for p in asyncio.run(main.mcp.list_prompts())}, {n for n, _ in generate_tools.PROMPTS})
+        readme = (ROOT / "README.md").read_text()
+        for name in [n for n, _ in generate_tools.HELPERS] + [o["name"] for o in unifi_tools.OPERATIONS]:
+            self.assertIn(f"`{name}`", readme, name)
+
     def test_agent_card_confirmation_list_matches_destructive_tools(self):
         card = json.loads((ROOT / "docs/agent-card.json").read_text())
         destructive = {o["name"] for o in unifi_tools.OPERATIONS if o["destructive"]}
