@@ -22,6 +22,7 @@ HELPERS = [
     ("search_site", "Find clients and devices by part of a name, MAC or IP."),
     ("audit_network", "Read-only security review against a tier (Essentials, Recommended, Hardened): the tier met, gaps with fixes, what it couldn't check."),
     ("plan_network_setup", "Read-only plan for a tier: new segments to create (never moves, edits or deletes) and the other gaps as manual steps."),
+    ("preview_change", "Diff a planned update_* or patch_* body against the object as it is now; sends nothing."),
     ("list_operations", "Every API operation this server covers, optionally for one group."),
     ("describe_operation", "Full request-body schema for an API tool, before a create or update."),
 ]
