@@ -38,7 +38,7 @@
 - ✅ **Tested on a real console.** All 88 API tools have been run against a UniFi Dream Machine Pro through the cloud. Write tools created, changed and deleted test objects; restart, power-cycle and guest-access tools were sent a made-up ID so nothing rebooted and no one was cut off.
 - 🧭 **Reviews your security.** `audit_network` checks a site against one of three tiers (Essentials, Recommended, Hardened), says which one it meets, and gives a fix for each gap. Findings you've chosen on purpose can be accepted so they stop counting. `plan_network_setup` turns a tier into a create-only plan (new Guest, IoT or Cameras segments next to your network), and in write mode `apply_network_setup` runs it and `undo_network_setup` takes it back.
 - 🧯 **Guards the risky calls.** Wi-Fi passwords never reach the AI, forced deletes show what they'd orphan, and restarts or power-cycles that would take other devices down show the impact and wait for a confirm code.
-- 📹 **UniFi Protect too, if you want it.** `UNIFI_APIS=protect` adds a tool for each Protect API call: cameras, snapshots the AI can look at, lights, sensors, sirens, relays, chimes and arm profiles, plus `collect_protect_events` to listen to the live event feed.
+- 📹 **UniFi Protect too, if you want it.** `UNIFI_APIS=protect` adds a tool for each Protect API call: cameras, snapshots the AI can look at, lights, sensors, sirens, relays, chimes and arm profiles, plus `collect_protect_events` to listen to the live event feed. `UNIFI_APIS=innerspace` adds InnerSpace floor plans and `innerspace_offline_aps`, which puts offline access points on them; `UNIFI_APIS=mobility` adds UniFi Mobility routers.
 - 🛡️ **Read-only until you say otherwise.** Out of the box, only the tools that read are registered. Every tool is marked read-only, write or destructive, and `UNIFI_READ_ONLY=false` turns on the ones that can change your network.
 
 **Ask things like:**
@@ -129,6 +129,22 @@
 - `arm_protect`: show arm profiles, confirm, then arm or disarm
 - `check_doorbell`: doorbell camera state, a snapshot, and recent rings from the live feed
 
+**With `UNIFI_APIS=innerspace`: 7 more tools** for UniFi InnerSpace v1.3.23: 1 helper and 6 InnerSpace API tools. All of them only read.
+
+| Group | Tools |
+|---|---|
+| **InnerSpace helper** (1) | `innerspace_offline_aps` |
+| **InnerSpace API** (6) | `innerspace_get_project_data_for_integration`, `innerspace_list_floor_plans`, `innerspace_list_access_points`, `innerspace_list_switches`, `innerspace_list_unplaced_device_inventory`, `innerspace_download_plan_asset_file` |
+
+**With `UNIFI_APIS=mobility`: 8 more tools** for UniFi Mobility v1.0.0: 8 Mobility API tools in 4 groups. 5 only read, 3 can disrupt (rename a router, replace its LAN and DHCP or its Wi-Fi name and password).
+
+| Group | Tools |
+|---|---|
+| **Workspaces** (2) | `mobility_list_workspaces`, `mobility_list_workspace_admins` |
+| **Devices** (2) | `mobility_list_devices`, `mobility_get_device_detail` |
+| **Device Configuration** (3) | `mobility_update_device_name`, `mobility_update_lan_dhcp_settings`, `mobility_update_wifi_settings` |
+| **Clients** (1) | `mobility_list_device_clients` |
+
 <!-- tools:end -->
 
 The full list, with each tool's HTTP call and whether it changes anything, is in [docs/commands.md](docs/commands.md). It's generated from the specs, so it always matches the code.
@@ -169,7 +185,7 @@ UNIFI_TIMEOUT_S=30  # seconds, 1-600
 UNIFI_MAX_ITEMS=1000  # most items all_pages returns
 UNIFI_SHOW_SECRETS=false  # true shows Wi-Fi passphrases and guest passwords to the AI
 UNIFI_AUDIT_ACCEPT=   # audit findings you accept on purpose, e.g. "wifi.open:Printers = can't do WPA"
-UNIFI_APIS=           # protect adds the UniFi Protect tools (cameras, sensors, arm profiles)
+UNIFI_APIS=           # extra apps, comma-separated: protect, innerspace (floor plans), mobility
 UNIFI_PROTECT_ALLOW_MIC_DISABLE=false  # true registers the one tool that disables a camera mic for good
 ```
 
@@ -247,7 +263,7 @@ CI runs the same tests and checks that the generated files match the specs.
 |---|---|
 | `main.py` | The MCP server: registers the tools, helpers, resources and playbooks |
 | `unifi_mcp/audit.py`, `setup_plan.py`, `apply_setup.py` | The tiered review, the create-only setup plan, and applying or undoing it |
-| `unifi_mcp/media.py`, `protect_events.py` | Protect snapshots as images, uploads, and the live event feed |
+| `unifi_mcp/media.py`, `protect_events.py` | Snapshots and floor plans as images, uploads, and Protect's live event feed |
 | `unifi_mcp/guards.py`, `redact.py` | Confirm codes for forced deletes, restarts and power-cycles; secrets kept out of results |
 | `unifi_mcp/client.py` | HTTP client for `api.ui.com`: auth, console and site discovery, pagination, path checks |
 | `unifi_mcp/tools.py` | One function per API operation, **generated**; don't edit by hand |
@@ -260,7 +276,7 @@ CI runs the same tests and checks that the generated files match the specs.
 
 ## 🤝 Agent-to-agent (A2A)
 
-[`docs/agent-card.json`](docs/agent-card.json) describes this server to other agents: 10 skills (site health, devices, clients, networks and Wi-Fi, security policy, hotspot, switching and reference data, the cloud account, and API discovery), the tools and playbooks behind each, how to authenticate, and which tools need confirmation.
+[`docs/agent-card.json`](docs/agent-card.json) describes this server to other agents: 12 skills (site health, devices, clients, networks and Wi-Fi, security policy, hotspot, switching and reference data, the cloud account, and API discovery), the tools and playbooks behind each, how to authenticate, and which tools need confirmation.
 
 <a id="troubleshooting"></a>
 
@@ -306,7 +322,7 @@ There's more in [docs/troubleshooting.md](docs/troubleshooting.md) and [docs/net
 
 ## 🗺️ Roadmap
 
-What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. **3.0.0** makes read-only the default, marks risky creates destructive, and guards forced deletes. **3.0.1** keeps Wi-Fi passphrases and guest passwords out of tool results. **3.1.0** adds `audit_network`, a read-only security review. **3.2.0** makes restarts and power-cycles show what they'd take down first, and scans dependencies for CVEs in CI. **3.3.0** reviews against three tiers: Essentials, Recommended and Hardened ([what each requires](docs/network-playbook.md#review-tiers)), and lets you accept findings on purpose. **3.4.0** adds `plan_network_setup`: a read-only, create-only plan for the segments a tier needs. **3.5.0** adds `apply_network_setup` and `undo_network_setup`. **3.6.0** adds UniFi Protect, opt-in with `UNIFI_APIS=protect`.
+What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. **3.0.0** makes read-only the default, marks risky creates destructive, and guards forced deletes. **3.0.1** keeps Wi-Fi passphrases and guest passwords out of tool results. **3.1.0** adds `audit_network`, a read-only security review. **3.2.0** makes restarts and power-cycles show what they'd take down first, and scans dependencies for CVEs in CI. **3.3.0** reviews against three tiers: Essentials, Recommended and Hardened ([what each requires](docs/network-playbook.md#review-tiers)), and lets you accept findings on purpose. **3.4.0** adds `plan_network_setup`: a read-only, create-only plan for the segments a tier needs. **3.5.0** adds `apply_network_setup` and `undo_network_setup`. **3.6.0** adds UniFi Protect, opt-in with `UNIFI_APIS=protect`. **3.7.0** adds InnerSpace floor plans and UniFi Mobility, opt-in the same way.
 
 > **Upgrading to 3.0.0:** if you use tools that change your network, set `UNIFI_READ_ONLY=false` in `secrets.env` or your MCP client's environment. Without it the server now starts read-only. Release notes are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
 

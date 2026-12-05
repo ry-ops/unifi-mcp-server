@@ -320,23 +320,55 @@ def check_doorbell() -> str:
 
 PROTECT_PROMPTS = {"check_cameras": check_cameras, "arm_protect": arm_protect, "check_doorbell": check_doorbell}
 
-def register_protect() -> int:
-    if "protect" not in uc.APIS:
-        return 0
-    mcp.add_tool(keep_secrets(collect_protect_events), name="collect_protect_events",
-                 annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
-    for name, fn in PROTECT_PROMPTS.items():
-        mcp.prompt(name)(fn)
-    return 1
+# ========= UniFi InnerSpace (only with UNIFI_APIS=innerspace) =========
+def innerspace_offline_aps(
+    site_id: Annotated[Optional[str], Field(description="Site ID; empty = default site.")] = None,
+) -> Dict[str, Any]:
+    """Devices that aren't online (Network API), placed on their InnerSpace floor plans by MAC, with x/y in plan pixels."""
+    devices = uc.network_call("GET", "/v1/sites/{siteId}/devices", {"siteId": site_id}, {}, all_pages=True)["data"]
+    down = {(d.get("macAddress") or "").lower(): d for d in devices if d.get("state") != "ONLINE" and d.get("macAddress")}
+    aps = uc.app_call("innerspace", "GET", "/v1/access_points").get("access_points", [])
+    plans = {p["id"]: p for p in uc.app_call("innerspace", "GET", "/v1/floor_plans").get("floor_plans", [])}
+    placed, seen = [], set()
+    for ap in aps:
+        mac = (ap.get("mac") or "").lower()
+        if mac in down:
+            seen.add(mac)
+            plan = plans.get(ap.get("floor_plan_id"), {})
+            placed.append({"name": down[mac].get("name") or ap.get("name"), "mac": mac, "state": down[mac].get("state"),
+                           "model": ap.get("model"), "floor_plan": plan.get("name"), "floor_plan_id": ap.get("floor_plan_id"),
+                           "x": ap.get("x"), "y": ap.get("y"), "height_m": ap.get("height"), "ppm": plan.get("ppm")})
+    return {
+        "offline_on_a_plan": placed,
+        "offline_not_on_a_plan": [{"name": d.get("name"), "mac": m, "state": d.get("state"), "model": d.get("model")}
+                                  for m, d in down.items() if m not in seen],
+        "floor_plans": [{"id": p["id"], "name": p.get("name"), "image_url": p.get("image_url")} for p in plans.values()],
+        "note": ("x and y are pixels on the plan image (ppm = pixels per meter). To show a plan, call "
+                 "innerspace_download_plan_asset_file with its id and the file name at the end of image_url."),
+    }
+
+OPTIONAL_HELPERS = {"protect": [collect_protect_events], "innerspace": [innerspace_offline_aps], "mobility": []}
+OPTIONAL_PROMPTS = {"protect": PROTECT_PROMPTS, "innerspace": {}, "mobility": {}}
+
+def register_optional() -> int:
+    """Helpers and playbooks of the optional APIs named in UNIFI_APIS."""
+    count = 0
+    for api in sorted(uc.APIS):
+        for fn in OPTIONAL_HELPERS[api]:
+            mcp.add_tool(keep_secrets(fn), name=fn.__name__, annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
+            count += 1
+        for name, fn in OPTIONAL_PROMPTS[api].items():
+            mcp.prompt(name)(fn)
+    return count
 
 # ========= Entrypoint =========
 api_tool_count = register_api_tools()
 write_helper_count = register_write_helpers()
-protect_helper_count = register_protect()
+optional_helper_count = register_optional()
 
 if __name__ == "__main__":
     uc.log(f"UniFi MCP (cloud) -> {uc.CLOUD_BASE}; {api_tool_count} API tools"
-           + (f" including UniFi Protect ({', '.join(sorted(uc.APIS))})" if uc.APIS else "")
+           + (f" including {', '.join(uc.APP_NAME[a] for a in sorted(uc.APIS))}" if uc.APIS else "")
            + (" (read-only mode, the default; set UNIFI_READ_ONLY=false to allow changes)" if uc.READ_ONLY
               else " (UNIFI_READ_ONLY=false: tools that change the network are on)"))
     if not uc.UNIFI_API_KEY:

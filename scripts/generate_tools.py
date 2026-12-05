@@ -32,15 +32,22 @@ WRITE_HELPERS = [
     ("undo_network_setup", "Delete exactly what one apply_network_setup run created."),
 ]
 
-# Registered only with UNIFI_APIS=protect, next to the Protect API tools
-PROTECT_HELPERS = [
-    ("collect_protect_events", "Listen to Protect's live event feed for a few seconds (motion, rings, smart detections); the API keeps no history."),
-]
-PROTECT_PROMPTS = [
-    ("check_cameras", "list cameras and their state, then a snapshot of the one asked about"),
-    ("arm_protect", "show arm profiles, confirm, then arm or disarm"),
-    ("check_doorbell", "doorbell camera state, a snapshot, and recent rings from the live feed"),
-]
+# Helpers and playbooks for the optional APIs, registered only when UNIFI_APIS names the API
+OPTIONAL_HELPERS = {
+    "protect": [("collect_protect_events", "Listen to Protect's live event feed for a few seconds (motion, rings, smart detections); the API keeps no history.")],
+    "innerspace": [("innerspace_offline_aps", "Offline access points from the Network API, placed on their InnerSpace floor plans.")],
+    "mobility": [],
+}
+OPTIONAL_PROMPTS = {
+    "protect": [
+        ("check_cameras", "list cameras and their state, then a snapshot of the one asked about"),
+        ("arm_protect", "show arm profiles, confirm, then arm or disarm"),
+        ("check_doorbell", "doorbell camera state, a snapshot, and recent rings from the live feed"),
+    ],
+    "innerspace": [],
+    "mobility": [],
+}
+PROTECT_HELPERS, PROTECT_PROMPTS = OPTIONAL_HELPERS["protect"], OPTIONAL_PROMPTS["protect"]
 
 # Resources and prompt playbooks main.py registers; the README lists them and a test checks they match.
 RESOURCES = [
@@ -71,17 +78,24 @@ SPECS = [
     {"api": "protect", "title": "Protect API", "slug": "protect", "optional": True,
      "file": "specs/protect-v7.4.114.openapi.json", "prefix": "protect_", "version": "7.4.114",
      "skip": {"get-v1subscribedevices", "get-v1subscribeevents", "get-v1subscribeupdates"}},
+    # Optional, read-only: floor plans and where devices are placed on them. The spec says version 1.
+    {"api": "innerspace", "title": "InnerSpace API", "slug": "innerspace", "optional": True,
+     "file": "specs/innerspace-v1.3.23.openapi.json", "prefix": "innerspace_", "version": "1.3.23", "skip": set()},
+    # Optional: UniFi Mobility routers, at api.ui.com/v1/mobility. Needs a key with the mobility scope.
+    {"api": "mobility", "title": "Mobility API", "slug": "mobility", "optional": True,
+     "file": "specs/mobility-v1.0.0.openapi.json", "prefix": "mobility_", "skip": set()},
 ]
 OPTIONAL = {e["api"] for e in SPECS if e.get("optional")}
 
 def op_id_of(method: str, path: str, op: dict) -> str:
-    """The spec's operationId, or one made from method and path: GET /v1/meta/info -> get-v1metainfo."""
-    return op.get("operationId") or f"{method.lower()}-{re.sub(r'[^a-z0-9]', '', path.lower())}"
+    """The spec's operationId, or one made from method and path the way developer.ui.com names its pages:
+    GET /v1/meta/info -> get-v1metainfo, GET /v1/link-stations/{id} -> get-v1link-stationsid."""
+    return op.get("operationId") or f"{method.lower()}-{re.sub(r'[/{}]', '', path.lower())}"
 
 def spec_version(entry: dict) -> str:
     """Version from the spec's info block; the file name has to agree with it."""
     version = json.loads((ROOT / entry["file"]).read_text())["info"]["version"]
-    if version == "0.0.0" and entry.get("version"):  # the Protect spec ships without one; developer.ui.com names it
+    if entry.get("version"):  # Protect says 0.0.0 and InnerSpace 1; developer.ui.com gives the full version
         version = entry["version"]
     if f"-v{version}." not in entry["file"]:
         sys.exit(f"{entry['file']} holds version {version}; rename the file to match")
@@ -96,16 +110,16 @@ READ_ONLY_POSTS = {"queryISPMetrics"}
 # (a live view, an arm profile, a POS transaction, an uploaded sound or image) only add something.
 PROTECT_DESTRUCTIVE = {
     "post-v1camerasidptzpatrolstartslot", "post-v1camerasidptzpatrolstop", "post-v1camerasidptzgotoslot",  # moves cameras
-    "post-v1alarmmanagerwebhookid",  # fires alarm manager automations
-    "post-v1armprofilesenable", "post-v1armprofilesdisable",  # arm or disarm the system
-    "post-v1externalarmprofilesidactionsarm", "post-v1externalarmprofilesidactionsdisarm",
-    "post-v1camerasidrtspsstream", "post-v1camerasidtalkbacksession",  # a video stream URL, live audio to the camera
-    "post-v1camerasiddisablemicpermanently",  # can't be undone; also needs UNIFI_PROTECT_ALLOW_MIC_DISABLE
-    "post-v1sirensidplay", "post-v1sirensidtestsound", "post-v1speakersidtestsound",  # loud
-    "post-v1relaysidoutputsoutputidactivate", "post-v1alarmhubsidoutputsoutputidtrigger",  # doors, gates, alarms
+    "post-v1alarm-managerwebhookid",  # fires alarm manager automations
+    "post-v1arm-profilesenable", "post-v1arm-profilesdisable",  # arm or disarm the system
+    "post-v1externalarm-profilesidactionsarm", "post-v1externalarm-profilesidactionsdisarm",
+    "post-v1camerasidrtsps-stream", "post-v1camerasidtalkback-session",  # a video stream URL, live audio to the camera
+    "post-v1camerasiddisable-mic-permanently",  # can't be undone; also needs UNIFI_PROTECT_ALLOW_MIC_DISABLE
+    "post-v1sirensidplay", "post-v1sirensidtest-sound", "post-v1speakersidtest-sound",  # loud
+    "post-v1relaysidoutputsoutputidactivate", "post-v1alarm-hubsidoutputsoutputidtrigger",  # doors, gates, alarms
 }
 # Tools that also need their own setting, because what they do can't be undone
-OPT_IN = {"post-v1camerasiddisablemicpermanently": "UNIFI_PROTECT_ALLOW_MIC_DISABLE"}
+OPT_IN = {"post-v1camerasiddisable-mic-permanently": "UNIFI_PROTECT_ALLOW_MIC_DISABLE"}
 # POSTs that change running state (restart, power-cycle, guest access) or lock someone out
 # (a new personal WiFi password stops the old one working within seconds)
 DESTRUCTIVE_POSTS = {"executeAdoptedDeviceAction", "executePortAction", "executeConnectedClientAction",
@@ -261,7 +275,7 @@ def render() -> str:
         "",
         "from typing import Annotated, Any, Dict, List, Literal, Optional",
         "from pydantic import Field",
-        "from unifi_mcp.client import cloud_call, network_call, protect_call",
+        "from unifi_mcp.client import app_call, cloud_call, network_call",
         "from unifi_mcp.media import image, upload",
         "",
     ]
@@ -277,7 +291,7 @@ def render() -> str:
             sys.exit(f"duplicate tool name {name} ({op_id})")
         names.add(name)
 
-        params = op.get("parameters", [])
+        params = [spec["components"]["parameters"][p["$ref"].split("/")[-1]] if "$ref" in p else p for p in op.get("parameters", [])]
         required, optional = [], []
         path_args, query_args = [], []
         for p in params:
@@ -328,12 +342,13 @@ def render() -> str:
             doc.append("Body fields (* = required):")
             doc.extend(body_outline(spec, body_schema))
 
-        call = {"network": "network_call", "protect": "protect_call"}.get(api, "cloud_call")
+        call = {"network": "network_call", "protect": "app_call", "innerspace": "app_call"}.get(api, "cloud_call")
+        app_arg = f"{api!r}, " if call == "app_call" else ""
         path_dict = ", ".join(f"{n!r}: {a}" for n, a in path_args)
         query_dict = ", ".join(f"{n!r}: {a}" for n, a in query_args)
         out.append(f"def {name}({', '.join(required + optional)}) -> Any:")
         out.append('    """' + "\n    ".join(line.replace('"""', "'''").replace("\\", "\\\\") for line in doc) + '\n    """')
-        out.append(f"    return {'image(' if binary else ''}{call}({method!r}, {path!r}, {{{path_dict}}}, {{{query_dict}}}"
+        out.append(f"    return {'image(' if binary else ''}{call}({app_arg}{method!r}, {path!r}, {{{path_dict}}}, {{{query_dict}}}"
                    + (", body" if body_schema is not None else "")
                    + (", upload=upload(file_base64, file_name, mime_type)" if multipart else "")
                    + (", binary=True)" if binary else "")
@@ -368,7 +383,7 @@ def render_commands(registry: list) -> str:
         "",
         f"{len(HELPERS) + len(WRITE_HELPERS) + sum(not r['optional'] for r in registry)} tools: {len(HELPERS) + len(WRITE_HELPERS)} helpers plus one tool for every operation in the "
         + " and the ".join(f"{e['title']} v{spec_version(e)}" for e in SPECS if not e.get("optional")) + ". "
-        + " ".join(f"With `UNIFI_APIS={e['api']}`, {sum(r['api'] == e['api'] for r in registry) + len(PROTECT_HELPERS)} more for the "
+        + " ".join(f"With `UNIFI_APIS={e['api']}`, {sum(r['api'] == e['api'] for r in registry) + len(OPTIONAL_HELPERS[e['api']])} more for the "
                    f"{e['title']} v{spec_version(e)}." for e in SPECS if e.get("optional")) + " "
         "**Changes** means the tool can change your network; with `UNIFI_READ_ONLY=true` those tools are not registered.",
         "",
@@ -380,11 +395,13 @@ def render_commands(registry: list) -> str:
     out += [f"| `{n}` | {d} |" for n, d in HELPERS]
     out += [f"| `{n}` | {d} **Changes** (write mode only). |" for n, d in WRITE_HELPERS]
     for api, title in (("network", "Network API (through the cloud connector)"), ("cloud", "Site Manager API (api.ui.com)"),
-                       ("protect", "Protect API (through the cloud connector; only with `UNIFI_APIS=protect`)")):
+                       ("protect", "Protect API (through the cloud connector; only with `UNIFI_APIS=protect`)"),
+                       ("innerspace", "InnerSpace API (through the cloud connector; only with `UNIFI_APIS=innerspace`)"),
+                       ("mobility", "Mobility API (api.ui.com; only with `UNIFI_APIS=mobility`)")):
         ops = [r for r in registry if r["api"] == api]
         out += ["", f"## {title}", ""]
-        if api == "protect":
-            out += ["| Tool | What it does |", "|---|---|"] + [f"| `{n}` | {d} |" for n, d in PROTECT_HELPERS] + [""]
+        if OPTIONAL_HELPERS.get(api):
+            out += ["| Tool | What it does |", "|---|---|"] + [f"| `{n}` | {d} |" for n, d in OPTIONAL_HELPERS[api]] + [""]
         for tag in dict.fromkeys(r["tag"] for r in ops):
             out += [f"### {tag}", "", "| Tool | Call | Changes |", "|---|---|---|"]
             for r in (r for r in ops if r["tag"] == tag):
@@ -469,8 +486,7 @@ START, END = "<!-- tools:start (generated by scripts/generate_tools.py; don't ed
 
 def counts(registry: list) -> dict:
     """Counts for what the server registers by default; optional APIs (Protect) are counted apart."""
-    protect = [r for r in registry if r["api"] == "protect"]
-    registry = [r for r in registry if not r["optional"]]
+    everything, registry = registry, [r for r in registry if not r["optional"]]
     api_read = sum(r["read_only"] for r in registry)
     create = sum(not r["read_only"] and not r["destructive"] for r in registry)
     network = [r for r in registry if r["api"] == "network"]
@@ -483,13 +499,14 @@ def counts(registry: list) -> dict:
             "resources": len(RESOURCES), "prompts": len(PROMPTS),
             "skills": len(json.loads((ROOT / "docs" / "agent-card.json").read_text())["skills"]),
             "network_version": spec_version(SPECS[0]),
-            "protect": len(protect), "protect_total": len(protect) + len(PROTECT_HELPERS),
-            "protect_read": sum(r["read_only"] for r in protect) + len(PROTECT_HELPERS),
-            "protect_create": sum(not r["read_only"] and not r["destructive"] for r in protect),
-            "protect_disrupt": sum(r["destructive"] for r in protect),
-            "protect_groups": len(dict.fromkeys(r["tag"] for r in protect)),
-            "protect_version": spec_version(next(e for e in SPECS if e["api"] == "protect")),
-            "protect_prompts": len(PROTECT_PROMPTS)}
+            "optional": {e["api"]: _optional_counts(e, [r for r in everything if r["api"] == e["api"]]) for e in SPECS if e.get("optional")}}
+
+def _optional_counts(entry: dict, ops: list) -> dict:
+    helpers = len(OPTIONAL_HELPERS[entry["api"]])
+    return {"total": len(ops) + helpers, "read": sum(r["read_only"] for r in ops) + helpers,
+            "create": sum(not r["read_only"] and not r["destructive"] for r in ops),
+            "disrupt": sum(r["destructive"] for r in ops), "groups": len(dict.fromkeys(r["tag"] for r in ops)),
+            "version": spec_version(entry), "prompts": len(OPTIONAL_PROMPTS[entry["api"]])}
 
 def render_readme_tools(registry: list) -> str:
     c = counts(registry)
@@ -507,17 +524,31 @@ def render_readme_tools(registry: list) -> str:
     out.append(f"| **Site Manager** ({c['cloud']}) | {code(r['name'] for r in registry if r['api'] == 'cloud')} |")
     out += ["", f"**Resources** ({c['resources']}, read-only, by URI):", ""] + [f"- `{u}`: {d}" for u, d in RESOURCES]
     out += ["", f"**Prompt playbooks** ({c['prompts']}):", ""] + [f"- `{n}`: {d}" for n, d in PROMPTS]
-    protect = [r for r in registry if r["api"] == "protect"]
-    out += ["", f"**With `UNIFI_APIS=protect`: {c['protect_total']} more tools** for UniFi Protect v{c['protect_version']}: "
-            f"{len(PROTECT_HELPERS)} helper and {c['protect']} Protect API tools in {c['protect_groups']} groups. "
-            f"{c['protect_read']} only read, {c['protect_create']} create something harmless, and {c['protect_disrupt']} "
-            f"can disrupt (arm or disarm, sirens, relays, PTZ, stream and talkback access). Plus {c['protect_prompts']} playbooks.",
-            "", "| Group | Tools |", "|---|---|",
-            f"| **Protect helper** ({len(PROTECT_HELPERS)}) | {code(n for n, _ in PROTECT_HELPERS)} |"]
-    for tag in dict.fromkeys(r["tag"] for r in protect):
-        names = [f"`{r['name']}`" + (f" (also needs `{r['opt_in']}=true`)" if r["opt_in"] else "") for r in protect if r["tag"] == tag]
-        out.append(f"| **{tag}** ({len(names)}) | {', '.join(names)} |")
-    out += ["", f"**Protect playbooks** ({c['protect_prompts']}):", ""] + [f"- `{n}`: {d}" for n, d in PROTECT_PROMPTS] + ["", END]
+    blurb = {"protect": "can disrupt (arm or disarm, sirens, relays, PTZ, stream and talkback access)",
+             "innerspace": "can disrupt", "mobility": "can disrupt (rename a router, replace its LAN and DHCP or its Wi-Fi name and password)"}
+    for e in (e for e in SPECS if e.get("optional")):
+        api, o = e["api"], c["optional"][e["api"]]
+        ops = [r for r in registry if r["api"] == api]
+        helpers, prompts = OPTIONAL_HELPERS[api], OPTIONAL_PROMPTS[api]
+        parts = [f"{len(helpers)} helper{'s' if len(helpers) != 1 else ''} and"] if helpers else []
+        changes = []
+        if o["create"]:
+            changes.append(f"{o['create']} create something harmless")
+        if o["disrupt"]:
+            changes.append(f"{o['disrupt']} {blurb[api]}")
+        out += ["", f"**With `UNIFI_APIS={api}`: {o['total']} more tools** for UniFi {e['title'].removesuffix(' API')} v{o['version']}: "
+                + " ".join(parts + [f"{len(ops)} {e['title']} tools" + (f" in {o['groups']} groups" if o["groups"] > 1 else "") + "."])
+                + (f" {o['read']} only read" + (", " + ", and ".join(changes) if changes else "") + "." if changes else " All of them only read.")
+                + (f" Plus {len(prompts)} playbooks." if prompts else ""),
+                "", "| Group | Tools |", "|---|---|"]
+        if helpers:
+            out.append(f"| **{e['title'].removesuffix(' API')} helper{'s' if len(helpers) != 1 else ''}** ({len(helpers)}) | {code(n for n, _ in helpers)} |")
+        for tag in dict.fromkeys(r["tag"] for r in ops):
+            names = [f"`{r['name']}`" + (f" (also needs `{r['opt_in']}=true`)" if r["opt_in"] else "") for r in ops if r["tag"] == tag]
+            out.append(f"| **{tag or e['title']}** ({len(names)}) | {', '.join(names)} |")
+        if prompts:
+            out += ["", f"**{e['title'].removesuffix(' API')} playbooks** ({len(prompts)}):", ""] + [f"- `{n}`: {d}" for n, d in prompts]
+    out += ["", END]
     return "\n".join(out)
 
 def render_readme(registry: list, readme: str, safety_desc: str) -> str:
