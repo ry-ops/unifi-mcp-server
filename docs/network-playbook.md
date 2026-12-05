@@ -19,6 +19,7 @@ Things to ask, and the tools the AI uses to answer. Every tool is listed in [com
 |---|---|
 | "Find the device called pve01." / "Who has 10.0.0.42?" | `search_site` |
 | "Which clients are wired?" | `list_connected_clients` with `filter` `type.eq('WIRED')` |
+| "Who's signed in to the guest Hotspot?" | `list_hotspot_guests`; add `authorization.voucherId.eq(<id>)` to see who used one voucher |
 | "Which devices are U6 access points?" | `list_adopted_devices` with `filter` `name.like('U6*')` |
 | "Any devices waiting to be adopted?" | `list_devices_pending_adoption` |
 | "What uses the VLAN 30 network?" | `list_networks` → `get_network_references` |
@@ -33,6 +34,8 @@ List tools return 25 items by default. Ask for "all of them" and the AI passes `
 | "Power-cycle the camera on switch port 7." | `get_adopted_device_details` → `execute_port_action` with `port_idx` 7, `{"action": "POWER_CYCLE"}` |
 | "Give the guest laptop an hour online." | `list_connected_clients` → `execute_client_action` `{"action": "AUTHORIZE_GUEST_ACCESS", "timeLimitMinutes": 60}` |
 | "Make 10 one-day vouchers." | `generate_vouchers` (check the fields with `describe_operation`) |
+| "Kick everyone in room 101 off the Hotspot." | `list_hotspot_guests` with `guestDetails.roomNumber.eq('101')` → confirm → `end_hotspot_guest_access_by_filter` with the same filter, repeated until `unauthorizedGuestDeviceCount` is 0 |
+| "Give the guest in room 12 a new Wi-Fi password." | `list_hotspot_guests` → confirm → `issue_personal_wifi_password` (the old password stops working within seconds) |
 | "Turn off the guest Wi-Fi." | `list_wifi_broadcasts` → `get_wifi_broadcast_details` → `update_wifi_broadcast` with `enabled: false` |
 | "Adopt the new switch." | `list_devices_pending_adoption` → `adopt_devices` |
 
@@ -67,4 +70,4 @@ The fields each list tool can filter on are in its description.
 | `check_unifi_health` | `unifi_health`, then `get_site_status`, then a short summary |
 | `restart_device` | find, confirm, `execute_adopted_device_action` |
 | `change_firewall_safely` | the five firewall steps above |
-| `guest_access` | find the guest, authorize, or use vouchers for many guests |
+| `guest_access` | find the guest, authorize, or use vouchers for many guests; list Hotspot guests and end their access |
