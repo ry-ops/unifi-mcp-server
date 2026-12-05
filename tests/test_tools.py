@@ -18,6 +18,7 @@ import unifi_mcp.client as uc
 import unifi_mcp.tools as unifi_tools
 import unifi_mcp.guards as guards
 import unifi_mcp.redact as redact
+import unifi_mcp.audit as audit_mod
 import main
 
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -449,6 +450,110 @@ class RedactTest(unittest.TestCase):
         self.assertIn("confirm_force", tools["delete_network"].inputSchema["properties"])  # guard still in place
         self.assertTrue(tools["update_wifi_broadcast"].description.startswith("Update Wifi Broadcast."))
 
+class AuditTest(unittest.TestCase):
+    Z = {"int": "11111111-0000-0000-0000-000000000001", "iot": "11111111-0000-0000-0000-000000000002",
+         "empty": "11111111-0000-0000-0000-000000000003", "ext": "11111111-0000-0000-0000-000000000004"}
+
+    def console(self):
+        z = self.Z
+        def net(i, name, isolated=False, guard=True, mdns=False):
+            return {"id": f"n{i}", "name": name, "zoneId": z["int"], "isolationEnabled": isolated, "mdnsForwardingEnabled": mdns,
+                    "internetAccessEnabled": True, "ipv4Configuration": {"dhcpConfiguration": {"mode": "SERVER"}},
+                    **({"dhcpGuarding": {"trustedDhcpServerIpAddresses": ["10.0.0.1"]}} if guard else {})}
+        nets = {"n1": net(1, "LAN"), "n2": net(2, "LAB"), "n3": net(3, "CAMS", isolated=True, guard=False, mdns=True)}
+        zones = [{"id": z["int"], "name": "Internal", "networkIds": ["n1", "n2", "n3"], "metadata": {"origin": "SYSTEM_DEFINED"}},
+                 {"id": z["iot"], "name": "IoT", "networkIds": [], "metadata": {"origin": "USER_DEFINED"}},
+                 {"id": z["empty"], "name": "Spare", "networkIds": [], "metadata": {"origin": "USER_DEFINED"}},
+                 {"id": z["ext"], "name": "External", "networkIds": [], "metadata": {"origin": "SYSTEM_DEFINED"}}]
+        def pol(name, src, dst, action, origin="USER_DEFINED", index=10000, **kw):
+            return {"id": name, "name": name, "enabled": kw.pop("enabled", True), "index": index, "action": {"type": action},
+                    "source": {"zoneId": z[src], **kw.pop("source", {})}, "destination": {"zoneId": z[dst]},
+                    "loggingEnabled": kw.pop("logging", True), "metadata": {"origin": origin}, **kw}
+        policies = [
+            pol("default int", "int", "int", "ALLOW", "SYSTEM_DEFINED", 2147483647),
+            pol("established", "int", "int", "ALLOW", "DERIVED", 30000, connectionStateFilter=["ESTABLISHED"]),
+            pol("trusted", "int", "int", "ALLOW", logging=False,
+                source={"trafficFilter": {"type": "MAC_ADDRESS", "macAddressFilter": {"macAddresses": ["aa:bb:cc:dd:ee:01", "aa:bb:cc:dd:ee:02"]}}}),
+            pol("iot block", "iot", "int", "BLOCK", logging=False),
+            pol("old", "int", "ext", "BLOCK", enabled=False),
+        ]
+        wifi = {
+            "w1": {"id": "w1", "name": "Open", "enabled": True, "network": {"type": "SPECIFIC", "networkId": "n3"},
+                   "securityConfiguration": {"type": "OPEN"}, "clientFilteringPolicy": {"action": "ALLOW", "macAddressFilter": ["aa:bb:cc:dd:ee:03"]},
+                   "clientIsolationEnabled": False},
+            "w2": {"id": "w2", "name": "Old", "enabled": True, "network": {"type": "SPECIFIC", "networkId": "n1"},
+                   "securityConfiguration": {"type": "WPA2_PERSONAL", "passphrase": "do-not-show"}, "clientIsolationEnabled": False,
+                   "mdnsProxyConfiguration": {"mode": "AUTO"}},
+            "w3": {"id": "w3", "name": "Off", "enabled": False, "securityConfiguration": {"type": "OPEN"}},
+        }
+        page = lambda items: (lambda **kw: {"data": list(items), "totalCount": len(items)})
+        patches = [
+            mock.patch.object(unifi_tools, "list_networks", page([{"id": k, "name": v["name"]} for k, v in nets.items()])),
+            mock.patch.object(unifi_tools, "get_network_details", lambda network_id, site_id=None: nets[network_id]),
+            mock.patch.object(unifi_tools, "list_firewall_zones", page(zones)),
+            mock.patch.object(unifi_tools, "list_firewall_policies", page(policies)),
+            mock.patch.object(unifi_tools, "list_wifi_broadcasts", page([{"id": k, "name": v["name"]} for k, v in wifi.items()])),
+            mock.patch.object(unifi_tools, "get_wifi_broadcast_details", lambda wifi_broadcast_id, site_id=None: wifi[wifi_broadcast_id]),
+        ]
+        return patches
+
+    def run_audit(self, extra=()):
+        patches = self.console() + list(extra)
+        for p in patches:
+            p.start()
+        self.addCleanup(mock.patch.stopall)
+        return main.audit_network(site_id="site-1")
+
+    def find(self, out, check, subject_part):
+        return [f for f in out["findings"] if f["check"] == check and subject_part in f["subject"]]
+
+    def test_findings(self):
+        out = self.run_audit()
+        self.assertEqual(out["zone_defaults"], {"Internal -> Internal": "ALLOW"})
+        self.assertEqual(out["segmentation"], {"Internal": ["CAMS", "LAB", "LAN"]})
+        (shared,) = self.find(out, "segmentation", "zone Internal")
+        self.assertIn("Not isolated: LAB, LAN", shared["finding"])
+        (iot,) = self.find(out, "segmentation", "zone IoT")
+        self.assertEqual(iot["severity"], "medium")
+        self.assertIn("iot block", iot["finding"])
+        (spare,) = self.find(out, "segmentation", "Spare")
+        self.assertEqual(spare["severity"], "low")
+        (open_wifi,) = [f for f in self.find(out, "wifi", "Open") if "open" in f["finding"]]
+        self.assertEqual(open_wifi["severity"], "high")
+        self.assertIn("MAC allowlist of 1", open_wifi["finding"])
+        self.assertTrue([f for f in self.find(out, "wifi", "Open") if "reach each other" in f["finding"]])
+        self.assertTrue(self.find(out, "wifi", "Old"))
+        self.assertFalse(self.find(out, "wifi", "Off"), "disabled broadcasts aren't audited")
+        (dhcp,) = self.find(out, "dhcp", "CAMS")
+        self.assertIn("1 of 3 networks", dhcp["finding"])
+        (mac,) = self.find(out, "firewall", "policy trusted")
+        self.assertIn("2 addresses", mac["finding"])
+        self.assertIn("Logging is off", mac["finding"])
+        self.assertTrue(self.find(out, "firewall", "iot block"))
+        self.assertTrue([f for f in self.find(out, "firewall", "old") if f["severity"] == "info"])
+        self.assertTrue(self.find(out, "mdns", "CAMS"))
+        self.assertEqual([f["severity"] for f in out["findings"]],
+                         sorted((f["severity"] for f in out["findings"]), key=audit_mod.SEVERITY.index))
+        self.assertTrue(any("group rekey" in n for n in out["not_checked"]))
+        self.assertTrue(any("mDNS proxy mode: not returned for Open" in n for n in out["not_checked"]))
+        self.assertTrue(any("IDS/IPS" in n for n in out["not_checked"]))
+        text = json.dumps(out)
+        self.assertNotIn("do-not-show", text)
+        self.assertNotIn("aa:bb:cc", text, "the audit reports MAC counts, not MACs")
+
+    def test_a_failed_read_is_reported_not_raised(self):
+        def broken(**kw):
+            raise uc.UniFiHTTPError("500 from the console")
+        out = self.run_audit([mock.patch.object(unifi_tools, "list_firewall_policies", broken)])
+        self.assertTrue(any(n.startswith("firewall policies: the console returned an error") for n in out["not_checked"]))
+        self.assertFalse(self.find(out, "firewall", ""))
+        self.assertTrue(self.find(out, "wifi", "Open"), "other checks still run")
+
+    def test_registered_read_only(self):
+        tools = {t.name: t for t in asyncio.run(main.mcp.list_tools())}
+        self.assertTrue(tools["audit_network"].annotations.readOnlyHint)
+        self.assertIn("audit_network", {p.name for p in asyncio.run(main.mcp.list_prompts())})
+
 class DescriptionTest(unittest.TestCase):
     def test_filter_tables_move_to_describe_operation(self):
         for op in unifi_tools.OPERATIONS:
@@ -469,7 +574,7 @@ class DescriptionTest(unittest.TestCase):
         tools = asyncio.run(main.mcp.list_tools())
         size = len(json.dumps([t.model_dump(mode="json") for t in tools]))
         # A ratchet: 123 KB before 2.3.1, 104 KB after. Raise it only for new tools, not longer text.
-        self.assertLess(size, 105_000, "tool descriptions grew; the AI reads every byte on every turn")
+        self.assertLess(size, 106_000, "tool descriptions grew; the AI reads every byte on every turn")
 
 class DocsTest(unittest.TestCase):
     """Counts and versions in the README and agent card follow the generated tools."""

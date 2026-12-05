@@ -132,14 +132,15 @@ The console review (below) found that `get_wifi_broadcast_details` returns Wi-Fi
   - Logging coverage and firmware state were fine and are already covered (`get_site_status`), so they're low priority.
   - `get_network_references` answered 500 for 2 of 6 networks (see step 4).
 
-### 7. 3.1.0: `audit_network` playbook (read-only)
-In priority order, from the console review:
-- [ ] Segmentation: networks per zone (flag zones with policies but no networks, and many networks sharing Internal); `isolationEnabled` and `internetAccessEnabled` per network; which zone pairs actually allow traffic
-- [ ] Wi-Fi security: open SSIDs (and MAC filters used in their place); `pmfMode`; WPA3 or WPA2/WPA3 instead of WPA2 only; `clientIsolationEnabled` on guest and IoT broadcasts
-- [ ] Rogue DHCP: `dhcpGuarding.trustedDhcpServerIpAddresses` set on each network
-- [ ] Firewall: MAC-address allow policies across VLANs; user-defined policies without logging where it matters; built-in policies can't be edited and user-defined order is per zone pair
-- [ ] mDNS scope: `mdnsForwardingEnabled` on isolated networks, and Wi-Fi mDNS proxy mode where the API reports it; warn that isolating a network blocks discovery across networks
-- [ ] Say which checks couldn't run because the API doesn't expose the field (group rekey interval, connection-state filters) or the setting at all (step 1 list)
+### 7. 3.1.0: `audit_network` (read-only)
+A helper tool (`unifi_mcp/audit.py`) and a prompt of the same name. Checked live: it reproduced every finding of the manual review in step 6, in a 5 KB result.
+- [x] Segmentation: networks per zone; each zone pair's default action, read from its catch-all system policy (index 2147483647); networks sharing a zone that allows traffic within it and aren't isolated; custom zones with no networks, flagged medium when user-defined policies point at them
+- [x] Wi-Fi security: open SSIDs (high, and MAC allowlists named as no substitute); WPA2 only; PMF off, or optional in transition mode (info); client isolation off on broadcasts that carry isolated or Hotspot networks. Disabled broadcasts are skipped
+- [x] Rogue DHCP: networks the gateway serves DHCP on without `dhcpGuarding`
+- [x] Firewall: user-defined allow policies that match by MAC address (count of MACs, never the MACs), logging off; block policies without logging; disabled policies
+- [x] mDNS: isolated networks that forward mDNS
+- [x] `not_checked`: reads the console refused (other checks still run), lists cut at `UNIFI_MAX_ITEMS`, group rekey interval and Wi-Fi mDNS proxy mode when the console leaves them out, and the settings the API can't reach. Correction to step 6: `connectionStateFilter` *is* returned (on derived and system policies); group rekey is in the spec but this console doesn't return it
+- [ ] Later: which zone pairs a user-defined policy actually opens or closes (needs policy order and filter overlap, not just the catch-all)
 
 ### 8. 3.2.0: blast-radius checks
 - [ ] `restart_device`: warn when the device is the gateway (cuts the cloud connector) or carries other devices' uplinks.

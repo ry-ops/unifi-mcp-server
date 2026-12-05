@@ -1,8 +1,8 @@
 {
   "$schema": "https://modelcontextprotocol.io/schemas/agent-card.schema.json",
   "name": "UniFi MCP Server",
-  "description": "Cloud-only MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.61 operations, reached through the Site Manager cloud connector at api.ui.com, plus the 9 Site Manager API operations and 5 helpers.",
-  "version": "3.0.1",
+  "description": "Cloud-only MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.61 operations, reached through the Site Manager cloud connector at api.ui.com, plus the 9 Site Manager API operations and 6 helpers.",
+  "version": "3.1.0",
   "url": "https://github.com/ry-ops/unifi-mcp-server",
   "protocol": {
     "type": "mcp",
@@ -109,12 +109,14 @@
     },
     {
       "name": "security_policy",
-      "description": "Manage firewall zones and policies and their order, ACL rules, DNS policies and traffic matching lists.",
+      "description": "Audit security read-only (segmentation, Wi-Fi, DHCP guarding, firewall, mDNS), and manage firewall zones and policies and their order, ACL rules, DNS policies and traffic matching lists.",
       "category": "security",
       "prompts": [
+        "audit_network",
         "change_firewall_safely"
       ],
       "tools": [
+        "audit_network",
         "list_firewall_policies",
         "create_firewall_policy",
         "get_user_defined_firewall_policy_ordering",

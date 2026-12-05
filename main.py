@@ -18,6 +18,7 @@ import unifi_mcp.client as uc
 from unifi_mcp.filters import filter_table
 from unifi_mcp.guards import GUARDED
 from unifi_mcp.redact import redact, wrap as keep_secrets
+from unifi_mcp.audit import audit
 from unifi_mcp.tools import FUNCTIONS, OPERATIONS
 
 ROOT = Path(__file__).resolve().parent
@@ -112,6 +113,13 @@ def unifi_health() -> Dict[str, Any]:
         out["ok"] = False
         out["error"] = str(e)
     return out
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
+def audit_network(
+    site_id: Annotated[Optional[str], Field(description="Site ID; empty for the default site.")] = None,
+) -> Dict[str, Any]:
+    """Read-only security review: segmentation, Wi-Fi, DHCP guarding, firewall, mDNS. Findings by severity with fixes, and not_checked."""
+    return audit(site_id)
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
 def get_site_status(
@@ -227,6 +235,14 @@ def guest_access() -> str:
             "end_hotspot_guest_access_by_filter for many; that ends at most 500 devices per call, so repeat it until "
             "unauthorizedGuestDeviceCount is 0. issue_personal_wifi_password replaces the guest's current password "
             "within seconds, so confirm before calling it.")
+
+@mcp.prompt("audit_network")
+def audit_network_prompt() -> str:
+    return ("Call audit_network. Present the findings by severity, high first: for each, what it means for this "
+            "network in one sentence and the fix. Use segmentation and zone_defaults to explain which networks can "
+            "reach each other. End with not_checked, so the user knows what the audit couldn't see; those settings "
+            "can be checked in the UniFi app. Don't change anything: offer to fix a finding only when the user asks, "
+            "and then follow change_firewall_safely or show the planned JSON first.")
 
 # ========= Entrypoint =========
 api_tool_count = register_api_tools()
