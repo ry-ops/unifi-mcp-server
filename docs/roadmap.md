@@ -170,14 +170,15 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 - [x] Live test with `mcp-test-*` objects, created disabled: 2 zones, 2 networks, the allow policy, and WPA2/WPA3 and WPA3 Wi-Fi all accepted; undo removed all 7, nothing left. Found on the way: Network 11.1.61 answers 500 to creating a network in the Hotspot zone, so Guest gets a zone of its own; and a lookup right after a related delete can fail briefly, which the first undo took for "gone" (fixed, and the leftover test zone removed)
 
 ### 12. 3.6.0: Protect API v7.4.114
-- [ ] Generator: fallback operation ID from method and path when `operationId` is missing; per-API docs-link format
-- [ ] Client: a connector prefix for each application (`network`, `protect`, `innerspace`); a clear error when the console doesn't run that app
-- [ ] Binary responses: `get_camera_snapshot` returns MCP image content, not text
-- [ ] Multipart upload for `POST /v1/files/{fileType}`
-- [ ] Safety review of every Protect POST: siren, relay, alarm hub, arm and disarm, PTZ and talkback are destructive; `disable-mic-permanently` is only registered with an explicit opt-in
-- [ ] `UNIFI_APIS` switch so users with no cameras don't load about 83 extra tools
-- [ ] A `collect_protect_events(seconds)` helper over `/v1/subscribe/events` instead of tools for the 3 WebSocket calls
-- [ ] Playbooks: "what happened on camera X today", "arm the system", "check the doorbell"
+- [x] Generator: operation IDs from method and path when the spec has none (`get-v1cameras`, which is also the developer.ui.com page name); the version from the file name when the spec says 0.0.0
+- [x] Client: a connector prefix for each application; a 404 from Protect checks `/v1/meta/info` and says when the console doesn't run Protect
+- [x] Binary responses: `protect_get_camera_snapshot` returns MCP image content
+- [x] Multipart upload for `POST /v1/files/{fileType}` (base64 in, at most 10 MB, plain file names only)
+- [x] Safety review of every Protect POST: siren, relay, alarm hub, arm and disarm, PTZ, RTSPS stream and talkback are destructive; `disable-mic-permanently` is only registered with `UNIFI_PROTECT_ALLOW_MIC_DISABLE=true`
+- [x] `UNIFI_APIS=protect` switch: off by default, so users with no cameras don't load 81 extra tools (about 62 KB of tool descriptions)
+- [x] `collect_protect_events(seconds, feed)` over the 3 WebSocket subscriptions (events, devices, updates), at most 60 s and 200 messages
+- [x] Playbooks: `check_cameras`, `arm_protect`, `check_doorbell`. "What happened today" isn't possible: the API has no event history, only the live feed
+- [ ] Live test against a console running Protect. The test console has no Protect; only the "not running" path was checked live
 
 ### 13. 3.7.0: InnerSpace and Mobility
 - [ ] InnerSpace v1.3.23: 6 read-only tools through the connector; floor-plan assets come back as images; a helper that puts offline APs from `get_site_status` on the floor plan

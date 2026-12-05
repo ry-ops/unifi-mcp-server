@@ -32,6 +32,16 @@ WRITE_HELPERS = [
     ("undo_network_setup", "Delete exactly what one apply_network_setup run created."),
 ]
 
+# Registered only with UNIFI_APIS=protect, next to the Protect API tools
+PROTECT_HELPERS = [
+    ("collect_protect_events", "Listen to Protect's live event feed for a few seconds (motion, rings, smart detections); the API keeps no history."),
+]
+PROTECT_PROMPTS = [
+    ("check_cameras", "list cameras and their state, then a snapshot of the one asked about"),
+    ("arm_protect", "show arm profiles, confirm, then arm or disarm"),
+    ("check_doorbell", "doorbell camera state, a snapshot, and recent rings from the live feed"),
+]
+
 # Resources and prompt playbooks main.py registers; the README lists them and a test checks they match.
 RESOURCES = [
     ("unifi://health", "the same report as unifi_health"),
@@ -55,11 +65,24 @@ SPECS = [
     {"api": "cloud", "title": "Site Manager API", "slug": "site-manager",
      "file": "specs/site-manager-v1.0.0.openapi.json", "prefix": "cloud_",
      "skip": {"ConnectorGet", "ConnectorPost", "ConnectorPut", "ConnectorPatch", "ConnectorDelete"}},
+    # Optional: registered only when UNIFI_APIS includes it. The spec has no operationIds; ids come from
+    # method and path, the way developer.ui.com names its pages. The 3 WebSocket subscriptions become
+    # the collect_protect_events helper.
+    {"api": "protect", "title": "Protect API", "slug": "protect", "optional": True,
+     "file": "specs/protect-v7.4.114.openapi.json", "prefix": "protect_", "version": "7.4.114",
+     "skip": {"get-v1subscribedevices", "get-v1subscribeevents", "get-v1subscribeupdates"}},
 ]
+OPTIONAL = {e["api"] for e in SPECS if e.get("optional")}
+
+def op_id_of(method: str, path: str, op: dict) -> str:
+    """The spec's operationId, or one made from method and path: GET /v1/meta/info -> get-v1metainfo."""
+    return op.get("operationId") or f"{method.lower()}-{re.sub(r'[^a-z0-9]', '', path.lower())}"
 
 def spec_version(entry: dict) -> str:
     """Version from the spec's info block; the file name has to agree with it."""
     version = json.loads((ROOT / entry["file"]).read_text())["info"]["version"]
+    if version == "0.0.0" and entry.get("version"):  # the Protect spec ships without one; developer.ui.com names it
+        version = entry["version"]
     if f"-v{version}." not in entry["file"]:
         sys.exit(f"{entry['file']} holds version {version}; rename the file to match")
     return version
@@ -69,6 +92,20 @@ def docs_base(entry: dict) -> str:
 
 # POSTs that only read data
 READ_ONLY_POSTS = {"queryISPMetrics"}
+# Protect POSTs that act in the physical world, change who is protected, or expose video or audio. The rest
+# (a live view, an arm profile, a POS transaction, an uploaded sound or image) only add something.
+PROTECT_DESTRUCTIVE = {
+    "post-v1camerasidptzpatrolstartslot", "post-v1camerasidptzpatrolstop", "post-v1camerasidptzgotoslot",  # moves cameras
+    "post-v1alarmmanagerwebhookid",  # fires alarm manager automations
+    "post-v1armprofilesenable", "post-v1armprofilesdisable",  # arm or disarm the system
+    "post-v1externalarmprofilesidactionsarm", "post-v1externalarmprofilesidactionsdisarm",
+    "post-v1camerasidrtspsstream", "post-v1camerasidtalkbacksession",  # a video stream URL, live audio to the camera
+    "post-v1camerasiddisablemicpermanently",  # can't be undone; also needs UNIFI_PROTECT_ALLOW_MIC_DISABLE
+    "post-v1sirensidplay", "post-v1sirensidtestsound", "post-v1speakersidtestsound",  # loud
+    "post-v1relaysidoutputsoutputidactivate", "post-v1alarmhubsidoutputsoutputidtrigger",  # doors, gates, alarms
+}
+# Tools that also need their own setting, because what they do can't be undone
+OPT_IN = {"post-v1camerasiddisablemicpermanently": "UNIFI_PROTECT_ALLOW_MIC_DISABLE"}
 # POSTs that change running state (restart, power-cycle, guest access) or lock someone out
 # (a new personal WiFi password stops the old one working within seconds)
 DESTRUCTIVE_POSTS = {"executeAdoptedDeviceAction", "executePortAction", "executeConnectedClientAction",
@@ -109,6 +146,8 @@ def tool_name(summary: str) -> str:
 
 def py_type(schema: dict) -> str:
     t = schema.get("type")
+    if t == "string" and schema.get("enum"):
+        return f"Literal[{', '.join(repr(v) for v in schema['enum'])}]"
     if t == "integer":
         return "int"
     if t == "boolean":
@@ -204,13 +243,13 @@ def operations():
         spec = json.loads((ROOT / spec_file).read_text())
         for path, item in spec["paths"].items():
             for method, op in item.items():
-                if method not in ("get", "post", "put", "patch", "delete") or op.get("operationId") in skip:
+                if method not in ("get", "post", "put", "patch", "delete") or op_id_of(method, path, op) in skip:
                     continue
                 yield api, spec, spec_file, docs, prefix, path, method.upper(), op
 
 def hints(method: str, op_id: str) -> dict:
     read_only = method == "GET" or op_id in READ_ONLY_POSTS
-    destructive = method in ("PUT", "PATCH", "DELETE") or op_id in DESTRUCTIVE_POSTS
+    destructive = method in ("PUT", "PATCH", "DELETE") or op_id in DESTRUCTIVE_POSTS or op_id in PROTECT_DESTRUCTIVE
     idempotent = method in ("GET", "PUT", "DELETE") or read_only
     return {"read_only": read_only, "destructive": destructive and not read_only, "idempotent": idempotent}
 
@@ -220,9 +259,10 @@ def render() -> str:
         "# GENERATED by scripts/generate_tools.py from the specs in specs/. Do not edit by hand.",
         "# One function per API operation; main.py registers them as MCP tools.",
         "",
-        "from typing import Annotated, Any, Dict, List, Optional",
+        "from typing import Annotated, Any, Dict, List, Literal, Optional",
         "from pydantic import Field",
-        "from unifi_mcp.client import cloud_call, network_call",
+        "from unifi_mcp.client import cloud_call, network_call, protect_call",
+        "from unifi_mcp.media import image, upload",
         "",
     ]
     registry = []
@@ -231,7 +271,7 @@ def render() -> str:
     for entry in SPECS:
         secrets |= secret_fields(json.loads((ROOT / entry["file"]).read_text()))
     for api, spec, spec_file, docs, prefix, path, method, op in operations():
-        op_id = op["operationId"]
+        op_id = op_id_of(method, path, op)
         name = prefix + tool_name(op["summary"])
         if name in names:
             sys.exit(f"duplicate tool name {name} ({op_id})")
@@ -261,7 +301,15 @@ def render() -> str:
                 optional.append(f"{arg}: Annotated[Optional[{ptype}], Field(description={help_text!r})] = {default!r}")
 
         body_ref = None
-        body_schema = (op.get("requestBody") or {}).get("content", {}).get("application/json", {}).get("schema")
+        content = (op.get("requestBody") or {}).get("content", {})
+        body_schema = content.get("application/json", {}).get("schema")
+        multipart = "multipart/form-data" in content
+        if multipart:
+            mimes = re.findall(r"(?:image|audio)/[\w.+-]+", content["multipart/form-data"]["schema"].get("description", ""))
+            required += ["file_base64: Annotated[str, Field(description='The file, base64-encoded. At most 10 MB (the cloud connector limit).')]",
+                         "file_name: Annotated[str, Field(description='File name, e.g. chime.mp3.')]",
+                         f"mime_type: Annotated[Literal[{', '.join(repr(m) for m in mimes)}], Field(description='The file type.')]"]
+        binary = any(c.startswith("image/") for c in ((op.get("responses") or {}).get("200") or {}).get("content", {}))
         if body_schema is not None:
             body_ref = body_schema.get("$ref")
             required.append("body: Annotated[Dict[str, Any], Field(description='JSON request body. "
@@ -280,13 +328,15 @@ def render() -> str:
             doc.append("Body fields (* = required):")
             doc.extend(body_outline(spec, body_schema))
 
-        call = "network_call" if api == "network" else "cloud_call"
+        call = {"network": "network_call", "protect": "protect_call"}.get(api, "cloud_call")
         path_dict = ", ".join(f"{n!r}: {a}" for n, a in path_args)
         query_dict = ", ".join(f"{n!r}: {a}" for n, a in query_args)
         out.append(f"def {name}({', '.join(required + optional)}) -> Any:")
         out.append('    """' + "\n    ".join(line.replace('"""', "'''").replace("\\", "\\\\") for line in doc) + '\n    """')
-        out.append(f"    return {call}({method!r}, {path!r}, {{{path_dict}}}, {{{query_dict}}}"
+        out.append(f"    return {'image(' if binary else ''}{call}({method!r}, {path!r}, {{{path_dict}}}, {{{query_dict}}}"
                    + (", body" if body_schema is not None else "")
+                   + (", upload=upload(file_base64, file_name, mime_type)" if multipart else "")
+                   + (", binary=True)" if binary else "")
                    + (", all_pages=all_pages" if paged else "")
                    + (f", page_max={page_max}" if paged and page_max and api == "network" else "") + ")")
         out.append("")
@@ -295,7 +345,7 @@ def render() -> str:
             "summary": op["summary"], "tag": (op.get("tags") or [""])[0], "spec": spec_file,
             "docs": f"{docs}/{op_id.lower()}",
             "body_has_secrets": body_schema is not None and body_has_secrets(spec, body_schema, secret_fields(spec)),
-            "body_schema": body_ref, **h,
+            "body_schema": body_ref, "optional": api in OPTIONAL, "opt_in": OPT_IN.get(op_id), **h,
         })
 
     out.append("OPERATIONS: List[Dict[str, Any]] = [")
@@ -316,8 +366,10 @@ def render_commands(registry: list) -> str:
         "",
         "<!-- GENERATED by scripts/generate_tools.py. Do not edit by hand. -->",
         "",
-        f"{len(HELPERS) + len(WRITE_HELPERS) + len(registry)} tools: {len(HELPERS) + len(WRITE_HELPERS)} helpers plus one tool for every operation in the "
-        + " and the ".join(f"{e['title']} v{spec_version(e)}" for e in SPECS) + ". "
+        f"{len(HELPERS) + len(WRITE_HELPERS) + sum(not r['optional'] for r in registry)} tools: {len(HELPERS) + len(WRITE_HELPERS)} helpers plus one tool for every operation in the "
+        + " and the ".join(f"{e['title']} v{spec_version(e)}" for e in SPECS if not e.get("optional")) + ". "
+        + " ".join(f"With `UNIFI_APIS={e['api']}`, {sum(r['api'] == e['api'] for r in registry) + len(PROTECT_HELPERS)} more for the "
+                   f"{e['title']} v{spec_version(e)}." for e in SPECS if e.get("optional")) + " "
         "**Changes** means the tool can change your network; with `UNIFI_READ_ONLY=true` those tools are not registered.",
         "",
         "## Helpers",
@@ -327,9 +379,12 @@ def render_commands(registry: list) -> str:
     ]
     out += [f"| `{n}` | {d} |" for n, d in HELPERS]
     out += [f"| `{n}` | {d} **Changes** (write mode only). |" for n, d in WRITE_HELPERS]
-    for api, title in (("network", "Network API (through the cloud connector)"), ("cloud", "Site Manager API (api.ui.com)")):
+    for api, title in (("network", "Network API (through the cloud connector)"), ("cloud", "Site Manager API (api.ui.com)"),
+                       ("protect", "Protect API (through the cloud connector; only with `UNIFI_APIS=protect`)")):
         ops = [r for r in registry if r["api"] == api]
         out += ["", f"## {title}", ""]
+        if api == "protect":
+            out += ["| Tool | What it does |", "|---|---|"] + [f"| `{n}` | {d} |" for n, d in PROTECT_HELPERS] + [""]
         for tag in dict.fromkeys(r["tag"] for r in ops):
             out += [f"### {tag}", "", "| Tool | Call | Changes |", "|---|---|---|"]
             for r in (r for r in ops if r["tag"] == tag):
@@ -346,6 +401,7 @@ SAFETY_SVG = ROOT / "docs" / "safety.svg"
 READ, CREATE, DISRUPT = "#1f7cff", "#ffb02e", "#ff5c8a"
 
 def render_safety_svg(registry: list) -> str:
+    registry = [r for r in registry if not r["optional"]]
     kinds = [READ] * len(HELPERS) + [DISRUPT] * len(WRITE_HELPERS) + [READ if r["read_only"] else DISRUPT if r["destructive"] else CREATE for r in registry]
     total, read = len(kinds), kinds.count(READ)
     create, disrupt = kinds.count(CREATE), kinds.count(DISRUPT)
@@ -412,6 +468,9 @@ README = ROOT / "README.md"
 START, END = "<!-- tools:start (generated by scripts/generate_tools.py; don't edit by hand) -->", "<!-- tools:end -->"
 
 def counts(registry: list) -> dict:
+    """Counts for what the server registers by default; optional APIs (Protect) are counted apart."""
+    protect = [r for r in registry if r["api"] == "protect"]
+    registry = [r for r in registry if not r["optional"]]
     api_read = sum(r["read_only"] for r in registry)
     create = sum(not r["read_only"] and not r["destructive"] for r in registry)
     network = [r for r in registry if r["api"] == "network"]
@@ -423,7 +482,14 @@ def counts(registry: list) -> dict:
             "api_disrupt": len(registry) - api_read - create,
             "resources": len(RESOURCES), "prompts": len(PROMPTS),
             "skills": len(json.loads((ROOT / "docs" / "agent-card.json").read_text())["skills"]),
-            "network_version": spec_version(SPECS[0])}
+            "network_version": spec_version(SPECS[0]),
+            "protect": len(protect), "protect_total": len(protect) + len(PROTECT_HELPERS),
+            "protect_read": sum(r["read_only"] for r in protect) + len(PROTECT_HELPERS),
+            "protect_create": sum(not r["read_only"] and not r["destructive"] for r in protect),
+            "protect_disrupt": sum(r["destructive"] for r in protect),
+            "protect_groups": len(dict.fromkeys(r["tag"] for r in protect)),
+            "protect_version": spec_version(next(e for e in SPECS if e["api"] == "protect")),
+            "protect_prompts": len(PROTECT_PROMPTS)}
 
 def render_readme_tools(registry: list) -> str:
     c = counts(registry)
@@ -440,7 +506,18 @@ def render_readme_tools(registry: list) -> str:
         out.append(f"| **{tag}** ({len(names)}) | {code(names)} |")
     out.append(f"| **Site Manager** ({c['cloud']}) | {code(r['name'] for r in registry if r['api'] == 'cloud')} |")
     out += ["", f"**Resources** ({c['resources']}, read-only, by URI):", ""] + [f"- `{u}`: {d}" for u, d in RESOURCES]
-    out += ["", f"**Prompt playbooks** ({c['prompts']}):", ""] + [f"- `{n}`: {d}" for n, d in PROMPTS] + ["", END]
+    out += ["", f"**Prompt playbooks** ({c['prompts']}):", ""] + [f"- `{n}`: {d}" for n, d in PROMPTS]
+    protect = [r for r in registry if r["api"] == "protect"]
+    out += ["", f"**With `UNIFI_APIS=protect`: {c['protect_total']} more tools** for UniFi Protect v{c['protect_version']}: "
+            f"{len(PROTECT_HELPERS)} helper and {c['protect']} Protect API tools in {c['protect_groups']} groups. "
+            f"{c['protect_read']} only read, {c['protect_create']} create something harmless, and {c['protect_disrupt']} "
+            f"can disrupt (arm or disarm, sirens, relays, PTZ, stream and talkback access). Plus {c['protect_prompts']} playbooks.",
+            "", "| Group | Tools |", "|---|---|",
+            f"| **Protect helper** ({len(PROTECT_HELPERS)}) | {code(n for n, _ in PROTECT_HELPERS)} |"]
+    for tag in dict.fromkeys(r["tag"] for r in protect):
+        names = [f"`{r['name']}`" + (f" (also needs `{r['opt_in']}=true`)" if r["opt_in"] else "") for r in protect if r["tag"] == tag]
+        out.append(f"| **{tag}** ({len(names)}) | {', '.join(names)} |")
+    out += ["", f"**Protect playbooks** ({c['protect_prompts']}):", ""] + [f"- `{n}`: {d}" for n, d in PROTECT_PROMPTS] + ["", END]
     return "\n".join(out)
 
 def render_readme(registry: list, readme: str, safety_desc: str) -> str:

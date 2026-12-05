@@ -74,7 +74,20 @@ SHOW_SECRETS      = env_bool("UNIFI_SHOW_SECRETS", False)
 # all_pages stops after this many items, so one call can't flood the AI's context
 MAX_ITEMS         = env_int("UNIFI_MAX_ITEMS", 1000, 1, 100_000)
 
+# Extra UniFi applications to load tools for, beyond Network and Site Manager (3.6.0). Comma-separated.
+OPTIONAL_APIS     = ("protect",)
+def env_apis(name: str = "UNIFI_APIS") -> frozenset:
+    wanted = {a.strip().lower() for a in os.getenv(name, "").split(",") if a.strip()}
+    unknown = wanted - set(OPTIONAL_APIS)
+    if unknown:
+        raise UniFiConfigError(f"{name}: unknown {', '.join(sorted(unknown))}; choose from {', '.join(OPTIONAL_APIS)}")
+    return frozenset(wanted)
+APIS              = env_apis()
+# Permanently disabling a camera microphone can't be undone, so that tool needs its own opt-in
+ALLOW_MIC_DISABLE = env_bool("UNIFI_PROTECT_ALLOW_MIC_DISABLE", False)
+
 NETWORK_PREFIX = "/proxy/network/integration"
+APP_PREFIX     = {"network": NETWORK_PREFIX, "protect": "/proxy/protect/integration"}
 
 # Retries: 429 for any method (the request wasn't processed); 502/503/504 and connection errors for GET only,
 # since a write may have reached the console before the gateway gave up.
@@ -119,7 +132,8 @@ def _explain(method: str, r: requests.Response) -> str:
                 "internet link; check it with cloud_list_hosts or at unifi.ui.com. " + base)
     return base
 
-def _request(method: str, url: str, params: Optional[Dict[str, Any]] = None, body: Any = None) -> Any:
+def _request(method: str, url: str, params: Optional[Dict[str, Any]] = None, body: Any = None,
+             binary: bool = False, files: Optional[Dict[str, Any]] = None) -> Any:
     if not UNIFI_API_KEY:
         raise UniFiHTTPError("UNIFI_API_KEY is not set. Create one at unifi.ui.com and put it in secrets.env.")
     if not url.startswith(CLOUD_BASE + "/"):
@@ -131,9 +145,10 @@ def _request(method: str, url: str, params: Optional[Dict[str, Any]] = None, bod
             r = SESSION.request(
                 method,
                 url,
-                headers={"X-API-KEY": UNIFI_API_KEY, "Accept": "application/json"},
+                headers={"X-API-KEY": UNIFI_API_KEY, "Accept": "*/*" if binary else "application/json"},
                 params=params,
                 json=body,
+                files=files,
                 timeout=REQUEST_TIMEOUT_S,
             )
         except (requests.ConnectionError, requests.Timeout) as e:
@@ -152,6 +167,8 @@ def _request(method: str, url: str, params: Optional[Dict[str, Any]] = None, bod
         break
     if r.status_code >= 400:
         raise UniFiHTTPError(_explain(method, r))
+    if binary:
+        return r.content, r.headers.get("Content-Type", "")
     if not r.text.strip():
         return {"ok": True, "status": r.status_code}
     try:
@@ -265,6 +282,39 @@ def network_call(method: str, path: str, path_params: Optional[Dict[str, Any]] =
         out["note"] = (f"Returned {out['count']} of {total - start} items from offset {start}; stopped at "
                        f"{cap} (UNIFI_MAX_ITEMS). Add a filter, or call again with offset={start + out['count']}.")
     return out
+
+# ========= Other console applications (Protect) through the cloud connector =========
+def app_base(app: str) -> str:
+    return f"{CLOUD_BASE}/v1/connector/consoles/{_segment('consoleId', console_id())}{APP_PREFIX[app]}"
+
+_APP_PRESENT: Dict[str, bool] = {}
+
+def app_present(app: str) -> bool:
+    """Whether the console answers the application's API (a cheap info call, remembered)."""
+    if app not in _APP_PRESENT:
+        try:
+            _request("GET", app_base(app) + ("/v1/meta/info" if app == "protect" else "/v1/info"))
+            _APP_PRESENT[app] = True
+        except UniFiHTTPError as e:
+            if not re.search(r"-> 404\b", str(e)):
+                raise
+            _APP_PRESENT[app] = False
+    return _APP_PRESENT[app]
+
+def protect_call(method: str, path: str, path_params: Optional[Dict[str, Any]] = None,
+                 query: Optional[Dict[str, Any]] = None, body: Any = None, binary: bool = False,
+                 upload: Optional[Dict[str, Any]] = None) -> Any:
+    """A Protect API call. binary returns (bytes, content type); upload is {name, data, mime} sent as multipart."""
+    url = app_base("protect") + build_path(path, path_params or {})
+    files = {"file": (upload["name"], upload["data"], upload["mime"])} if upload else None
+    try:
+        return _request(method, url, query, body, binary=binary, files=files)
+    except UniFiHTTPError as e:
+        if re.search(r"-> 404\b", str(e)) and path != "/v1/meta/info" and not app_present("protect"):
+            raise UniFiHTTPError("UniFi Protect isn't running on this console, or the cloud connector can't reach it "
+                                 "(GET /v1/meta/info answers 404). Install or start Protect, or remove protect from "
+                                 "UNIFI_APIS.") from None
+        raise
 
 def paginate(path: str, site_id: Optional[str] = None, filter: Optional[str] = None) -> List[Dict[str, Any]]:
     """Every item of a Network list endpoint, for the helpers that summarize a whole site (no cap)."""
