@@ -15,6 +15,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 import unifi_mcp.client as uc
+from unifi_mcp.filters import filter_table
 from unifi_mcp.tools import FUNCTIONS, OPERATIONS
 
 ROOT = Path(__file__).resolve().parent
@@ -156,14 +157,15 @@ def list_operations(
 def describe_operation(
     tool_name: Annotated[str, Field(description="Name of an API tool, e.g. create_firewall_policy.")],
 ) -> Dict[str, Any]:
-    """Full request-body JSON schema of an API tool, with references inlined and the fields of each type-specific variant listed under "variants". Use before create/update calls."""
+    """Full request-body JSON schema of an API tool, with references inlined and the fields of each type-specific variant listed under "variants". For list tools, "filterable_fields" gives each filter field's type and allowed functions. Use before create/update calls or a complex filter."""
     op = _op(tool_name)
     spec = _spec(op["spec"])
     method = spec["paths"][op["path"]][op["method"].lower()]
     body = (method.get("requestBody") or {}).get("content", {}).get("application/json", {}).get("schema")
     return {
-        **{k: op[k] for k in ("name", "method", "path", "summary", "operation_id", "read_only", "destructive")},
+        **{k: op[k] for k in ("name", "method", "path", "summary", "operation_id", "read_only", "destructive", "docs")},
         "parameters": method.get("parameters", []),
+        "filterable_fields": filter_table(method.get("description", "")),
         "request_body_schema": _inline(spec, body) if body else None,
     }
 

@@ -142,6 +142,139 @@ class SafetyTest(unittest.TestCase):
         self.assertIn("ipv4Configuration", json.dumps(body["variants"]["GATEWAY"]))
         self.assertLess(len(json.dumps(main.describe_operation("create_firewall_policy"))), 60000)
 
+def fake(status=200, payload=None, headers=None, url="https://api.ui.com/v1/connector/consoles/C/proxy/network/integration/v1/x"):
+    text = json.dumps(payload) if payload is not None else ""
+    return mock.Mock(status_code=status, reason="R", text=text, url=url, headers=headers or {},
+                     json=lambda: json.loads(text))
+
+class RetryTest(unittest.TestCase):
+    def setUp(self):
+        p = mock.patch.object(uc, "_sleep")
+        self.sleep = p.start()
+        self.addCleanup(p.stop)
+        q = mock.patch.object(uc, "log")
+        q.start()
+        self.addCleanup(q.stop)
+
+    def test_get_retries_on_gateway_errors_then_succeeds(self):
+        seq = [fake(502), fake(503), fake(200, {"ok": 1})]
+        with mock.patch.object(uc.SESSION, "request", side_effect=seq) as req:
+            self.assertEqual(uc._request("GET", uc.CLOUD_BASE + "/v1/hosts"), {"ok": 1})
+        self.assertEqual(req.call_count, 3)
+        self.assertEqual([c.args[0] for c in self.sleep.call_args_list], [1.0, 2.0])
+
+    def test_retry_after_is_respected_and_capped(self):
+        seq = [fake(429, headers={"Retry-After": "7"}), fake(429, headers={"Retry-After": "999"}), fake(200, {})]
+        with mock.patch.object(uc.SESSION, "request", side_effect=seq):
+            uc._request("GET", uc.CLOUD_BASE + "/v1/hosts")
+        self.assertEqual([c.args[0] for c in self.sleep.call_args_list], [7.0, uc.RETRY_AFTER_MAX_S])
+
+    def test_writes_retry_429_but_not_gateway_errors(self):
+        with mock.patch.object(uc.SESSION, "request", side_effect=[fake(429), fake(200, {})]) as req:
+            uc._request("POST", uc.CLOUD_BASE + "/v1/x", body={})
+        self.assertEqual(req.call_count, 2)
+        with mock.patch.object(uc.SESSION, "request", side_effect=[fake(502)]) as req:
+            with self.assertRaises(uc.UniFiHTTPError):
+                uc._request("POST", uc.CLOUD_BASE + "/v1/x", body={})
+        self.assertEqual(req.call_count, 1)
+
+    def test_gives_up_with_a_plain_message_when_console_unreachable(self):
+        with mock.patch.object(uc.SESSION, "request", return_value=fake(502)) as req:
+            with self.assertRaisesRegex(uc.UniFiHTTPError, "couldn't reach the console"):
+                uc._request("GET", uc.CLOUD_BASE + "/v1/connector/consoles/C/proxy/network/integration/v1/x")
+        self.assertEqual(req.call_count, 1 + uc.RETRY_ATTEMPTS)
+
+    def test_connection_errors_retry_for_get_only(self):
+        err = uc.requests.ConnectionError("boom")
+        with mock.patch.object(uc.SESSION, "request", side_effect=[err, fake(200, {"ok": 1})]):
+            self.assertEqual(uc._request("GET", uc.CLOUD_BASE + "/v1/hosts"), {"ok": 1})
+        with mock.patch.object(uc.SESSION, "request", side_effect=[err]) as req:
+            with self.assertRaisesRegex(uc.UniFiHTTPError, "UNIFI_TIMEOUT_S"):
+                uc._request("DELETE", uc.CLOUD_BASE + "/v1/x")
+        self.assertEqual(req.call_count, 1)
+
+class PagingCapTest(unittest.TestCase):
+    def pages(self, total, size, start=0):
+        out, off = [], start
+        while off < total:
+            n = min(size, total - off)
+            out.append(fake(200, {"offset": off, "limit": size, "count": n, "totalCount": total,
+                                  "data": list(range(off, off + n))}))
+            off += n
+        return out
+
+    def test_all_pages_uses_the_largest_page_size(self):
+        with mock.patch.object(uc.SESSION, "request", side_effect=self.pages(250, 200)) as req:
+            out = unifi_tools.list_adopted_devices(all_pages=True)
+        self.assertEqual(req.call_args_list[0].kwargs["params"]["limit"], 200)
+        self.assertEqual(out["count"], 250)
+        self.assertNotIn("truncated", out)
+
+    def test_all_pages_stops_at_max_items(self):
+        with mock.patch.object(uc, "MAX_ITEMS", 300), \
+             mock.patch.object(uc.SESSION, "request", side_effect=self.pages(1000, 200)) as req:
+            out = unifi_tools.list_connected_clients(all_pages=True)
+        self.assertEqual(req.call_count, 2)
+        self.assertEqual((out["count"], out["totalCount"], len(out["data"])), (300, 1000, 300))
+        self.assertTrue(out["truncated"])
+        self.assertIn("offset=300", out["note"])
+
+    def test_total_count_is_kept_when_starting_from_an_offset(self):
+        with mock.patch.object(uc.SESSION, "request", side_effect=self.pages(450, 200, start=100)) as req:
+            out = unifi_tools.list_adopted_devices(offset=100, all_pages=True)
+        self.assertEqual(req.call_count, 2)  # no extra empty page
+        self.assertEqual((out["offset"], out["count"], out["totalCount"]), (100, 350, 450))
+
+    def test_cloud_all_pages_stops_at_max_items_and_hands_back_the_token(self):
+        pages = [fake(200, {"data": [1, 2], "nextToken": "t1"}), fake(200, {"data": [3, 4], "nextToken": "t2"})]
+        with mock.patch.object(uc, "MAX_ITEMS", 4), mock.patch.object(uc.SESSION, "request", side_effect=pages):
+            out = unifi_tools.cloud_list_devices(all_pages=True)
+        self.assertEqual(out["data"], [1, 2, 3, 4])
+        self.assertTrue(out["truncated"])
+        self.assertEqual(out["nextToken"], "t2")
+
+    def test_site_helpers_are_not_capped(self):
+        with mock.patch.object(uc, "MAX_ITEMS", 10), \
+             mock.patch.object(uc.SESSION, "request", side_effect=self.pages(250, 200)):
+            self.assertEqual(len(uc.paginate("/v1/sites/{siteId}/clients")), 250)
+
+class ConfigTest(unittest.TestCase):
+    def test_bad_numbers_fail_with_a_clear_message(self):
+        for raw in ("30s", "0", "-5"):
+            with mock.patch.dict(os.environ, {"UNIFI_TIMEOUT_S": raw}):
+                with self.assertRaisesRegex(uc.UniFiConfigError, "UNIFI_TIMEOUT_S"):
+                    uc.env_int("UNIFI_TIMEOUT_S", 30, 1, 600)
+        with mock.patch.dict(os.environ, {"UNIFI_TIMEOUT_S": " 45 "}):
+            self.assertEqual(uc.env_int("UNIFI_TIMEOUT_S", 30, 1, 600), 45)
+
+    def test_server_refuses_to_start_with_a_bad_timeout(self):
+        env = {**os.environ, "UNIFI_TIMEOUT_S": "30s"}
+        r = subprocess.run([sys.executable, "-c", "import main"], cwd=ROOT, env=env, capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("UNIFI_TIMEOUT_S must be a whole number", r.stderr)
+
+class DescriptionTest(unittest.TestCase):
+    def test_filter_tables_move_to_describe_operation(self):
+        for op in unifi_tools.OPERATIONS:
+            doc = unifi_tools.FUNCTIONS[op["name"]].__doc__
+            self.assertNotIn("|Name|Type|", doc, op["name"])
+        fields = {f["name"]: f for f in main.describe_operation("list_acl_rules")["filterable_fields"]}
+        self.assertIn("like", fields["name"]["functions"])
+        self.assertEqual(fields["sourceFilter.prefixLength"]["type"], "INTEGER")
+
+    def test_every_spec_filter_table_is_parsed(self):
+        for api in SPECS:
+            for method, path, op in spec_operations(api):
+                if "Filterable properties" in (op.get("description") or ""):
+                    name = next(o["name"] for o in unifi_tools.OPERATIONS if o["path"] == path and o["method"] == method)
+                    self.assertTrue(main.describe_operation(name)["filterable_fields"], name)
+
+    def test_tool_list_stays_small(self):
+        tools = asyncio.run(main.mcp.list_tools())
+        size = len(json.dumps([t.model_dump(mode="json") for t in tools]))
+        # A ratchet: 123 KB before 2.3.1, 104 KB after. Raise it only for new tools, not longer text.
+        self.assertLess(size, 105_000, "tool descriptions grew; the AI reads every byte on every turn")
+
 class DocsTest(unittest.TestCase):
     """Counts and versions in the README and agent card follow the generated tools."""
     def counts(self):

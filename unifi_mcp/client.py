@@ -9,7 +9,7 @@
 from typing import Any, Dict, List, Optional
 from pathlib import Path
 from urllib.parse import quote
-import os, sys, re, requests
+import os, sys, re, time, requests
 
 # ========= Load Environment Variables from secrets.env =========
 def log(msg: str) -> None:
@@ -31,18 +31,44 @@ def load_env_file(env_file: Path = Path(__file__).resolve().parent.parent / "sec
 
 load_env_file()
 
+class UniFiHTTPError(RuntimeError):
+    pass
+
+class UniFiConfigError(RuntimeError):
+    pass
+
+def env_int(name: str, default: int, low: int, high: int) -> int:
+    """A whole-number setting, checked at startup so a typo fails with a clear message."""
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        raise UniFiConfigError(f"{name} must be a whole number between {low} and {high}, got {raw!r}") from None
+    if not low <= value <= high:
+        raise UniFiConfigError(f"{name} must be between {low} and {high}, got {value}")
+    return value
+
 # ========= Configuration =========
 CLOUD_BASE        = "https://api.ui.com"
 UNIFI_API_KEY     = os.getenv("UNIFI_API_KEY", "")
 UNIFI_CONSOLE_ID  = os.getenv("UNIFI_CONSOLE_ID", "").strip()
 UNIFI_SITE_ID     = os.getenv("UNIFI_SITE_ID", "").strip()
 READ_ONLY         = os.getenv("UNIFI_READ_ONLY", "false").lower() in ("1", "true", "yes")
-REQUEST_TIMEOUT_S = int(os.getenv("UNIFI_TIMEOUT_S", "30"))
+REQUEST_TIMEOUT_S = env_int("UNIFI_TIMEOUT_S", 30, 1, 600)
+# all_pages stops after this many items, so one call can't flood the AI's context
+MAX_ITEMS         = env_int("UNIFI_MAX_ITEMS", 1000, 1, 100_000)
 
 NETWORK_PREFIX = "/proxy/network/integration"
 
-class UniFiHTTPError(RuntimeError):
-    pass
+# Retries: 429 for any method (the request wasn't processed); 502/503/504 and connection errors for GET only,
+# since a write may have reached the console before the gateway gave up.
+RETRY_STATUSES   = {429, 502, 503, 504}
+RETRY_ATTEMPTS   = 3        # retries after the first try
+RETRY_BACKOFF_S  = 1.0      # 1 s, 2 s, 4 s
+RETRY_AFTER_MAX_S = 30.0    # longest Retry-After we'll wait for
+_sleep = time.sleep         # replaced in tests
 
 # ========= HTTP =========
 SESSION = requests.Session()
@@ -61,22 +87,57 @@ def _segment(name: str, value: Any) -> str:
 def build_path(template: str, path_params: Dict[str, Any]) -> str:
     return _PLACEHOLDER.sub(lambda m: _segment(m.group(1), path_params.get(m.group(1))), template)
 
+def _retry_delay(r: Optional[requests.Response], attempt: int) -> float:
+    """Retry-After (seconds) when the server sends one, else exponential backoff."""
+    header = (r.headers.get("Retry-After") if r is not None and r.headers else None) or ""
+    try:
+        return min(max(float(header), 0.0), RETRY_AFTER_MAX_S)
+    except ValueError:
+        return RETRY_BACKOFF_S * (2 ** attempt)
+
+def _explain(method: str, r: requests.Response) -> str:
+    base = f"{method} {r.url} -> {r.status_code} {r.reason}; body: {(r.text or '')[:800]}"
+    if r.status_code == 429:
+        return ("Rate limited by api.ui.com (429) and still limited after retrying. Wait a minute, "
+                "or fetch less (smaller pages, a filter). " + base)
+    if r.status_code in (502, 503, 504) and "/v1/connector/" in (r.url or ""):
+        return ("The cloud connector couldn't reach the console. It may be offline, rebooting, or have lost its "
+                "internet link; check it with cloud_list_hosts or at unifi.ui.com. " + base)
+    return base
+
 def _request(method: str, url: str, params: Optional[Dict[str, Any]] = None, body: Any = None) -> Any:
     if not UNIFI_API_KEY:
         raise UniFiHTTPError("UNIFI_API_KEY is not set. Create one at unifi.ui.com and put it in secrets.env.")
     if not url.startswith(CLOUD_BASE + "/"):
         raise UniFiHTTPError(f"Refusing request outside {CLOUD_BASE}: {url}")
     params = {k: v for k, v in (params or {}).items() if v is not None}
-    r = SESSION.request(
-        method,
-        url,
-        headers={"X-API-KEY": UNIFI_API_KEY, "Accept": "application/json"},
-        params=params,
-        json=body,
-        timeout=REQUEST_TIMEOUT_S,
-    )
+    attempt = 0
+    while True:
+        try:
+            r = SESSION.request(
+                method,
+                url,
+                headers={"X-API-KEY": UNIFI_API_KEY, "Accept": "application/json"},
+                params=params,
+                json=body,
+                timeout=REQUEST_TIMEOUT_S,
+            )
+        except (requests.ConnectionError, requests.Timeout) as e:
+            if method != "GET" or attempt >= RETRY_ATTEMPTS:
+                raise UniFiHTTPError(f"{method} {url} failed: {e}. Check your internet connection, "
+                                     f"or raise UNIFI_TIMEOUT_S (now {REQUEST_TIMEOUT_S}).") from None
+            _sleep(_retry_delay(None, attempt))
+            attempt += 1
+            continue
+        retryable = r.status_code == 429 or (method == "GET" and r.status_code in RETRY_STATUSES)
+        if retryable and attempt < RETRY_ATTEMPTS:
+            log(f"{method} {r.url} -> {r.status_code}; retrying ({attempt + 1}/{RETRY_ATTEMPTS})")
+            _sleep(_retry_delay(r, attempt))
+            attempt += 1
+            continue
+        break
     if r.status_code >= 400:
-        raise UniFiHTTPError(f"{method} {r.url} -> {r.status_code} {r.reason}; body: {(r.text or '')[:800]}")
+        raise UniFiHTTPError(_explain(method, r))
     if not r.text.strip():
         return {"ok": True, "status": r.status_code}
     try:
@@ -89,16 +150,23 @@ def cloud_call(method: str, path: str, path_params: Optional[Dict[str, Any]] = N
                query: Optional[Dict[str, Any]] = None, body: Any = None, all_pages: bool = False) -> Any:
     url = CLOUD_BASE + build_path(path, path_params or {})
     resp = _request(method, url, query, body)
-    if not all_pages or method != "GET":
+    if not all_pages or method != "GET" or not isinstance(resp, dict):
         return resp
     # Site Manager pages with nextToken
     items: List[Any] = list(resp.get("data", []))
     params = dict(query or {})
-    while resp.get("nextToken"):
+    while resp.get("nextToken") and len(items) < MAX_ITEMS:
         params["nextToken"] = resp["nextToken"]
         resp = _request(method, url, params)
         items.extend(resp.get("data", []))
-    return {"data": items, "count": len(items)}
+    out: Dict[str, Any] = {"data": items[:MAX_ITEMS], "count": min(len(items), MAX_ITEMS)}
+    if len(items) > MAX_ITEMS or resp.get("nextToken"):
+        out["truncated"] = True
+        out["note"] = (f"Stopped at {MAX_ITEMS} items (UNIFI_MAX_ITEMS). Narrow the request, or page on "
+                       "with next_token.")
+        if resp.get("nextToken") and len(items) <= MAX_ITEMS:
+            out["nextToken"] = resp["nextToken"]
+    return out
 
 # ========= Console / site discovery =========
 _console_id: Optional[str] = UNIFI_CONSOLE_ID or None
@@ -154,24 +222,38 @@ def default_site_id() -> str:
 
 # ========= Network API (through the cloud connector) =========
 def network_call(method: str, path: str, path_params: Optional[Dict[str, Any]] = None,
-                 query: Optional[Dict[str, Any]] = None, body: Any = None, all_pages: bool = False) -> Any:
+                 query: Optional[Dict[str, Any]] = None, body: Any = None, all_pages: bool = False,
+                 page_max: int = 200, max_items: Optional[int] = None) -> Any:
     path_params = dict(path_params or {})
     if "{siteId}" in path and not path_params.get("siteId"):
         path_params["siteId"] = default_site_id()
     url = network_base() + build_path(path, path_params)
-    resp = _request(method, url, query, body)
+    params = dict(query or {})
+    if all_pages and method == "GET":
+        # Fewer round trips: fetch the largest page the endpoint allows
+        params["limit"] = page_max
+    resp = _request(method, url, params, body)
     if not all_pages or method != "GET" or not isinstance(resp, dict) or "totalCount" not in resp:
         return resp
     # Network API pages with offset/limit/totalCount
+    cap = MAX_ITEMS if max_items is None else max_items
+    start = params.get("offset") or 0
+    total = resp.get("totalCount", 0)
     items: List[Any] = list(resp.get("data", []))
-    params = dict(query or {})
-    while len(items) < resp.get("totalCount", 0) and resp.get("count", 0) > 0:
-        params["offset"] = (params.get("offset") or 0) + resp["count"]
+    while start + len(items) < total and len(items) < cap and resp.get("count", 0) > 0:
+        params["offset"] = start + len(items)
         resp = _request(method, url, params)
+        total = resp.get("totalCount", total)
         items.extend(resp.get("data", []))
-    return {"offset": (query or {}).get("offset", 0), "count": len(items), "totalCount": len(items), "data": items}
+    out: Dict[str, Any] = {"offset": start, "count": min(len(items), cap), "totalCount": total, "data": items[:cap]}
+    if start + out["count"] < total:
+        out["truncated"] = True
+        out["note"] = (f"Returned {out['count']} of {total - start} items from offset {start}; stopped at "
+                       f"{cap} (UNIFI_MAX_ITEMS). Add a filter, or call again with offset={start + out['count']}.")
+    return out
 
 def paginate(path: str, site_id: Optional[str] = None, filter: Optional[str] = None) -> List[Dict[str, Any]]:
-    """All items of a Network list endpoint."""
-    resp = network_call("GET", path, {"siteId": site_id}, {"offset": 0, "limit": 200, "filter": filter}, all_pages=True)
+    """Every item of a Network list endpoint, for the helpers that summarize a whole site (no cap)."""
+    resp = network_call("GET", path, {"siteId": site_id}, {"offset": 0, "limit": 200, "filter": filter},
+                        all_pages=True, max_items=10**9)
     return resp.get("data", [])

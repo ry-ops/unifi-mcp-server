@@ -6,63 +6,56 @@ from typing import Annotated, Any, Dict, List, Optional
 from pydantic import Field
 from unifi_mcp.client import cloud_call, network_call
 
-def list_countries(offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_countries(offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Countries.
-    Returns ISO-standard country codes and names, used for region-based configuration or regulatory compliance. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`code`|`STRING`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`|
+    Returns ISO-standard country codes and names, used for region-based configuration or regulatory compliance. Filterable: code, name (functions: describe_operation).
     GET /v1/countries
-    Docs: https://developer.ui.com/network/v11.1.61/getcountries
     """
-    return network_call('GET', '/v1/countries', {}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/countries', {}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def list_dpi_applications(offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_dpi_applications(offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List DPI Applications.
-    Lists DPI-recognized applications grouped under categories. Useful for firewall or traffic analytics integration. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`INTEGER`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`|
+    Lists DPI-recognized applications grouped under categories. Useful for firewall or traffic analytics integration. Filterable: id, name (functions: describe_operation).
     GET /v1/dpi/applications
-    Docs: https://developer.ui.com/network/v11.1.61/getdpiapplications
     """
-    return network_call('GET', '/v1/dpi/applications', {}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/dpi/applications', {}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def list_dpi_application_categories(offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_dpi_application_categories(offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List DPI Application Categories.
-    Returns predefined Deep Packet Inspection (DPI) application categories used for traffic identification and filtering. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`INTEGER`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`|
+    Returns predefined Deep Packet Inspection (DPI) application categories used for traffic identification and filtering. Filterable: id, name (functions: describe_operation).
     GET /v1/dpi/categories
-    Docs: https://developer.ui.com/network/v11.1.61/getdpiapplicationcategories
     """
-    return network_call('GET', '/v1/dpi/categories', {}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/dpi/categories', {}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
 def get_application_info() -> Any:
     """Get Application Info.
     Retrieve general information about the UniFi Network application.
     GET /v1/info
-    Docs: https://developer.ui.com/network/v11.1.61/getinfo
     """
     return network_call('GET', '/v1/info', {}, {})
 
-def list_devices_pending_adoption(offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_devices_pending_adoption(offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Devices Pending Adoption.
-    Retrieve a paginated list of devices pending adoption, including basic device information. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`macAddress`|`STRING`|`eq` `ne` `in` `notIn`| |`ipAddress`|`STRING`|`eq` `ne` `in` `notIn`| |`model`|`STRING`|`eq` `ne` `in` `notIn`| |`state`|`STRING`|`eq` `ne` `in` `notIn`| |`supported`|`BOOLEAN`|`eq` `ne`| |`firmwareVersion`|`STRING`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le` `like` `in` `notIn`| |`firmwareUpdatable`|`BOOLEAN`|`eq` `ne`| |`features`|`SET(STRING)`|`isEmpty` `contains` `containsAny` `containsAll` `containsExactly`|
+    Retrieve a paginated list of devices pending adoption, including basic device information. Filterable: macAddress, ipAddress, model, state, supported, firmwareVersion, firmwareUpdatable, features (functions: describe_operation).
     GET /v1/pending-devices
-    Docs: https://developer.ui.com/network/v11.1.61/getpendingdevicepage
     """
-    return network_call('GET', '/v1/pending-devices', {}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/pending-devices', {}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def list_local_sites(offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_local_sites(offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Local Sites.
-    Retrieve a paginated list of local sites managed by this Network application. Site ID is required for other UniFi Network API calls. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`internalReference`|`STRING`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn`|
+    Retrieve a paginated list of local sites managed by this Network application. Site ID is required for other UniFi Network API calls. Filterable: id, internalReference, name (functions: describe_operation).
     GET /v1/sites
-    Docs: https://developer.ui.com/network/v11.1.61/getsiteoverviewpage
     """
-    return network_call('GET', '/v1/sites', {}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites', {}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def list_acl_rules(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_acl_rules(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List ACL Rules.
-    Retrieve a paginated list of all ACL rules on a site. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`type`|`STRING`|`eq` `ne` `in` `notIn`| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`enabled`|`BOOLEAN`|`eq` `ne`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`description`|`STRING`|`isNull` `isNotNull` `eq` `ne` `in` `notIn` `like`| |`action`|`STRING`|`eq` `ne` `in` `notIn`| |`index`|`INTEGER`|`eq` `ne` `gt` `ge` `lt` `le` `in` `notIn`| |`protocolFilter`|`SET(STRING)`|`isNull` `isNotNull` `contains` `containsAny` `containsAll` `containsExactly`| |`networkId`|`UUID`|`isNull` `isNotNull` `eq` `ne` `in` `notIn`| |`enforcingDeviceFilter.deviceIds`|`SET(UUID)`|`isNull` `isNotNull` `contains` `containsAny` `containsAll` `containsExactly`| |`metadata.origin`|`STRING`|`eq` `ne` `in` `notIn`| |`sourceFilter.type`|`STRING`|`isNull` `isNotNull` `eq` `ne` `in` `notIn`| |`sourceFilter.ipAddressesOrSubnets`|`SET(STRING)`|`contains` `containsAny` `containsAll` `containsExactly`| |`sourceFilter.portFilter`|`SET(INTEGER)`|`isNull` `isNotNull` `contains` `containsAny` `containsAll` `containsExactly`| |`sourceFilter.networkIds`|`SET(UUID)`|`contains` `containsAny` `containsAll` `containsExactly`| |`sourceFilter.macAddresses`|`SET(STRING)`|`contains` `containsAny` `containsAll` `containsExactly`| |`sourceFilter.prefixLength`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le` `in` `notIn`| |`destinationFilter.type`|`STRING`|`isNull` `isNotNull` `eq` `ne` `in` `notIn`| |`destinationFilter.ipAddressesOrSubnets`|`SET(STRING)`|`contains` `containsAny` `containsAll` `containsExactly`| |`destinationFilter.portFilter`|`SET(INTEGER)`|`isNull` `isNotNull` `contains` `containsAny` `containsAll` `containsExactly`| |`destinationFilter.networkIds`|`SET(UUID)`|`contains` `containsAny` `containsAll` `containsExactly`| |`destinationFilter.macAddresses`|`SET(STRING)`|`contains` `containsAny` `containsAll` `containsExactly`| |`destinationFilter.prefixLength`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le` `in` `notIn`|
+    Retrieve a paginated list of all ACL rules on a site. Filterable: type, id, enabled, name, description, action, index, protocolFilter, networkId, enforcingDeviceFilter.deviceIds, metadata.origin, sourceFilter.type, sourceFilter.ipAddressesOrSubnets, sourceFilter.portFilter, sourceFilter.networkIds, sourceFilter.macAddresses, sourceFilter.prefixLength, destinationFilter.type, destinationFilter.ipAddressesOrSubnets, destinationFilter.portFilter, destinationFilter.networkIds, destinationFilter.macAddresses, destinationFilter.prefixLength (functions: describe_operation).
     GET /v1/sites/{siteId}/acl-rules
-    Docs: https://developer.ui.com/network/v11.1.61/getaclrulepage
     """
-    return network_call('GET', '/v1/sites/{siteId}/acl-rules', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/acl-rules', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_acl_rule(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def create_acl_rule(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Create ACL Rule.
     Create a new user defined ACL rule on a site.
     POST /v1/sites/{siteId}/acl-rules
@@ -70,44 +63,39 @@ def create_acl_rule(body: Annotated[Dict[str, Any], Field(description='JSON requ
         Set `type` to pick a variant:
           IPV4: action*, description, destinationFilter, enabled*, enforcingDeviceFilter, index, name*, sourceFilter, protocolFilter
           MAC: action*, description, destinationFilter, enabled*, enforcingDeviceFilter, index, name*, sourceFilter, networkIdFilter*
-    Docs: https://developer.ui.com/network/v11.1.61/createaclrule
     """
     return network_call('POST', '/v1/sites/{siteId}/acl-rules', {'siteId': site_id}, {}, body)
 
-def get_user_defined_acl_rule_ordering(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_user_defined_acl_rule_ordering(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get User-Defined ACL Rule Ordering.
     Retrieve user-defined ACL rule ordering on a site.
     GET /v1/sites/{siteId}/acl-rules/ordering
-    Docs: https://developer.ui.com/network/v11.1.61/getaclruleordering
     """
     return network_call('GET', '/v1/sites/{siteId}/acl-rules/ordering', {'siteId': site_id}, {})
 
-def reorder_user_defined_acl_rules(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def reorder_user_defined_acl_rules(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Reorder User-Defined ACL Rules.
     Reorder user-defined ACL rules on a site.
     PUT /v1/sites/{siteId}/acl-rules/ordering
     Body fields (* = required):
         orderedAclRuleIds* (array of string)
-    Docs: https://developer.ui.com/network/v11.1.61/updateaclruleordering
     """
     return network_call('PUT', '/v1/sites/{siteId}/acl-rules/ordering', {'siteId': site_id}, {}, body)
 
-def delete_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def delete_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Delete ACL Rule.
     Delete an existing user defined ACL rule on a site.
     DELETE /v1/sites/{siteId}/acl-rules/{aclRuleId}
-    Docs: https://developer.ui.com/network/v11.1.61/deleteaclrule
     """
     return network_call('DELETE', '/v1/sites/{siteId}/acl-rules/{aclRuleId}', {'aclRuleId': acl_rule_id, 'siteId': site_id}, {})
 
-def get_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get ACL Rule.
     GET /v1/sites/{siteId}/acl-rules/{aclRuleId}
-    Docs: https://developer.ui.com/network/v11.1.61/getaclrule
     """
     return network_call('GET', '/v1/sites/{siteId}/acl-rules/{aclRuleId}', {'aclRuleId': acl_rule_id, 'siteId': site_id}, {})
 
-def update_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def update_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Update ACL Rule.
     Update an existing user defined ACL rule on a site.
     PUT /v1/sites/{siteId}/acl-rules/{aclRuleId}
@@ -115,27 +103,24 @@ def update_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uu
         Set `type` to pick a variant:
           IPV4: action*, description, destinationFilter, enabled*, enforcingDeviceFilter, index, name*, sourceFilter, protocolFilter
           MAC: action*, description, destinationFilter, enabled*, enforcingDeviceFilter, index, name*, sourceFilter, networkIdFilter*
-    Docs: https://developer.ui.com/network/v11.1.61/updateaclrule
     """
     return network_call('PUT', '/v1/sites/{siteId}/acl-rules/{aclRuleId}', {'aclRuleId': acl_rule_id, 'siteId': site_id}, {}, body)
 
-def list_connected_clients(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_connected_clients(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Connected Clients.
-    Retrieve a paginated list of all connected clients on a site, including physical devices (computers, smartphones) and active VPN connections. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`type`|`STRING`|`eq` `ne` `in` `notIn`| |`macAddress`|`STRING`|`isNull` `isNotNull` `eq` `ne` `in` `notIn`| |`ipAddress`|`STRING`|`isNull` `isNotNull` `eq` `ne` `in` `notIn`| |`connectedAt`|`TIMESTAMP`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le`| |`access.type`|`STRING`|`eq` `ne` `in` `notIn`| |`access.authorized`|`BOOLEAN`|`isNull` `isNotNull` `eq` `ne`|
+    Retrieve a paginated list of all connected clients on a site, including physical devices (computers, smartphones) and active VPN connections. Filterable: id, type, macAddress, ipAddress, connectedAt, access.type, access.authorized (functions: describe_operation).
     GET /v1/sites/{siteId}/clients
-    Docs: https://developer.ui.com/network/v11.1.61/getconnectedclientoverviewpage
     """
-    return network_call('GET', '/v1/sites/{siteId}/clients', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/clients', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def get_connected_client_details(client_id: Annotated[str, Field(description='clientId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_connected_client_details(client_id: Annotated[str, Field(description='clientId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get Connected Client Details.
     Retrieve detailed information about a specific connected client, including name, IP address, MAC address, connection type and access information.
     GET /v1/sites/{siteId}/clients/{clientId}
-    Docs: https://developer.ui.com/network/v11.1.61/getconnectedclientdetails
     """
     return network_call('GET', '/v1/sites/{siteId}/clients/{clientId}', {'clientId': client_id, 'siteId': site_id}, {})
 
-def execute_client_action(client_id: Annotated[str, Field(description='clientId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def execute_client_action(client_id: Annotated[str, Field(description='clientId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Execute Client Action.
     Perform an action on a specific connected client. The request body must include the action name and any applicable input arguments.
     POST /v1/sites/{siteId}/clients/{clientId}/actions
@@ -143,92 +128,82 @@ def execute_client_action(client_id: Annotated[str, Field(description='clientId 
         Set `action` to pick a variant:
           AUTHORIZE_GUEST_ACCESS: dataUsageLimitMBytes, rxRateLimitKbps, timeLimitMinutes, txRateLimitKbps
           UNAUTHORIZE_GUEST_ACCESS
-    Docs: https://developer.ui.com/network/v11.1.61/executeconnectedclientaction
     """
     return network_call('POST', '/v1/sites/{siteId}/clients/{clientId}/actions', {'clientId': client_id, 'siteId': site_id}, {}, body)
 
-def list_device_tags(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_device_tags(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Device Tags.
-    Returns all device tags defined within a site, which can be used for WiFi Broadcast assignments. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`deviceIds`|`SET(UUID)`|`contains` `containsAny` `containsAll` `containsExactly`|
+    Returns all device tags defined within a site, which can be used for WiFi Broadcast assignments. Filterable: id, name, deviceIds (functions: describe_operation).
     GET /v1/sites/{siteId}/device-tags
-    Docs: https://developer.ui.com/network/v11.1.61/getdevicetagpage
     """
-    return network_call('GET', '/v1/sites/{siteId}/device-tags', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/device-tags', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def list_adopted_devices(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_adopted_devices(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Adopted Devices.
-    Retrieve a paginated list of all adopted devices on a site, including basic device information. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`macAddress`|`STRING`|`eq` `ne` `in` `notIn`| |`ipAddress`|`STRING`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`model`|`STRING`|`eq` `ne` `in` `notIn`| |`state`|`STRING`|`eq` `ne` `in` `notIn`| |`supported`|`BOOLEAN`|`eq` `ne`| |`firmwareVersion`|`STRING`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le` `like` `in` `notIn`| |`firmwareUpdatable`|`BOOLEAN`|`eq` `ne`| |`features`|`SET(STRING)`|`isEmpty` `contains` `containsAny` `containsAll` `containsExactly`| |`interfaces`|`SET(STRING)`|`isEmpty` `contains` `containsAny` `containsAll` `containsExactly`|
+    Retrieve a paginated list of all adopted devices on a site, including basic device information. Filterable: id, macAddress, ipAddress, name, model, state, supported, firmwareVersion, firmwareUpdatable, features, interfaces (functions: describe_operation).
     GET /v1/sites/{siteId}/devices
-    Docs: https://developer.ui.com/network/v11.1.61/getadopteddeviceoverviewpage
     """
-    return network_call('GET', '/v1/sites/{siteId}/devices', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/devices', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def adopt_devices(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def adopt_devices(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Adopt Devices.
     Adopt a device to a site.
     POST /v1/sites/{siteId}/devices
     Body fields (* = required):
         ignoreDeviceLimit* (boolean)
         macAddress* (string)
-    Docs: https://developer.ui.com/network/v11.1.61/adoptdevice
     """
     return network_call('POST', '/v1/sites/{siteId}/devices', {'siteId': site_id}, {}, body)
 
-def remove_unadopt_device(device_id: Annotated[str, Field(description='deviceId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def remove_unadopt_device(device_id: Annotated[str, Field(description='deviceId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Remove (Unadopt) Device.
     Removes (unadopts) an adopted device from the site. If the device is online, it will be reset to factory defaults.
     DELETE /v1/sites/{siteId}/devices/{deviceId}
-    Docs: https://developer.ui.com/network/v11.1.61/removedevice
     """
     return network_call('DELETE', '/v1/sites/{siteId}/devices/{deviceId}', {'siteId': site_id, 'deviceId': device_id}, {})
 
-def get_adopted_device_details(device_id: Annotated[str, Field(description='deviceId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_adopted_device_details(device_id: Annotated[str, Field(description='deviceId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get Adopted Device Details.
     Retrieve detailed information about a specific adopted device, including firmware versioning, uplink state, details about device features and interfaces (ports, radios) and other key attributes.
     GET /v1/sites/{siteId}/devices/{deviceId}
-    Docs: https://developer.ui.com/network/v11.1.61/getadopteddevicedetails
     """
     return network_call('GET', '/v1/sites/{siteId}/devices/{deviceId}', {'siteId': site_id, 'deviceId': device_id}, {})
 
-def execute_adopted_device_action(device_id: Annotated[str, Field(description='deviceId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def execute_adopted_device_action(device_id: Annotated[str, Field(description='deviceId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Execute Adopted Device Action.
     Perform an action on an specific adopted device. The request body must include the action name and any applicable input arguments.
     POST /v1/sites/{siteId}/devices/{deviceId}/actions
     Body fields (* = required):
         Set `action` to pick a variant:
           RESTART
-    Docs: https://developer.ui.com/network/v11.1.61/executeadopteddeviceaction
     """
     return network_call('POST', '/v1/sites/{siteId}/devices/{deviceId}/actions', {'siteId': site_id, 'deviceId': device_id}, {}, body)
 
-def execute_port_action(port_idx: Annotated[int, Field(description='portIdx (int32)')], device_id: Annotated[str, Field(description='deviceId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def execute_port_action(port_idx: Annotated[int, Field(description='portIdx (int32)')], device_id: Annotated[str, Field(description='deviceId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Execute Port Action.
     Perform an action on a specific device port. The request body must include the action name and any applicable input arguments.
     POST /v1/sites/{siteId}/devices/{deviceId}/interfaces/ports/{portIdx}/actions
     Body fields (* = required):
         Set `action` to pick a variant:
           POWER_CYCLE
-    Docs: https://developer.ui.com/network/v11.1.61/executeportaction
     """
     return network_call('POST', '/v1/sites/{siteId}/devices/{deviceId}/interfaces/ports/{portIdx}/actions', {'portIdx': port_idx, 'siteId': site_id, 'deviceId': device_id}, {}, body)
 
-def get_latest_adopted_device_statistics(device_id: Annotated[str, Field(description='deviceId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_latest_adopted_device_statistics(device_id: Annotated[str, Field(description='deviceId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get Latest Adopted Device Statistics.
     Retrieve the latest real-time statistics of a specific adopted device, such as uptime, data transmission rates, CPU and memory utilization.
     GET /v1/sites/{siteId}/devices/{deviceId}/statistics/latest
-    Docs: https://developer.ui.com/network/v11.1.61/getadopteddevicelateststatistics
     """
     return network_call('GET', '/v1/sites/{siteId}/devices/{deviceId}/statistics/latest', {'siteId': site_id, 'deviceId': device_id}, {})
 
-def list_dns_policies(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_dns_policies(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List DNS Policies.
-    Retrieve a paginated list of all DNS policies on a site. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`type`|`STRING`|`eq` `ne` `in` `notIn`| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`enabled`|`BOOLEAN`|`eq` `ne`| |`domain`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`ipv4Address`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`ipv6Address`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`targetDomain`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`mailServerDomain`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`text`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`serverDomain`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`ipAddress`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`ttlSeconds`|`INTEGER`|`eq` `ne` `gt` `ge` `lt` `le` `in` `notIn`| |`priority`|`INTEGER`|`eq` `ne` `gt` `ge` `lt` `le` `in` `notIn`| |`service`|`STRING`|`eq` `ne` `in` `notIn`| |`protocol`|`STRING`|`eq` `ne` `in` `notIn`| |`port`|`INTEGER`|`eq` `ne` `gt` `ge` `lt` `le` `in` `notIn`| |`weight`|`INTEGER`|`eq` `ne` `gt` `ge` `lt` `le` `in` `notIn`|
+    Retrieve a paginated list of all DNS policies on a site. Filterable: type, id, enabled, domain, ipv4Address, ipv6Address, targetDomain, mailServerDomain, text, serverDomain, ipAddress, ttlSeconds, priority, service, protocol, port, weight (functions: describe_operation).
     GET /v1/sites/{siteId}/dns/policies
-    Docs: https://developer.ui.com/network/v11.1.61/getdnspolicypage
     """
-    return network_call('GET', '/v1/sites/{siteId}/dns/policies', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/dns/policies', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_dns_policy(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def create_dns_policy(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Create DNS Policy.
     Create a new DNS policy on a site.
     POST /v1/sites/{siteId}/dns/policies
@@ -241,27 +216,24 @@ def create_dns_policy(body: Annotated[Dict[str, Any], Field(description='JSON re
           MX_RECORD: enabled*, domain*, mailServerDomain*, priority*
           SRV_RECORD: enabled*, domain*, port*, priority*, protocol*, serverDomain*, service*, weight*
           TXT_RECORD: enabled*, domain*, text*
-    Docs: https://developer.ui.com/network/v11.1.61/creatednspolicy
     """
     return network_call('POST', '/v1/sites/{siteId}/dns/policies', {'siteId': site_id}, {}, body)
 
-def delete_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def delete_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Delete DNS Policy.
     Delete an existing DNS policy on a site.
     DELETE /v1/sites/{siteId}/dns/policies/{dnsPolicyId}
-    Docs: https://developer.ui.com/network/v11.1.61/deletednspolicy
     """
     return network_call('DELETE', '/v1/sites/{siteId}/dns/policies/{dnsPolicyId}', {'dnsPolicyId': dns_policy_id, 'siteId': site_id}, {})
 
-def get_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get DNS Policy.
     Retrieve specific DNS policy.
     GET /v1/sites/{siteId}/dns/policies/{dnsPolicyId}
-    Docs: https://developer.ui.com/network/v11.1.61/getdnspolicy
     """
     return network_call('GET', '/v1/sites/{siteId}/dns/policies/{dnsPolicyId}', {'dnsPolicyId': dns_policy_id, 'siteId': site_id}, {})
 
-def update_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicyId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def update_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicyId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Update DNS Policy.
     Update an existing DNS policy on a site.
     PUT /v1/sites/{siteId}/dns/policies/{dnsPolicyId}
@@ -274,19 +246,17 @@ def update_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicy
           MX_RECORD: enabled*, domain*, mailServerDomain*, priority*
           SRV_RECORD: enabled*, domain*, port*, priority*, protocol*, serverDomain*, service*, weight*
           TXT_RECORD: enabled*, domain*, text*
-    Docs: https://developer.ui.com/network/v11.1.61/updatednspolicy
     """
     return network_call('PUT', '/v1/sites/{siteId}/dns/policies/{dnsPolicyId}', {'dnsPolicyId': dns_policy_id, 'siteId': site_id}, {}, body)
 
-def list_firewall_policies(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_firewall_policies(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Firewall Policies.
-    Retrieve a list of all firewall policies on a site. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`source.zoneId`|`UUID`|`eq` `ne` `in` `notIn`| |`destination.zoneId`|`UUID`|`eq` `ne` `in` `notIn`| |`metadata.origin`|`STRING`|`eq` `ne` `in` `notIn`|
+    Retrieve a list of all firewall policies on a site. Filterable: id, name, source.zoneId, destination.zoneId, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/firewall/policies
-    Docs: https://developer.ui.com/network/v11.1.61/getfirewallpolicies
     """
-    return network_call('GET', '/v1/sites/{siteId}/firewall/policies', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/firewall/policies', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_firewall_policy(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def create_firewall_policy(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Create Firewall Policy.
     Create a new firewall policy on a site.
     POST /v1/sites/{siteId}/firewall/policies
@@ -303,56 +273,50 @@ def create_firewall_policy(body: Annotated[Dict[str, Any], Field(description='JS
         reportFlowEnabled (boolean): Report traffic matched by this policy in Insights Flows. Defaults to t
         schedule (one of CUSTOM|EVERY_DAY|EVERY_WEEK|ONE_TIME_ONLY): Defines date and time when the entity is active. If null, the entity i
         source* (object)
-    Docs: https://developer.ui.com/network/v11.1.61/createfirewallpolicy
     """
     return network_call('POST', '/v1/sites/{siteId}/firewall/policies', {'siteId': site_id}, {}, body)
 
-def get_user_defined_firewall_policy_ordering(source_firewall_zone_id: Annotated[str, Field(description='sourceFirewallZoneId (uuid)')], destination_firewall_zone_id: Annotated[str, Field(description='destinationFirewallZoneId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_user_defined_firewall_policy_ordering(source_firewall_zone_id: Annotated[str, Field(description='sourceFirewallZoneId (uuid)')], destination_firewall_zone_id: Annotated[str, Field(description='destinationFirewallZoneId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get User-Defined Firewall Policy Ordering.
     Retrieve user-defined firewall policy ordering for a specific source/destination zone pair.
     GET /v1/sites/{siteId}/firewall/policies/ordering
-    Docs: https://developer.ui.com/network/v11.1.61/getfirewallpolicyordering
     """
     return network_call('GET', '/v1/sites/{siteId}/firewall/policies/ordering', {'siteId': site_id}, {'sourceFirewallZoneId': source_firewall_zone_id, 'destinationFirewallZoneId': destination_firewall_zone_id})
 
-def reorder_user_defined_firewall_policies(source_firewall_zone_id: Annotated[str, Field(description='sourceFirewallZoneId (uuid)')], destination_firewall_zone_id: Annotated[str, Field(description='destinationFirewallZoneId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def reorder_user_defined_firewall_policies(source_firewall_zone_id: Annotated[str, Field(description='sourceFirewallZoneId (uuid)')], destination_firewall_zone_id: Annotated[str, Field(description='destinationFirewallZoneId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Reorder User-Defined Firewall Policies.
     Reorder user-defined firewall policies for a specific source/destination zone pair.
     PUT /v1/sites/{siteId}/firewall/policies/ordering
     Body fields (* = required):
         orderedFirewallPolicyIds* (object)
-    Docs: https://developer.ui.com/network/v11.1.61/updatefirewallpolicyordering
     """
     return network_call('PUT', '/v1/sites/{siteId}/firewall/policies/ordering', {'siteId': site_id}, {'sourceFirewallZoneId': source_firewall_zone_id, 'destinationFirewallZoneId': destination_firewall_zone_id}, body)
 
-def delete_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def delete_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Delete Firewall Policy.
     Delete an existing firewall policy on a site.
     DELETE /v1/sites/{siteId}/firewall/policies/{firewallPolicyId}
-    Docs: https://developer.ui.com/network/v11.1.61/deletefirewallpolicy
     """
     return network_call('DELETE', '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', {'firewallPolicyId': firewall_policy_id, 'siteId': site_id}, {})
 
-def get_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get Firewall Policy.
     Retrieve specific firewall policy.
     GET /v1/sites/{siteId}/firewall/policies/{firewallPolicyId}
-    Docs: https://developer.ui.com/network/v11.1.61/getfirewallpolicy
     """
     return network_call('GET', '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', {'firewallPolicyId': firewall_policy_id, 'siteId': site_id}, {})
 
-def patch_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def patch_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Patch Firewall Policy.
     Patch an existing firewall policy on a site.
     PATCH /v1/sites/{siteId}/firewall/policies/{firewallPolicyId}
     Body fields (* = required):
         loggingEnabled (boolean)
         reportFlowEnabled (boolean): Report traffic matched by this policy in Insights Flows. Ignored for t
-    Docs: https://developer.ui.com/network/v11.1.61/patchfirewallpolicy
     """
     return network_call('PATCH', '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', {'firewallPolicyId': firewall_policy_id, 'siteId': site_id}, {}, body)
 
-def update_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def update_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Update Firewall Policy.
     Update an existing firewall policy on a site.
     PUT /v1/sites/{siteId}/firewall/policies/{firewallPolicyId}
@@ -369,121 +333,107 @@ def update_firewall_policy(firewall_policy_id: Annotated[str, Field(description=
         reportFlowEnabled (boolean): Report traffic matched by this policy in Insights Flows. Defaults to t
         schedule (one of CUSTOM|EVERY_DAY|EVERY_WEEK|ONE_TIME_ONLY): Defines date and time when the entity is active. If null, the entity i
         source* (object)
-    Docs: https://developer.ui.com/network/v11.1.61/updatefirewallpolicy
     """
     return network_call('PUT', '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', {'firewallPolicyId': firewall_policy_id, 'siteId': site_id}, {}, body)
 
-def list_firewall_zones(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_firewall_zones(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Firewall Zones.
-    Retrieve a list of all firewall zones on a site. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`metadata.origin`|`STRING`|`eq` `ne` `in` `notIn`| |`metadata.configurable`|`BOOLEAN`|`eq` `ne` `isNull` `isNotNull`|
+    Retrieve a list of all firewall zones on a site. Filterable: id, name, metadata.origin, metadata.configurable (functions: describe_operation).
     GET /v1/sites/{siteId}/firewall/zones
-    Docs: https://developer.ui.com/network/v11.1.61/getfirewallzones
     """
-    return network_call('GET', '/v1/sites/{siteId}/firewall/zones', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/firewall/zones', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_custom_firewall_zone(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def create_custom_firewall_zone(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Create Custom Firewall Zone.
     Create a new custom firewall zone on a site.
     POST /v1/sites/{siteId}/firewall/zones
     Body fields (* = required):
         name* (string): Name of a firewall zone
         networkIds* (array of string): List of Network IDs
-    Docs: https://developer.ui.com/network/v11.1.61/createfirewallzone
     """
     return network_call('POST', '/v1/sites/{siteId}/firewall/zones', {'siteId': site_id}, {}, body)
 
-def delete_custom_firewall_zone(firewall_zone_id: Annotated[str, Field(description='firewallZoneId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def delete_custom_firewall_zone(firewall_zone_id: Annotated[str, Field(description='firewallZoneId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Delete Custom Firewall Zone.
     Delete a custom firewall zone from a site.
     DELETE /v1/sites/{siteId}/firewall/zones/{firewallZoneId}
-    Docs: https://developer.ui.com/network/v11.1.61/deletefirewallzone
     """
     return network_call('DELETE', '/v1/sites/{siteId}/firewall/zones/{firewallZoneId}', {'firewallZoneId': firewall_zone_id, 'siteId': site_id}, {})
 
-def get_firewall_zone(firewall_zone_id: Annotated[str, Field(description='firewallZoneId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_firewall_zone(firewall_zone_id: Annotated[str, Field(description='firewallZoneId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get Firewall Zone.
     Get a firewall zone on a site.
     GET /v1/sites/{siteId}/firewall/zones/{firewallZoneId}
-    Docs: https://developer.ui.com/network/v11.1.61/getfirewallzone
     """
     return network_call('GET', '/v1/sites/{siteId}/firewall/zones/{firewallZoneId}', {'firewallZoneId': firewall_zone_id, 'siteId': site_id}, {})
 
-def update_firewall_zone(firewall_zone_id: Annotated[str, Field(description='firewallZoneId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def update_firewall_zone(firewall_zone_id: Annotated[str, Field(description='firewallZoneId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Update Firewall Zone.
     Update a firewall zone on a site.
     PUT /v1/sites/{siteId}/firewall/zones/{firewallZoneId}
     Body fields (* = required):
         name* (string): Name of a firewall zone
         networkIds* (array of string): List of Network IDs
-    Docs: https://developer.ui.com/network/v11.1.61/updatefirewallzone
     """
     return network_call('PUT', '/v1/sites/{siteId}/firewall/zones/{firewallZoneId}', {'firewallZoneId': firewall_zone_id, 'siteId': site_id}, {}, body)
 
-def end_hotspot_guest_access_by_filter(filter: Annotated[str, Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def end_hotspot_guest_access_by_filter(filter: Annotated[str, Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """End Hotspot Guest Access by Filter.
-    End network access for every guest device that matches the filter, for example all guests in a room (`guestDetails.roomNumber.eq('101')`) or of a voucher (`authorization.voucherId.eq(<voucher ID>)`). A MAC address is matched in lowercase with colons: `macAddress.eq('aa:bb:cc:dd:ee:ff')`. Each call ends up to 500 devices and returns how many it ended in `unauthorizedGuestDeviceCount`. Repeat the call until it returns 0. A failed call is safe to repeat. To end the guests of a voucher, call this before deleting the voucher: once the voucher is deleted, its guests no longer match `voucherId`. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`macAddress`|`STRING`|`eq` `ne` `in` `notIn`| |`authorization.authorizedAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`| |`authorization.expiresAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`| |`authorization.voucherId`|`UUID`|`isNull` `isNotNull` `eq` `ne` `in` `notIn`| |`guestDetails.roomNumber`|`STRING`|`isNull` `isNotNull` `eq` `ne` `in` `notIn`|
+    End network access for every guest device that matches the filter, for example all guests in a room (`guestDetails.roomNumber.eq('101')`) or of a voucher (`authorization.voucherId.eq(<voucher ID>)`). A MAC address is matched in lowercase with colons: `macAddress.eq('aa:bb:cc:dd:ee:ff')`. Each call ends up to 500 devices and returns how many it ended in `unauthorizedGuestDeviceCount`. Repeat the call until it returns 0. A failed call is safe to repeat. To end the guests of a voucher, call this before deleting the voucher: once the voucher is deleted, its guests no longer match `voucherId`. Filterable: id, macAddress, authorization.authorizedAt, authorization.expiresAt, authorization.voucherId, guestDetails.roomNumber (functions: describe_operation).
     DELETE /v1/sites/{siteId}/hotspot/guests
-    Docs: https://developer.ui.com/network/v11.1.61/unauthorizeguests
     """
     return network_call('DELETE', '/v1/sites/{siteId}/hotspot/guests', {'siteId': site_id}, {'filter': filter})
 
-def list_hotspot_guests(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_hotspot_guests(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Hotspot Guests.
-    Retrieve a paginated list of the guests whose Hotspot access is active, earliest sign-in first. Each entry is one guest authorization. The personal WiFi password is included for admin API keys, unless the guest chose it. At most 10,000 matching guests are returned; when more match, those whose access ends soonest are left out, so narrow the list with the authorization.expiresAt or authorization.authorizedAt filters. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`macAddress`|`STRING`|`eq` `ne` `in` `notIn`| |`authorization.authorizedAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`| |`authorization.expiresAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`| |`authorization.voucherId`|`UUID`|`isNull` `isNotNull` `eq` `ne` `in` `notIn`| |`guestDetails.roomNumber`|`STRING`|`isNull` `isNotNull` `eq` `ne` `in` `notIn`|
+    Retrieve a paginated list of the guests whose Hotspot access is active, earliest sign-in first. Each entry is one guest authorization. The personal WiFi password is included for admin API keys, unless the guest chose it. At most 10,000 matching guests are returned; when more match, those whose access ends soonest are left out, so narrow the list with the authorization.expiresAt or authorization.authorizedAt filters. Filterable: id, macAddress, authorization.authorizedAt, authorization.expiresAt, authorization.voucherId, guestDetails.roomNumber (functions: describe_operation).
     GET /v1/sites/{siteId}/hotspot/guests
-    Docs: https://developer.ui.com/network/v11.1.61/getguests
     """
-    return network_call('GET', '/v1/sites/{siteId}/hotspot/guests', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/hotspot/guests', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def end_hotspot_guest_access(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def end_hotspot_guest_access(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """End Hotspot Guest Access.
     End the network access of the guest's device, also when it is offline: every active authorization of the device ends and the device is disconnected. The guest stays in the Hotspot guest history.
     DELETE /v1/sites/{siteId}/hotspot/guests/{guestId}
-    Docs: https://developer.ui.com/network/v11.1.61/unauthorizeguest
     """
     return network_call('DELETE', '/v1/sites/{siteId}/hotspot/guests/{guestId}', {'guestId': guest_id, 'siteId': site_id}, {})
 
-def get_hotspot_guest_details(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_hotspot_guest_details(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get Hotspot Guest Details.
     Retrieve a guest whose Hotspot access is active.
     GET /v1/sites/{siteId}/hotspot/guests/{guestId}
-    Docs: https://developer.ui.com/network/v11.1.61/getguest
     """
     return network_call('GET', '/v1/sites/{siteId}/hotspot/guests/{guestId}', {'guestId': guest_id, 'siteId': site_id}, {})
 
-def revoke_personal_wifi_password(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def revoke_personal_wifi_password(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Revoke Personal WiFi Password.
     Remove the guest's personal WiFi password; within seconds it is removed from the access points, so it no longer lets a device join. The guest's Hotspot access stays, and while it lasts the guest can get a new password on the Hotspot portal; to stop that, end the guest's access.
     DELETE /v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password
-    Docs: https://developer.ui.com/network/v11.1.61/revokepersonalwifipassword
     """
     return network_call('DELETE', '/v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password', {'guestId': guest_id, 'siteId': site_id}, {})
 
-def issue_personal_wifi_password(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def issue_personal_wifi_password(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Issue Personal WiFi Password.
     Give the guest a new generated personal WiFi password, also when the guest has none yet. Within seconds it replaces the current one on the access points, so the old password no longer lets a device join. Like a password from the Hotspot portal, it is sent to the guest data webhook as personal_wifi_password.created when that event is on. Answers 409 when no password can be issued now: personal WiFi passwords are off, their WiFi cannot be used, or the site has reached its limit of active personal WiFi passwords.
     POST /v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password
-    Docs: https://developer.ui.com/network/v11.1.61/issuepersonalwifipassword
     """
     return network_call('POST', '/v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password', {'guestId': guest_id, 'siteId': site_id}, {})
 
-def delete_vouchers(filter: Annotated[str, Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def delete_vouchers(filter: Annotated[str, Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Delete Vouchers.
-    Remove Hotspot vouchers based on the specified filter criteria. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`createdAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`code`|`STRING`|`eq` `ne` `in` `notIn`| |`authorizedGuestLimit`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le`| |`authorizedGuestCount`|`INTEGER`|`eq` `ne` `gt` `ge` `lt` `le`| |`activatedAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`| |`expiresAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`| |`expired`|`BOOLEAN`|`eq` `ne`| |`timeLimitMinutes`|`INTEGER`|`eq` `ne` `gt` `ge` `lt` `le`| |`dataUsageLimitMBytes`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le`| |`rxRateLimitKbps`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le`| |`txRateLimitKbps`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le`|
+    Remove Hotspot vouchers based on the specified filter criteria. Filterable: id, createdAt, name, code, authorizedGuestLimit, authorizedGuestCount, activatedAt, expiresAt, expired, timeLimitMinutes, dataUsageLimitMBytes, rxRateLimitKbps, txRateLimitKbps (functions: describe_operation).
     DELETE /v1/sites/{siteId}/hotspot/vouchers
-    Docs: https://developer.ui.com/network/v11.1.61/deletevouchers
     """
     return network_call('DELETE', '/v1/sites/{siteId}/hotspot/vouchers', {'siteId': site_id}, {'filter': filter})
 
-def list_vouchers(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 1000).')] = 100, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_vouchers(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 1000).')] = 100, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Vouchers.
-    Retrieve a paginated list of Hotspot vouchers. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`createdAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`code`|`STRING`|`eq` `ne` `in` `notIn`| |`authorizedGuestLimit`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le`| |`authorizedGuestCount`|`INTEGER`|`eq` `ne` `gt` `ge` `lt` `le`| |`activatedAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`| |`expiresAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`| |`expired`|`BOOLEAN`|`eq` `ne`| |`timeLimitMinutes`|`INTEGER`|`eq` `ne` `gt` `ge` `lt` `le`| |`dataUsageLimitMBytes`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le`| |`rxRateLimitKbps`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le`| |`txRateLimitKbps`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le`|
+    Retrieve a paginated list of Hotspot vouchers. Filterable: id, createdAt, name, code, authorizedGuestLimit, authorizedGuestCount, activatedAt, expiresAt, expired, timeLimitMinutes, dataUsageLimitMBytes, rxRateLimitKbps, txRateLimitKbps (functions: describe_operation).
     GET /v1/sites/{siteId}/hotspot/vouchers
-    Docs: https://developer.ui.com/network/v11.1.61/getvouchers
     """
-    return network_call('GET', '/v1/sites/{siteId}/hotspot/vouchers', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/hotspot/vouchers', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=1000)
 
-def generate_vouchers(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def generate_vouchers(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Generate Vouchers.
     Create one or more Hotspot vouchers.
     POST /v1/sites/{siteId}/hotspot/vouchers
@@ -495,35 +445,31 @@ def generate_vouchers(body: Annotated[Dict[str, Any], Field(description='JSON re
         rxRateLimitKbps (integer): (Optional) download rate limit in kilobits per second
         timeLimitMinutes* (integer): How long (in minutes) the voucher will provide access to the network s
         txRateLimitKbps (integer): (Optional) upload rate limit in kilobits per second
-    Docs: https://developer.ui.com/network/v11.1.61/createvouchers
     """
     return network_call('POST', '/v1/sites/{siteId}/hotspot/vouchers', {'siteId': site_id}, {}, body)
 
-def delete_voucher(voucher_id: Annotated[str, Field(description='voucherId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def delete_voucher(voucher_id: Annotated[str, Field(description='voucherId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Delete Voucher.
     Remove a specific Hotspot voucher.
     DELETE /v1/sites/{siteId}/hotspot/vouchers/{voucherId}
-    Docs: https://developer.ui.com/network/v11.1.61/deletevoucher
     """
     return network_call('DELETE', '/v1/sites/{siteId}/hotspot/vouchers/{voucherId}', {'voucherId': voucher_id, 'siteId': site_id}, {})
 
-def get_voucher_details(voucher_id: Annotated[str, Field(description='voucherId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_voucher_details(voucher_id: Annotated[str, Field(description='voucherId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get Voucher Details.
     Retrieve details of a specific Hotspot voucher.
     GET /v1/sites/{siteId}/hotspot/vouchers/{voucherId}
-    Docs: https://developer.ui.com/network/v11.1.61/getvoucher
     """
     return network_call('GET', '/v1/sites/{siteId}/hotspot/vouchers/{voucherId}', {'voucherId': voucher_id, 'siteId': site_id}, {})
 
-def list_networks(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_networks(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Networks.
-    Retrieve a paginated list of all Networks on a site. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`management`|`STRING`|`eq` `ne` `in` `notIn`| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`enabled`|`BOOLEAN`|`eq` `ne`| |`vlanId`|`INTEGER`|`eq` `ne` `gt` `ge` `lt` `le` `in` `notIn`| |`deviceId`|`UUID`|`eq` `ne` `in` `notIn` `isNull` `isNotNull`| |`metadata.origin`|`STRING`|`eq` `ne` `in` `notIn`|
+    Retrieve a paginated list of all Networks on a site. Filterable: management, id, name, enabled, vlanId, deviceId, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/networks
-    Docs: https://developer.ui.com/network/v11.1.61/getnetworksoverviewpage
     """
-    return network_call('GET', '/v1/sites/{siteId}/networks', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/networks', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_network(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def create_network(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Create Network.
     Create a new network on a site.
     POST /v1/sites/{siteId}/networks
@@ -532,27 +478,24 @@ def create_network(body: Annotated[Dict[str, Any], Field(description='JSON reque
           GATEWAY: dhcpGuarding, enabled*, name*, vlanId*, cellularBackupEnabled*, internetAccessEnabled*, ipv4Configuration*, ipv6Configuration, isolationEnabled*, mdnsForwardingEnabled, zoneId
           SWITCH: dhcpGuarding, enabled*, name*, vlanId*, cellularBackupEnabled*, deviceId*, ipv4Configuration*, isolationEnabled*
           UNMANAGED: dhcpGuarding, enabled*, name*, vlanId*
-    Docs: https://developer.ui.com/network/v11.1.61/createnetwork
     """
     return network_call('POST', '/v1/sites/{siteId}/networks', {'siteId': site_id}, {}, body)
 
-def delete_network(network_id: Annotated[str, Field(description='networkId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, force: Annotated[Optional[bool], Field(description='Delete even if other objects still reference it.')] = False) -> Any:
+def delete_network(network_id: Annotated[str, Field(description='networkId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, force: Annotated[Optional[bool], Field(description='Delete even if other objects still reference it.')] = False) -> Any:
     """Delete Network.
     Delete an existing network on a site.
     DELETE /v1/sites/{siteId}/networks/{networkId}
-    Docs: https://developer.ui.com/network/v11.1.61/deletenetwork
     """
     return network_call('DELETE', '/v1/sites/{siteId}/networks/{networkId}', {'networkId': network_id, 'siteId': site_id}, {'force': force})
 
-def get_network_details(network_id: Annotated[str, Field(description='networkId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_network_details(network_id: Annotated[str, Field(description='networkId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get Network Details.
     Retrieve detailed information about a specific network.
     GET /v1/sites/{siteId}/networks/{networkId}
-    Docs: https://developer.ui.com/network/v11.1.61/getnetworkdetails
     """
     return network_call('GET', '/v1/sites/{siteId}/networks/{networkId}', {'networkId': network_id, 'siteId': site_id}, {})
 
-def update_network(network_id: Annotated[str, Field(description='networkId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def update_network(network_id: Annotated[str, Field(description='networkId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Update Network.
     Update an existing network on a site.
     PUT /v1/sites/{siteId}/networks/{networkId}
@@ -561,83 +504,73 @@ def update_network(network_id: Annotated[str, Field(description='networkId (uuid
           GATEWAY: dhcpGuarding, enabled*, name*, vlanId*, cellularBackupEnabled*, internetAccessEnabled*, ipv4Configuration*, ipv6Configuration, isolationEnabled*, mdnsForwardingEnabled, zoneId
           SWITCH: dhcpGuarding, enabled*, name*, vlanId*, cellularBackupEnabled*, deviceId*, ipv4Configuration*, isolationEnabled*
           UNMANAGED: dhcpGuarding, enabled*, name*, vlanId*
-    Docs: https://developer.ui.com/network/v11.1.61/updatenetwork
     """
     return network_call('PUT', '/v1/sites/{siteId}/networks/{networkId}', {'networkId': network_id, 'siteId': site_id}, {}, body)
 
-def get_network_references(network_id: Annotated[str, Field(description='networkId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_network_references(network_id: Annotated[str, Field(description='networkId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get Network References.
     Retrieve references to a specific network.
     GET /v1/sites/{siteId}/networks/{networkId}/references
-    Docs: https://developer.ui.com/network/v11.1.61/getnetworkreferences
     """
     return network_call('GET', '/v1/sites/{siteId}/networks/{networkId}/references', {'networkId': network_id, 'siteId': site_id}, {})
 
-def list_radius_profiles(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_radius_profiles(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Radius Profiles.
-    Returns available RADIUS authentication profiles, including configuration origin metadata. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`metadata.origin`|`STRING`|`eq` `ne` `in` `notIn`|
+    Returns available RADIUS authentication profiles, including configuration origin metadata. Filterable: id, name, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/radius/profiles
-    Docs: https://developer.ui.com/network/v11.1.61/getradiusprofileoverviewpage
     """
-    return network_call('GET', '/v1/sites/{siteId}/radius/profiles', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/radius/profiles', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def list_lags(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_lags(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List LAGs.
-    Retrieve a paginated list of all LAGs (Link Aggregation Groups) on a site. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`type`|`STRING`|`eq` `ne` `in` `notIn`| |`switchStackId`|`UUID`|`eq` `ne` `in` `notIn` `isNull` `isNotNull`| |`mcLagDomainId`|`UUID`|`eq` `ne` `in` `notIn` `isNull` `isNotNull`| |`members.deviceId`|`SET(UUID)`|`contains` `containsAny` `containsAll` `containsExactly`| |`members.portIdxs`|`SET(INTEGER)`|`contains` `containsAny` `containsAll` `containsExactly`| |`metadata.origin`|`STRING`|`eq` `ne` `in` `notIn`|
+    Retrieve a paginated list of all LAGs (Link Aggregation Groups) on a site. Filterable: id, type, switchStackId, mcLagDomainId, members.deviceId, members.portIdxs, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/switching/lags
-    Docs: https://developer.ui.com/network/v11.1.61/getlagpage
     """
-    return network_call('GET', '/v1/sites/{siteId}/switching/lags', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/switching/lags', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def get_lag_details(lag_id: Annotated[str, Field(description='lagId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_lag_details(lag_id: Annotated[str, Field(description='lagId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get LAG Details.
     Retrieve LAG details.
     GET /v1/sites/{siteId}/switching/lags/{lagId}
-    Docs: https://developer.ui.com/network/v11.1.61/getlag
     """
     return network_call('GET', '/v1/sites/{siteId}/switching/lags/{lagId}', {'lagId': lag_id, 'siteId': site_id}, {})
 
-def list_mc_lag_domains(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_mc_lag_domains(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List MC-LAG Domains.
-    Retrieve a paginated list of all MC-LAG Domains on a site. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`peers.deviceId`|`SET(UUID)`|`contains` `containsAny` `containsAll` `containsExactly`| |`metadata.origin`|`STRING`|`eq` `ne` `in` `notIn`|
+    Retrieve a paginated list of all MC-LAG Domains on a site. Filterable: id, name, peers.deviceId, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/switching/mc-lag-domains
-    Docs: https://developer.ui.com/network/v11.1.61/getmclagdomainpage
     """
-    return network_call('GET', '/v1/sites/{siteId}/switching/mc-lag-domains', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/switching/mc-lag-domains', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def get_mc_lag_domain(mc_lag_domain_id: Annotated[str, Field(description='mcLagDomainId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_mc_lag_domain(mc_lag_domain_id: Annotated[str, Field(description='mcLagDomainId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get MC-LAG Domain.
     Retrieve MC-LAG Domain details.
     GET /v1/sites/{siteId}/switching/mc-lag-domains/{mcLagDomainId}
-    Docs: https://developer.ui.com/network/v11.1.61/getmclagdomain
     """
     return network_call('GET', '/v1/sites/{siteId}/switching/mc-lag-domains/{mcLagDomainId}', {'mcLagDomainId': mc_lag_domain_id, 'siteId': site_id}, {})
 
-def list_switch_stacks(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_switch_stacks(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Switch Stacks.
-    Retrieve a paginated list of all Switch Stacks on a site. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`units.id`|`SET(INTEGER)`|`contains` `containsAny` `containsAll` `containsExactly`| |`units.macAddress`|`SET(STRING)`|`contains` `containsAny` `containsAll` `containsExactly`| |`metadata.origin`|`STRING`|`eq` `ne` `in` `notIn`|
+    Retrieve a paginated list of all Switch Stacks on a site. Filterable: id, name, units.id, units.macAddress, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/switching/switch-stacks
-    Docs: https://developer.ui.com/network/v11.1.61/getswitchstackpage
     """
-    return network_call('GET', '/v1/sites/{siteId}/switching/switch-stacks', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/switching/switch-stacks', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def get_switch_stack(switch_stack_id: Annotated[str, Field(description='switchStackId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_switch_stack(switch_stack_id: Annotated[str, Field(description='switchStackId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get Switch Stack.
     Retrieve Switch Stack details.
     GET /v1/sites/{siteId}/switching/switch-stacks/{switchStackId}
-    Docs: https://developer.ui.com/network/v11.1.61/getswitchstack
     """
     return network_call('GET', '/v1/sites/{siteId}/switching/switch-stacks/{switchStackId}', {'switchStackId': switch_stack_id, 'siteId': site_id}, {})
 
-def list_traffic_matching_lists(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_traffic_matching_lists(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Traffic Matching Lists.
-    Retrieve all traffic matching lists on a site. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`|
+    Retrieve all traffic matching lists on a site. Filterable: id, name (functions: describe_operation).
     GET /v1/sites/{siteId}/traffic-matching-lists
-    Docs: https://developer.ui.com/network/v11.1.61/gettrafficmatchinglists
     """
-    return network_call('GET', '/v1/sites/{siteId}/traffic-matching-lists', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/traffic-matching-lists', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_traffic_matching_list(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def create_traffic_matching_list(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Create Traffic Matching List.
     Create a new traffic matching list on a site.
     POST /v1/sites/{siteId}/traffic-matching-lists
@@ -646,27 +579,24 @@ def create_traffic_matching_list(body: Annotated[Dict[str, Any], Field(descripti
           IPV4_ADDRESSES: name*, items*
           IPV6_ADDRESSES: name*, items*
           PORTS: name*, items*
-    Docs: https://developer.ui.com/network/v11.1.61/createtrafficmatchinglist
     """
     return network_call('POST', '/v1/sites/{siteId}/traffic-matching-lists', {'siteId': site_id}, {}, body)
 
-def delete_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(description='trafficMatchingListId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def delete_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(description='trafficMatchingListId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Delete Traffic Matching List.
     Delete an exist traffic matching list on a site.
     DELETE /v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}
-    Docs: https://developer.ui.com/network/v11.1.61/deletetrafficmatchinglist
     """
     return network_call('DELETE', '/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}', {'trafficMatchingListId': traffic_matching_list_id, 'siteId': site_id}, {})
 
-def get_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(description='trafficMatchingListId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(description='trafficMatchingListId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get Traffic Matching List.
     Get an exist traffic matching list on a site.
     GET /v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}
-    Docs: https://developer.ui.com/network/v11.1.61/gettrafficmatchinglist
     """
     return network_call('GET', '/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}', {'trafficMatchingListId': traffic_matching_list_id, 'siteId': site_id}, {})
 
-def update_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(description='trafficMatchingListId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def update_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(description='trafficMatchingListId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Update Traffic Matching List.
     Update an exist traffic matching list on a site.
     PUT /v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}
@@ -675,43 +605,38 @@ def update_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(
           IPV4_ADDRESSES: name*, items*
           IPV6_ADDRESSES: name*, items*
           PORTS: name*, items*
-    Docs: https://developer.ui.com/network/v11.1.61/updatetrafficmatchinglist
     """
     return network_call('PUT', '/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}', {'trafficMatchingListId': traffic_matching_list_id, 'siteId': site_id}, {}, body)
 
-def list_vpn_servers(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_vpn_servers(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List VPN Servers.
-    Retrieve a paginated list of all VPN servers on a site. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`type`|`STRING`|`eq` `ne` `in` `notIn`| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`enabled`|`BOOLEAN`|`eq` `ne`| |`metadata.origin`|`STRING`|`eq` `ne` `in` `notIn`|
+    Retrieve a paginated list of all VPN servers on a site. Filterable: type, id, name, enabled, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/vpn/servers
-    Docs: https://developer.ui.com/network/v11.1.61/getvpnserverpage
     """
-    return network_call('GET', '/v1/sites/{siteId}/vpn/servers', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/vpn/servers', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def list_site_to_site_vpn_tunnels(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_site_to_site_vpn_tunnels(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Site-To-Site VPN Tunnels.
-    Retrieve a paginated list of all site-to-site VPN tunnels on a site. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`type`|`STRING`|`eq` `ne` `in` `notIn`| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`metadata.origin`|`STRING`|`eq` `ne` `in` `notIn`| |`metadata.source`|`STRING`|`eq` `ne` `in` `notIn` `isNull` `isNotNull`|
+    Retrieve a paginated list of all site-to-site VPN tunnels on a site. Filterable: type, id, name, metadata.origin, metadata.source (functions: describe_operation).
     GET /v1/sites/{siteId}/vpn/site-to-site-tunnels
-    Docs: https://developer.ui.com/network/v11.1.61/getsitetositevpntunnelpage
     """
-    return network_call('GET', '/v1/sites/{siteId}/vpn/site-to-site-tunnels', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/vpn/site-to-site-tunnels', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def list_wan_interfaces(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_wan_interfaces(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List WAN Interfaces.
     Returns available WAN interface definitions for a given site, including identifiers and names. Useful for network and NAT configuration.
     GET /v1/sites/{siteId}/wans
-    Docs: https://developer.ui.com/network/v11.1.61/getwansoverviewpage
     """
-    return network_call('GET', '/v1/sites/{siteId}/wans', {'siteId': site_id}, {'offset': offset, 'limit': limit}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/wans', {'siteId': site_id}, {'offset': offset, 'limit': limit}, all_pages=all_pages, page_max=200)
 
-def list_wifi_broadcasts(site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, offset: Annotated[Optional[int], Field(description='Number of items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); the fields and functions each endpoint allows are listed in its description.")] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def list_wifi_broadcasts(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Wifi Broadcasts.
-    Retrieve a paginated list of all Wifi Broadcasts on a site. Filterable properties: |Name|Type|Allowed functions| |-|-|-| |`type`|`STRING`|`eq` `ne` `in` `notIn`| |`id`|`UUID`|`eq` `ne` `in` `notIn`| |`enabled`|`BOOLEAN`|`eq` `ne`| |`name`|`STRING`|`eq` `ne` `in` `notIn` `like`| |`broadcastingFrequenciesGHz`|`SET(DECIMAL)`|`contains` `containsAny` `containsAll` `containsExactly`| |`metadata.origin`|`STRING`|`eq` `ne` `in` `notIn`| |`network.type`|`STRING`|`eq` `ne` `in` `notIn` `isNull` `isNotNull`| |`network.networkId`|`UUID`|`eq` `ne` `in` `notIn`| |`securityConfiguration.type`|`STRING`|`eq` `ne` `in` `notIn`| |`broadcastingDeviceFilter.type`|`STRING`|`eq` `ne` `in` `notIn` `isNull` `isNotNull`| |`broadcastingDeviceFilter.deviceIds`|`SET(UUID)`|`contains` `containsAny` `containsAll` `containsExactly`| |`broadcastingDeviceFilter.deviceTagIds`|`SET(UUID)`|`contains` `containsAny` `containsAll` `containsExactly`| |`hotspotConfiguration.type`|`STRING`|`eq` `ne` `in` `notIn`|
+    Retrieve a paginated list of all Wifi Broadcasts on a site. Filterable: type, id, enabled, name, broadcastingFrequenciesGHz, metadata.origin, network.type, network.networkId, securityConfiguration.type, broadcastingDeviceFilter.type, broadcastingDeviceFilter.deviceIds, broadcastingDeviceFilter.deviceTagIds, hotspotConfiguration.type (functions: describe_operation).
     GET /v1/sites/{siteId}/wifi/broadcasts
-    Docs: https://developer.ui.com/network/v11.1.61/getwifibroadcastpage
     """
-    return network_call('GET', '/v1/sites/{siteId}/wifi/broadcasts', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages)
+    return network_call('GET', '/v1/sites/{siteId}/wifi/broadcasts', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_wifi_broadcast(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def create_wifi_broadcast(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Create Wifi Broadcast.
     Create a new Wifi Broadcast on the specified site.
     POST /v1/sites/{siteId}/wifi/broadcasts
@@ -719,27 +644,24 @@ def create_wifi_broadcast(body: Annotated[Dict[str, Any], Field(description='JSO
         Set `type` to pick a variant:
           IOT_OPTIMIZED: basicDataRateKbpsByFrequencyGHz, blackoutScheduleConfiguration, broadcastingDeviceFilter, channel2gLockedTo6*, clientFilteringPolicy, clientIsolationEnabled*, dtimPeriod2gLockedTo3*, enabled*, hideName*, mdnsProxyConfiguration, multicastFilteringPolicy, multicastToUnicastConversionEnabled*, name*, network, securityConfiguration*, uapsdEnabled*
           STANDARD: basicDataRateKbpsByFrequencyGHz, blackoutScheduleConfiguration, broadcastingDeviceFilter, channel2gLockedTo6*, clientFilteringPolicy, clientIsolationEnabled*, dtimPeriod2gLockedTo3*, enabled*, hideName*, mdnsProxyConfiguration, multicastFilteringPolicy, multicastToUnicastConversionEnabled*, name*, network, securityConfiguration*, uapsdEnabled*, advertiseDeviceName*, arpProxyEnabled*, bandSteeringEnabled, broadcastingFrequenciesGHz*, bssTransitionEnabled*, dnsAssistanceConfiguration, dtimPeriodByFrequencyGHzOverride, handoffSuggestionsConfiguration, hotspotConfiguration, mloEnabled
-    Docs: https://developer.ui.com/network/v11.1.61/createwifibroadcast
     """
     return network_call('POST', '/v1/sites/{siteId}/wifi/broadcasts', {'siteId': site_id}, {}, body)
 
-def delete_wifi_broadcast(wifi_broadcast_id: Annotated[str, Field(description='wifiBroadcastId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None, force: Annotated[Optional[bool], Field(description='Delete even if other objects still reference it.')] = False) -> Any:
+def delete_wifi_broadcast(wifi_broadcast_id: Annotated[str, Field(description='wifiBroadcastId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, force: Annotated[Optional[bool], Field(description='Delete even if other objects still reference it.')] = False) -> Any:
     """Delete Wifi Broadcast.
     Delete an existing Wifi Broadcast from the specified site.
     DELETE /v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}
-    Docs: https://developer.ui.com/network/v11.1.61/deletewifibroadcast
     """
     return network_call('DELETE', '/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}', {'wifiBroadcastId': wifi_broadcast_id, 'siteId': site_id}, {'force': force})
 
-def get_wifi_broadcast_details(wifi_broadcast_id: Annotated[str, Field(description='wifiBroadcastId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def get_wifi_broadcast_details(wifi_broadcast_id: Annotated[str, Field(description='wifiBroadcastId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Get Wifi Broadcast Details.
     Retrieve detailed information about a specific Wifi.
     GET /v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}
-    Docs: https://developer.ui.com/network/v11.1.61/getwifibroadcastdetails
     """
     return network_call('GET', '/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}', {'wifiBroadcastId': wifi_broadcast_id, 'siteId': site_id}, {})
 
-def update_wifi_broadcast(wifi_broadcast_id: Annotated[str, Field(description='wifiBroadcastId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID (UUID). Leave empty to use the default site.')] = None) -> Any:
+def update_wifi_broadcast(wifi_broadcast_id: Annotated[str, Field(description='wifiBroadcastId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
     """Update Wifi Broadcast.
     Update an existing Wifi Broadcast on the specified site.
     PUT /v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}
@@ -747,23 +669,20 @@ def update_wifi_broadcast(wifi_broadcast_id: Annotated[str, Field(description='w
         Set `type` to pick a variant:
           IOT_OPTIMIZED: basicDataRateKbpsByFrequencyGHz, blackoutScheduleConfiguration, broadcastingDeviceFilter, channel2gLockedTo6*, clientFilteringPolicy, clientIsolationEnabled*, dtimPeriod2gLockedTo3*, enabled*, hideName*, mdnsProxyConfiguration, multicastFilteringPolicy, multicastToUnicastConversionEnabled*, name*, network, securityConfiguration*, uapsdEnabled*
           STANDARD: basicDataRateKbpsByFrequencyGHz, blackoutScheduleConfiguration, broadcastingDeviceFilter, channel2gLockedTo6*, clientFilteringPolicy, clientIsolationEnabled*, dtimPeriod2gLockedTo3*, enabled*, hideName*, mdnsProxyConfiguration, multicastFilteringPolicy, multicastToUnicastConversionEnabled*, name*, network, securityConfiguration*, uapsdEnabled*, advertiseDeviceName*, arpProxyEnabled*, bandSteeringEnabled, broadcastingFrequenciesGHz*, bssTransitionEnabled*, dnsAssistanceConfiguration, dtimPeriodByFrequencyGHzOverride, handoffSuggestionsConfiguration, hotspotConfiguration, mloEnabled
-    Docs: https://developer.ui.com/network/v11.1.61/updatewifibroadcast
     """
     return network_call('PUT', '/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}', {'wifiBroadcastId': wifi_broadcast_id, 'siteId': site_id}, {}, body)
 
-def cloud_list_devices(host_ids: Annotated[Optional[List[str]], Field(description='Only these console (host) IDs.')] = None, time: Annotated[Optional[str], Field(description='Last processed timestamp of devices in RFC3339 format')] = None, page_size: Annotated[Optional[str], Field(description='Page size.')] = None, next_token: Annotated[Optional[str], Field(description='Token from the previous page.')] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def cloud_list_devices(host_ids: Annotated[Optional[List[str]], Field(description='Only these console (host) IDs.')] = None, time: Annotated[Optional[str], Field(description='Last processed timestamp of devices in RFC3339 format')] = None, page_size: Annotated[Optional[str], Field(description='Page size.')] = None, next_token: Annotated[Optional[str], Field(description='Token from the previous page.')] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Devices.
     Retrieves a list of UniFi devices managed by hosts where the UI account making the API call is the owner or a super admin. **Note**: The structure of the `devices.uidb` field may vary depending on the UniFi OS or Network Server version. The example provided is based on UniFi OS 4.1.13.
     GET /v1/devices
-    Docs: https://developer.ui.com/site-manager/v1.0.0/listdevices
     """
     return cloud_call('GET', '/v1/devices', {}, {'hostIds[]': host_ids, 'time': time, 'pageSize': page_size, 'nextToken': next_token}, all_pages=all_pages)
 
-def cloud_list_hosts(page_size: Annotated[Optional[str], Field(description='Page size.')] = None, next_token: Annotated[Optional[str], Field(description='Token from the previous page.')] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def cloud_list_hosts(page_size: Annotated[Optional[str], Field(description='Page size.')] = None, next_token: Annotated[Optional[str], Field(description='Token from the previous page.')] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Hosts.
     Retrieves a list of all hosts associated with the UI account making the API call. **Note**: The structure of `userData` and `reportedState` fields may vary depending on the UniFi OS or Network Server version. The example provided is based on UniFi OS 4.1.13.
     GET /v1/hosts
-    Docs: https://developer.ui.com/site-manager/v1.0.0/listhosts
     """
     return cloud_call('GET', '/v1/hosts', {}, {'pageSize': page_size, 'nextToken': next_token}, all_pages=all_pages)
 
@@ -771,7 +690,6 @@ def cloud_get_host_by_id(id: Annotated[str, Field(description='Unique identifier
     """Get Host by ID.
     Retrieves detailed information about a specific host by ID. **Note**: The structure of the `userData` and `reportedState` fields may vary depending on the UniFi OS or Network Server version. The example provided is based on UniFi OS 4.1.13.
     GET /v1/hosts/{id}
-    Docs: https://developer.ui.com/site-manager/v1.0.0/gethostbyid
     """
     return cloud_call('GET', '/v1/hosts/{id}', {'id': id}, {})
 
@@ -779,7 +697,6 @@ def cloud_get_isp_metrics(type: Annotated[str, Field(description='Specifies whet
     """Get ISP Metrics.
     Retrieves ISP metrics data for all sites linked to the UI account's API key. 5-minute interval metrics are available for at least 24 hours, and 1-hour interval metrics are available for at least 30 days.
     GET /v1/isp-metrics/{type}
-    Docs: https://developer.ui.com/site-manager/v1.0.0/getispmetrics
     """
     return cloud_call('GET', '/v1/isp-metrics/{type}', {'type': type}, {'beginTimestamp': begin_timestamp, 'endTimestamp': end_timestamp, 'duration': duration})
 
@@ -789,7 +706,6 @@ def cloud_query_isp_metrics(type: Annotated[str, Field(description='Specifies wh
     POST /v1/isp-metrics/{type}/query
     Body fields (* = required):
         sites (array of object)
-    Docs: https://developer.ui.com/site-manager/v1.0.0/queryispmetrics
     """
     return cloud_call('POST', '/v1/isp-metrics/{type}/query', {'type': type}, {}, body)
 
@@ -797,7 +713,6 @@ def cloud_list_sd_wan_configs() -> Any:
     """List SD-WAN Configs.
     Retrieves a list of all SD-WAN configurations associated with the UI account making the API call.
     GET /v1/sd-wan-configs
-    Docs: https://developer.ui.com/site-manager/v1.0.0/listsdwanconfigs
     """
     return cloud_call('GET', '/v1/sd-wan-configs', {}, {})
 
@@ -805,7 +720,6 @@ def cloud_get_sd_wan_config_by_id(id: Annotated[str, Field(description='Unique i
     """Get SD-WAN Config by ID.
     Retrieves detailed information about a specific SD-WAN configuration by ID.
     GET /v1/sd-wan-configs/{id}
-    Docs: https://developer.ui.com/site-manager/v1.0.0/getsdwanconfigbyid
     """
     return cloud_call('GET', '/v1/sd-wan-configs/{id}', {'id': id}, {})
 
@@ -813,107 +727,105 @@ def cloud_get_sd_wan_config_status(id: Annotated[str, Field(description='Unique 
     """Get SD-WAN Config Status.
     Retrieves the status of a specific SD-WAN configuration, including deployment progress, errors, and associated hubs.
     GET /v1/sd-wan-configs/{id}/status
-    Docs: https://developer.ui.com/site-manager/v1.0.0/getsdwanconfigstatus
     """
     return cloud_call('GET', '/v1/sd-wan-configs/{id}/status', {'id': id}, {})
 
-def cloud_list_sites(page_size: Annotated[Optional[str], Field(description='Page size.')] = None, next_token: Annotated[Optional[str], Field(description='Token from the previous page.')] = None, all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False) -> Any:
+def cloud_list_sites(page_size: Annotated[Optional[str], Field(description='Page size.')] = None, next_token: Annotated[Optional[str], Field(description='Token from the previous page.')] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Sites.
     Retrieves a list of all sites (from hosts running the UniFi Network application) associated with the UI account making the API call. **Note**: The structure of the `meta` and `statistics` fields may vary depending on the UniFi Network version. The example provided is based on UniFi OS 4.1.13.
     GET /v1/sites
-    Docs: https://developer.ui.com/site-manager/v1.0.0/listsites
     """
     return cloud_call('GET', '/v1/sites', {}, {'pageSize': page_size, 'nextToken': next_token}, all_pages=all_pages)
 
 OPERATIONS: List[Dict[str, Any]] = [
-    {'name': 'list_countries', 'api': 'network', 'method': 'GET', 'path': '/v1/countries', 'operation_id': 'getCountries', 'summary': 'List Countries', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_dpi_applications', 'api': 'network', 'method': 'GET', 'path': '/v1/dpi/applications', 'operation_id': 'getDpiApplications', 'summary': 'List DPI Applications', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_dpi_application_categories', 'api': 'network', 'method': 'GET', 'path': '/v1/dpi/categories', 'operation_id': 'getDpiApplicationCategories', 'summary': 'List DPI Application Categories', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'get_application_info', 'api': 'network', 'method': 'GET', 'path': '/v1/info', 'operation_id': 'getInfo', 'summary': 'Get Application Info', 'tag': 'Application Info', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_devices_pending_adoption', 'api': 'network', 'method': 'GET', 'path': '/v1/pending-devices', 'operation_id': 'getPendingDevicePage', 'summary': 'List Devices Pending Adoption', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_local_sites', 'api': 'network', 'method': 'GET', 'path': '/v1/sites', 'operation_id': 'getSiteOverviewPage', 'summary': 'List Local Sites', 'tag': 'Sites', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_acl_rules', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/acl-rules', 'operation_id': 'getAclRulePage', 'summary': 'List ACL Rules', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'create_acl_rule', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/acl-rules', 'operation_id': 'createAclRule', 'summary': 'Create ACL Rule', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/ACL rule update', 'read_only': False, 'destructive': False, 'idempotent': False},
-    {'name': 'get_user_defined_acl_rule_ordering', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/acl-rules/ordering', 'operation_id': 'getAclRuleOrdering', 'summary': 'Get User-Defined ACL Rule Ordering', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'reorder_user_defined_acl_rules', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/acl-rules/ordering', 'operation_id': 'updateAclRuleOrdering', 'summary': 'Reorder User-Defined ACL Rules', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/ACL rule ordering', 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'delete_acl_rule', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/acl-rules/{aclRuleId}', 'operation_id': 'deleteAclRule', 'summary': 'Delete ACL Rule', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'get_acl_rule', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/acl-rules/{aclRuleId}', 'operation_id': 'getAclRule', 'summary': 'Get ACL Rule', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'update_acl_rule', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/acl-rules/{aclRuleId}', 'operation_id': 'updateAclRule', 'summary': 'Update ACL Rule', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/ACL rule update', 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'list_connected_clients', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/clients', 'operation_id': 'getConnectedClientOverviewPage', 'summary': 'List Connected Clients', 'tag': 'Clients', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'get_connected_client_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/clients/{clientId}', 'operation_id': 'getConnectedClientDetails', 'summary': 'Get Connected Client Details', 'tag': 'Clients', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'execute_client_action', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/clients/{clientId}/actions', 'operation_id': 'executeConnectedClientAction', 'summary': 'Execute Client Action', 'tag': 'Clients', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Client action request', 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'list_device_tags', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/device-tags', 'operation_id': 'getDeviceTagPage', 'summary': 'List Device Tags', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_adopted_devices', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/devices', 'operation_id': 'getAdoptedDeviceOverviewPage', 'summary': 'List Adopted Devices', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'adopt_devices', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/devices', 'operation_id': 'adoptDevice', 'summary': 'Adopt Devices', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/IntegrationDeviceAdoptionRequestDto', 'read_only': False, 'destructive': False, 'idempotent': False},
-    {'name': 'remove_unadopt_device', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/devices/{deviceId}', 'operation_id': 'removeDevice', 'summary': 'Remove (Unadopt) Device', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'get_adopted_device_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/devices/{deviceId}', 'operation_id': 'getAdoptedDeviceDetails', 'summary': 'Get Adopted Device Details', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'execute_adopted_device_action', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/devices/{deviceId}/actions', 'operation_id': 'executeAdoptedDeviceAction', 'summary': 'Execute Adopted Device Action', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Device action request', 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'execute_port_action', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/devices/{deviceId}/interfaces/ports/{portIdx}/actions', 'operation_id': 'executePortAction', 'summary': 'Execute Port Action', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Port action request', 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'get_latest_adopted_device_statistics', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/devices/{deviceId}/statistics/latest', 'operation_id': 'getAdoptedDeviceLatestStatistics', 'summary': 'Get Latest Adopted Device Statistics', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_dns_policies', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/dns/policies', 'operation_id': 'getDnsPolicyPage', 'summary': 'List DNS Policies', 'tag': 'DNS Policies', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'create_dns_policy', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/dns/policies', 'operation_id': 'createDnsPolicy', 'summary': 'Create DNS Policy', 'tag': 'DNS Policies', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Create or update DNS policy', 'read_only': False, 'destructive': False, 'idempotent': False},
-    {'name': 'delete_dns_policy', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/dns/policies/{dnsPolicyId}', 'operation_id': 'deleteDnsPolicy', 'summary': 'Delete DNS Policy', 'tag': 'DNS Policies', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'get_dns_policy', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/dns/policies/{dnsPolicyId}', 'operation_id': 'getDnsPolicy', 'summary': 'Get DNS Policy', 'tag': 'DNS Policies', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'update_dns_policy', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/dns/policies/{dnsPolicyId}', 'operation_id': 'updateDnsPolicy', 'summary': 'Update DNS Policy', 'tag': 'DNS Policies', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Create or update DNS policy', 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'list_firewall_policies', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/firewall/policies', 'operation_id': 'getFirewallPolicies', 'summary': 'List Firewall Policies', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'create_firewall_policy', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/firewall/policies', 'operation_id': 'createFirewallPolicy', 'summary': 'Create Firewall Policy', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Create or update firewall policy', 'read_only': False, 'destructive': False, 'idempotent': False},
-    {'name': 'get_user_defined_firewall_policy_ordering', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/firewall/policies/ordering', 'operation_id': 'getFirewallPolicyOrdering', 'summary': 'Get User-Defined Firewall Policy Ordering', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'reorder_user_defined_firewall_policies', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/firewall/policies/ordering', 'operation_id': 'updateFirewallPolicyOrdering', 'summary': 'Reorder User-Defined Firewall Policies', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/IntegrationFirewallPolicyOrderingDto', 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'delete_firewall_policy', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', 'operation_id': 'deleteFirewallPolicy', 'summary': 'Delete Firewall Policy', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'get_firewall_policy', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', 'operation_id': 'getFirewallPolicy', 'summary': 'Get Firewall Policy', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'patch_firewall_policy', 'api': 'network', 'method': 'PATCH', 'path': '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', 'operation_id': 'patchFirewallPolicy', 'summary': 'Patch Firewall Policy', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Patch firewall policy', 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'update_firewall_policy', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', 'operation_id': 'updateFirewallPolicy', 'summary': 'Update Firewall Policy', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Create or update firewall policy', 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'list_firewall_zones', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/firewall/zones', 'operation_id': 'getFirewallZones', 'summary': 'List Firewall Zones', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'create_custom_firewall_zone', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/firewall/zones', 'operation_id': 'createFirewallZone', 'summary': 'Create Custom Firewall Zone', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Create or update firewall zone', 'read_only': False, 'destructive': False, 'idempotent': False},
-    {'name': 'delete_custom_firewall_zone', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/firewall/zones/{firewallZoneId}', 'operation_id': 'deleteFirewallZone', 'summary': 'Delete Custom Firewall Zone', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'get_firewall_zone', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/firewall/zones/{firewallZoneId}', 'operation_id': 'getFirewallZone', 'summary': 'Get Firewall Zone', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'update_firewall_zone', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/firewall/zones/{firewallZoneId}', 'operation_id': 'updateFirewallZone', 'summary': 'Update Firewall Zone', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Create or update firewall zone', 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'end_hotspot_guest_access_by_filter', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/hotspot/guests', 'operation_id': 'unauthorizeGuests', 'summary': 'End Hotspot Guest Access by Filter', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'list_hotspot_guests', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/hotspot/guests', 'operation_id': 'getGuests', 'summary': 'List Hotspot Guests', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'end_hotspot_guest_access', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/hotspot/guests/{guestId}', 'operation_id': 'unauthorizeGuest', 'summary': 'End Hotspot Guest Access', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'get_hotspot_guest_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/hotspot/guests/{guestId}', 'operation_id': 'getGuest', 'summary': 'Get Hotspot Guest Details', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'revoke_personal_wifi_password', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password', 'operation_id': 'revokePersonalWifiPassword', 'summary': 'Revoke Personal WiFi Password', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'issue_personal_wifi_password', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password', 'operation_id': 'issuePersonalWifiPassword', 'summary': 'Issue Personal WiFi Password', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'delete_vouchers', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/hotspot/vouchers', 'operation_id': 'deleteVouchers', 'summary': 'Delete Vouchers', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'list_vouchers', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/hotspot/vouchers', 'operation_id': 'getVouchers', 'summary': 'List Vouchers', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'generate_vouchers', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/hotspot/vouchers', 'operation_id': 'createVouchers', 'summary': 'Generate Vouchers', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Hotspot voucher creation request', 'read_only': False, 'destructive': False, 'idempotent': False},
-    {'name': 'delete_voucher', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/hotspot/vouchers/{voucherId}', 'operation_id': 'deleteVoucher', 'summary': 'Delete Voucher', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'get_voucher_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/hotspot/vouchers/{voucherId}', 'operation_id': 'getVoucher', 'summary': 'Get Voucher Details', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_networks', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/networks', 'operation_id': 'getNetworksOverviewPage', 'summary': 'List Networks', 'tag': 'Networks', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'create_network', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/networks', 'operation_id': 'createNetwork', 'summary': 'Create Network', 'tag': 'Networks', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Create or update Network', 'read_only': False, 'destructive': False, 'idempotent': False},
-    {'name': 'delete_network', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/networks/{networkId}', 'operation_id': 'deleteNetwork', 'summary': 'Delete Network', 'tag': 'Networks', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'get_network_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/networks/{networkId}', 'operation_id': 'getNetworkDetails', 'summary': 'Get Network Details', 'tag': 'Networks', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'update_network', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/networks/{networkId}', 'operation_id': 'updateNetwork', 'summary': 'Update Network', 'tag': 'Networks', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Create or update Network', 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'get_network_references', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/networks/{networkId}/references', 'operation_id': 'getNetworkReferences', 'summary': 'Get Network References', 'tag': 'Networks', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_radius_profiles', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/radius/profiles', 'operation_id': 'getRadiusProfileOverviewPage', 'summary': 'List Radius Profiles', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_lags', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/switching/lags', 'operation_id': 'getLagPage', 'summary': 'List LAGs', 'tag': 'Switching', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'get_lag_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/switching/lags/{lagId}', 'operation_id': 'getLag', 'summary': 'Get LAG Details', 'tag': 'Switching', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_mc_lag_domains', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/switching/mc-lag-domains', 'operation_id': 'getMcLagDomainPage', 'summary': 'List MC-LAG Domains', 'tag': 'Switching', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'get_mc_lag_domain', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/switching/mc-lag-domains/{mcLagDomainId}', 'operation_id': 'getMcLagDomain', 'summary': 'Get MC-LAG Domain', 'tag': 'Switching', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_switch_stacks', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/switching/switch-stacks', 'operation_id': 'getSwitchStackPage', 'summary': 'List Switch Stacks', 'tag': 'Switching', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'get_switch_stack', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/switching/switch-stacks/{switchStackId}', 'operation_id': 'getSwitchStack', 'summary': 'Get Switch Stack', 'tag': 'Switching', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_traffic_matching_lists', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/traffic-matching-lists', 'operation_id': 'getTrafficMatchingLists', 'summary': 'List Traffic Matching Lists', 'tag': 'Traffic Matching Lists', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'create_traffic_matching_list', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/traffic-matching-lists', 'operation_id': 'createTrafficMatchingList', 'summary': 'Create Traffic Matching List', 'tag': 'Traffic Matching Lists', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Create or update traffic matching list', 'read_only': False, 'destructive': False, 'idempotent': False},
-    {'name': 'delete_traffic_matching_list', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}', 'operation_id': 'deleteTrafficMatchingList', 'summary': 'Delete Traffic Matching List', 'tag': 'Traffic Matching Lists', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'get_traffic_matching_list', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}', 'operation_id': 'getTrafficMatchingList', 'summary': 'Get Traffic Matching List', 'tag': 'Traffic Matching Lists', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'update_traffic_matching_list', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}', 'operation_id': 'updateTrafficMatchingList', 'summary': 'Update Traffic Matching List', 'tag': 'Traffic Matching Lists', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Create or update traffic matching list', 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'list_vpn_servers', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/vpn/servers', 'operation_id': 'getVpnServerPage', 'summary': 'List VPN Servers', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_site_to_site_vpn_tunnels', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/vpn/site-to-site-tunnels', 'operation_id': 'getSiteToSiteVpnTunnelPage', 'summary': 'List Site-To-Site VPN Tunnels', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_wan_interfaces', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/wans', 'operation_id': 'getWansOverviewPage', 'summary': 'List WAN Interfaces', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'list_wifi_broadcasts', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/wifi/broadcasts', 'operation_id': 'getWifiBroadcastPage', 'summary': 'List Wifi Broadcasts', 'tag': 'WiFi Broadcasts', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'create_wifi_broadcast', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/wifi/broadcasts', 'operation_id': 'createWifiBroadcast', 'summary': 'Create Wifi Broadcast', 'tag': 'WiFi Broadcasts', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Wifi broadcast create or update', 'read_only': False, 'destructive': False, 'idempotent': False},
-    {'name': 'delete_wifi_broadcast', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}', 'operation_id': 'deleteWifiBroadcast', 'summary': 'Delete Wifi Broadcast', 'tag': 'WiFi Broadcasts', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'get_wifi_broadcast_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}', 'operation_id': 'getWifiBroadcastDetails', 'summary': 'Get Wifi Broadcast Details', 'tag': 'WiFi Broadcasts', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'update_wifi_broadcast', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}', 'operation_id': 'updateWifiBroadcast', 'summary': 'Update Wifi Broadcast', 'tag': 'WiFi Broadcasts', 'spec': 'specs/network-v11.1.61.openapi.json', 'body_schema': '#/components/schemas/Wifi broadcast create or update', 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'cloud_list_devices', 'api': 'cloud', 'method': 'GET', 'path': '/v1/devices', 'operation_id': 'listDevices', 'summary': 'List Devices', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'cloud_list_hosts', 'api': 'cloud', 'method': 'GET', 'path': '/v1/hosts', 'operation_id': 'listHosts', 'summary': 'List Hosts', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'cloud_get_host_by_id', 'api': 'cloud', 'method': 'GET', 'path': '/v1/hosts/{id}', 'operation_id': 'getHostByID', 'summary': 'Get Host by ID', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'cloud_get_isp_metrics', 'api': 'cloud', 'method': 'GET', 'path': '/v1/isp-metrics/{type}', 'operation_id': 'getISPMetrics', 'summary': 'Get ISP Metrics', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'cloud_query_isp_metrics', 'api': 'cloud', 'method': 'POST', 'path': '/v1/isp-metrics/{type}/query', 'operation_id': 'queryISPMetrics', 'summary': 'Query ISP Metrics', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'cloud_list_sd_wan_configs', 'api': 'cloud', 'method': 'GET', 'path': '/v1/sd-wan-configs', 'operation_id': 'listSDWanConfigs', 'summary': 'List SD-WAN Configs', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'cloud_get_sd_wan_config_by_id', 'api': 'cloud', 'method': 'GET', 'path': '/v1/sd-wan-configs/{id}', 'operation_id': 'getSDWanConfigByID', 'summary': 'Get SD-WAN Config by ID', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'cloud_get_sd_wan_config_status', 'api': 'cloud', 'method': 'GET', 'path': '/v1/sd-wan-configs/{id}/status', 'operation_id': 'getSDWanConfigStatus', 'summary': 'Get SD-WAN Config Status', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'cloud_list_sites', 'api': 'cloud', 'method': 'GET', 'path': '/v1/sites', 'operation_id': 'listSites', 'summary': 'List Sites', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_countries', 'api': 'network', 'method': 'GET', 'path': '/v1/countries', 'operation_id': 'getCountries', 'summary': 'List Countries', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getcountries', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_dpi_applications', 'api': 'network', 'method': 'GET', 'path': '/v1/dpi/applications', 'operation_id': 'getDpiApplications', 'summary': 'List DPI Applications', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getdpiapplications', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_dpi_application_categories', 'api': 'network', 'method': 'GET', 'path': '/v1/dpi/categories', 'operation_id': 'getDpiApplicationCategories', 'summary': 'List DPI Application Categories', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getdpiapplicationcategories', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'get_application_info', 'api': 'network', 'method': 'GET', 'path': '/v1/info', 'operation_id': 'getInfo', 'summary': 'Get Application Info', 'tag': 'Application Info', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getinfo', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_devices_pending_adoption', 'api': 'network', 'method': 'GET', 'path': '/v1/pending-devices', 'operation_id': 'getPendingDevicePage', 'summary': 'List Devices Pending Adoption', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getpendingdevicepage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_local_sites', 'api': 'network', 'method': 'GET', 'path': '/v1/sites', 'operation_id': 'getSiteOverviewPage', 'summary': 'List Local Sites', 'tag': 'Sites', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getsiteoverviewpage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_acl_rules', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/acl-rules', 'operation_id': 'getAclRulePage', 'summary': 'List ACL Rules', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getaclrulepage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'create_acl_rule', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/acl-rules', 'operation_id': 'createAclRule', 'summary': 'Create ACL Rule', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/createaclrule', 'body_schema': '#/components/schemas/ACL rule update', 'read_only': False, 'destructive': False, 'idempotent': False},
+    {'name': 'get_user_defined_acl_rule_ordering', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/acl-rules/ordering', 'operation_id': 'getAclRuleOrdering', 'summary': 'Get User-Defined ACL Rule Ordering', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getaclruleordering', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'reorder_user_defined_acl_rules', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/acl-rules/ordering', 'operation_id': 'updateAclRuleOrdering', 'summary': 'Reorder User-Defined ACL Rules', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/updateaclruleordering', 'body_schema': '#/components/schemas/ACL rule ordering', 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'delete_acl_rule', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/acl-rules/{aclRuleId}', 'operation_id': 'deleteAclRule', 'summary': 'Delete ACL Rule', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/deleteaclrule', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'get_acl_rule', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/acl-rules/{aclRuleId}', 'operation_id': 'getAclRule', 'summary': 'Get ACL Rule', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getaclrule', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'update_acl_rule', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/acl-rules/{aclRuleId}', 'operation_id': 'updateAclRule', 'summary': 'Update ACL Rule', 'tag': 'Access Control (ACL Rules)', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/updateaclrule', 'body_schema': '#/components/schemas/ACL rule update', 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'list_connected_clients', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/clients', 'operation_id': 'getConnectedClientOverviewPage', 'summary': 'List Connected Clients', 'tag': 'Clients', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getconnectedclientoverviewpage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'get_connected_client_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/clients/{clientId}', 'operation_id': 'getConnectedClientDetails', 'summary': 'Get Connected Client Details', 'tag': 'Clients', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getconnectedclientdetails', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'execute_client_action', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/clients/{clientId}/actions', 'operation_id': 'executeConnectedClientAction', 'summary': 'Execute Client Action', 'tag': 'Clients', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/executeconnectedclientaction', 'body_schema': '#/components/schemas/Client action request', 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'list_device_tags', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/device-tags', 'operation_id': 'getDeviceTagPage', 'summary': 'List Device Tags', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getdevicetagpage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_adopted_devices', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/devices', 'operation_id': 'getAdoptedDeviceOverviewPage', 'summary': 'List Adopted Devices', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getadopteddeviceoverviewpage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'adopt_devices', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/devices', 'operation_id': 'adoptDevice', 'summary': 'Adopt Devices', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/adoptdevice', 'body_schema': '#/components/schemas/IntegrationDeviceAdoptionRequestDto', 'read_only': False, 'destructive': False, 'idempotent': False},
+    {'name': 'remove_unadopt_device', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/devices/{deviceId}', 'operation_id': 'removeDevice', 'summary': 'Remove (Unadopt) Device', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/removedevice', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'get_adopted_device_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/devices/{deviceId}', 'operation_id': 'getAdoptedDeviceDetails', 'summary': 'Get Adopted Device Details', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getadopteddevicedetails', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'execute_adopted_device_action', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/devices/{deviceId}/actions', 'operation_id': 'executeAdoptedDeviceAction', 'summary': 'Execute Adopted Device Action', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/executeadopteddeviceaction', 'body_schema': '#/components/schemas/Device action request', 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'execute_port_action', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/devices/{deviceId}/interfaces/ports/{portIdx}/actions', 'operation_id': 'executePortAction', 'summary': 'Execute Port Action', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/executeportaction', 'body_schema': '#/components/schemas/Port action request', 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'get_latest_adopted_device_statistics', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/devices/{deviceId}/statistics/latest', 'operation_id': 'getAdoptedDeviceLatestStatistics', 'summary': 'Get Latest Adopted Device Statistics', 'tag': 'UniFi Devices', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getadopteddevicelateststatistics', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_dns_policies', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/dns/policies', 'operation_id': 'getDnsPolicyPage', 'summary': 'List DNS Policies', 'tag': 'DNS Policies', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getdnspolicypage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'create_dns_policy', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/dns/policies', 'operation_id': 'createDnsPolicy', 'summary': 'Create DNS Policy', 'tag': 'DNS Policies', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/creatednspolicy', 'body_schema': '#/components/schemas/Create or update DNS policy', 'read_only': False, 'destructive': False, 'idempotent': False},
+    {'name': 'delete_dns_policy', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/dns/policies/{dnsPolicyId}', 'operation_id': 'deleteDnsPolicy', 'summary': 'Delete DNS Policy', 'tag': 'DNS Policies', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/deletednspolicy', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'get_dns_policy', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/dns/policies/{dnsPolicyId}', 'operation_id': 'getDnsPolicy', 'summary': 'Get DNS Policy', 'tag': 'DNS Policies', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getdnspolicy', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'update_dns_policy', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/dns/policies/{dnsPolicyId}', 'operation_id': 'updateDnsPolicy', 'summary': 'Update DNS Policy', 'tag': 'DNS Policies', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/updatednspolicy', 'body_schema': '#/components/schemas/Create or update DNS policy', 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'list_firewall_policies', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/firewall/policies', 'operation_id': 'getFirewallPolicies', 'summary': 'List Firewall Policies', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getfirewallpolicies', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'create_firewall_policy', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/firewall/policies', 'operation_id': 'createFirewallPolicy', 'summary': 'Create Firewall Policy', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/createfirewallpolicy', 'body_schema': '#/components/schemas/Create or update firewall policy', 'read_only': False, 'destructive': False, 'idempotent': False},
+    {'name': 'get_user_defined_firewall_policy_ordering', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/firewall/policies/ordering', 'operation_id': 'getFirewallPolicyOrdering', 'summary': 'Get User-Defined Firewall Policy Ordering', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getfirewallpolicyordering', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'reorder_user_defined_firewall_policies', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/firewall/policies/ordering', 'operation_id': 'updateFirewallPolicyOrdering', 'summary': 'Reorder User-Defined Firewall Policies', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/updatefirewallpolicyordering', 'body_schema': '#/components/schemas/IntegrationFirewallPolicyOrderingDto', 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'delete_firewall_policy', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', 'operation_id': 'deleteFirewallPolicy', 'summary': 'Delete Firewall Policy', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/deletefirewallpolicy', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'get_firewall_policy', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', 'operation_id': 'getFirewallPolicy', 'summary': 'Get Firewall Policy', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getfirewallpolicy', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'patch_firewall_policy', 'api': 'network', 'method': 'PATCH', 'path': '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', 'operation_id': 'patchFirewallPolicy', 'summary': 'Patch Firewall Policy', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/patchfirewallpolicy', 'body_schema': '#/components/schemas/Patch firewall policy', 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'update_firewall_policy', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', 'operation_id': 'updateFirewallPolicy', 'summary': 'Update Firewall Policy', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/updatefirewallpolicy', 'body_schema': '#/components/schemas/Create or update firewall policy', 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'list_firewall_zones', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/firewall/zones', 'operation_id': 'getFirewallZones', 'summary': 'List Firewall Zones', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getfirewallzones', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'create_custom_firewall_zone', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/firewall/zones', 'operation_id': 'createFirewallZone', 'summary': 'Create Custom Firewall Zone', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/createfirewallzone', 'body_schema': '#/components/schemas/Create or update firewall zone', 'read_only': False, 'destructive': False, 'idempotent': False},
+    {'name': 'delete_custom_firewall_zone', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/firewall/zones/{firewallZoneId}', 'operation_id': 'deleteFirewallZone', 'summary': 'Delete Custom Firewall Zone', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/deletefirewallzone', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'get_firewall_zone', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/firewall/zones/{firewallZoneId}', 'operation_id': 'getFirewallZone', 'summary': 'Get Firewall Zone', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getfirewallzone', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'update_firewall_zone', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/firewall/zones/{firewallZoneId}', 'operation_id': 'updateFirewallZone', 'summary': 'Update Firewall Zone', 'tag': 'Firewall', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/updatefirewallzone', 'body_schema': '#/components/schemas/Create or update firewall zone', 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'end_hotspot_guest_access_by_filter', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/hotspot/guests', 'operation_id': 'unauthorizeGuests', 'summary': 'End Hotspot Guest Access by Filter', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/unauthorizeguests', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'list_hotspot_guests', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/hotspot/guests', 'operation_id': 'getGuests', 'summary': 'List Hotspot Guests', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getguests', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'end_hotspot_guest_access', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/hotspot/guests/{guestId}', 'operation_id': 'unauthorizeGuest', 'summary': 'End Hotspot Guest Access', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/unauthorizeguest', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'get_hotspot_guest_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/hotspot/guests/{guestId}', 'operation_id': 'getGuest', 'summary': 'Get Hotspot Guest Details', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getguest', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'revoke_personal_wifi_password', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password', 'operation_id': 'revokePersonalWifiPassword', 'summary': 'Revoke Personal WiFi Password', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/revokepersonalwifipassword', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'issue_personal_wifi_password', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password', 'operation_id': 'issuePersonalWifiPassword', 'summary': 'Issue Personal WiFi Password', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/issuepersonalwifipassword', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'delete_vouchers', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/hotspot/vouchers', 'operation_id': 'deleteVouchers', 'summary': 'Delete Vouchers', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/deletevouchers', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'list_vouchers', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/hotspot/vouchers', 'operation_id': 'getVouchers', 'summary': 'List Vouchers', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getvouchers', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'generate_vouchers', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/hotspot/vouchers', 'operation_id': 'createVouchers', 'summary': 'Generate Vouchers', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/createvouchers', 'body_schema': '#/components/schemas/Hotspot voucher creation request', 'read_only': False, 'destructive': False, 'idempotent': False},
+    {'name': 'delete_voucher', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/hotspot/vouchers/{voucherId}', 'operation_id': 'deleteVoucher', 'summary': 'Delete Voucher', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/deletevoucher', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'get_voucher_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/hotspot/vouchers/{voucherId}', 'operation_id': 'getVoucher', 'summary': 'Get Voucher Details', 'tag': 'Hotspot', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getvoucher', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_networks', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/networks', 'operation_id': 'getNetworksOverviewPage', 'summary': 'List Networks', 'tag': 'Networks', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getnetworksoverviewpage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'create_network', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/networks', 'operation_id': 'createNetwork', 'summary': 'Create Network', 'tag': 'Networks', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/createnetwork', 'body_schema': '#/components/schemas/Create or update Network', 'read_only': False, 'destructive': False, 'idempotent': False},
+    {'name': 'delete_network', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/networks/{networkId}', 'operation_id': 'deleteNetwork', 'summary': 'Delete Network', 'tag': 'Networks', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/deletenetwork', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'get_network_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/networks/{networkId}', 'operation_id': 'getNetworkDetails', 'summary': 'Get Network Details', 'tag': 'Networks', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getnetworkdetails', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'update_network', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/networks/{networkId}', 'operation_id': 'updateNetwork', 'summary': 'Update Network', 'tag': 'Networks', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/updatenetwork', 'body_schema': '#/components/schemas/Create or update Network', 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'get_network_references', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/networks/{networkId}/references', 'operation_id': 'getNetworkReferences', 'summary': 'Get Network References', 'tag': 'Networks', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getnetworkreferences', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_radius_profiles', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/radius/profiles', 'operation_id': 'getRadiusProfileOverviewPage', 'summary': 'List Radius Profiles', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getradiusprofileoverviewpage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_lags', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/switching/lags', 'operation_id': 'getLagPage', 'summary': 'List LAGs', 'tag': 'Switching', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getlagpage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'get_lag_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/switching/lags/{lagId}', 'operation_id': 'getLag', 'summary': 'Get LAG Details', 'tag': 'Switching', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getlag', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_mc_lag_domains', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/switching/mc-lag-domains', 'operation_id': 'getMcLagDomainPage', 'summary': 'List MC-LAG Domains', 'tag': 'Switching', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getmclagdomainpage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'get_mc_lag_domain', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/switching/mc-lag-domains/{mcLagDomainId}', 'operation_id': 'getMcLagDomain', 'summary': 'Get MC-LAG Domain', 'tag': 'Switching', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getmclagdomain', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_switch_stacks', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/switching/switch-stacks', 'operation_id': 'getSwitchStackPage', 'summary': 'List Switch Stacks', 'tag': 'Switching', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getswitchstackpage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'get_switch_stack', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/switching/switch-stacks/{switchStackId}', 'operation_id': 'getSwitchStack', 'summary': 'Get Switch Stack', 'tag': 'Switching', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getswitchstack', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_traffic_matching_lists', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/traffic-matching-lists', 'operation_id': 'getTrafficMatchingLists', 'summary': 'List Traffic Matching Lists', 'tag': 'Traffic Matching Lists', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/gettrafficmatchinglists', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'create_traffic_matching_list', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/traffic-matching-lists', 'operation_id': 'createTrafficMatchingList', 'summary': 'Create Traffic Matching List', 'tag': 'Traffic Matching Lists', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/createtrafficmatchinglist', 'body_schema': '#/components/schemas/Create or update traffic matching list', 'read_only': False, 'destructive': False, 'idempotent': False},
+    {'name': 'delete_traffic_matching_list', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}', 'operation_id': 'deleteTrafficMatchingList', 'summary': 'Delete Traffic Matching List', 'tag': 'Traffic Matching Lists', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/deletetrafficmatchinglist', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'get_traffic_matching_list', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}', 'operation_id': 'getTrafficMatchingList', 'summary': 'Get Traffic Matching List', 'tag': 'Traffic Matching Lists', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/gettrafficmatchinglist', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'update_traffic_matching_list', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}', 'operation_id': 'updateTrafficMatchingList', 'summary': 'Update Traffic Matching List', 'tag': 'Traffic Matching Lists', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/updatetrafficmatchinglist', 'body_schema': '#/components/schemas/Create or update traffic matching list', 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'list_vpn_servers', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/vpn/servers', 'operation_id': 'getVpnServerPage', 'summary': 'List VPN Servers', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getvpnserverpage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_site_to_site_vpn_tunnels', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/vpn/site-to-site-tunnels', 'operation_id': 'getSiteToSiteVpnTunnelPage', 'summary': 'List Site-To-Site VPN Tunnels', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getsitetositevpntunnelpage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_wan_interfaces', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/wans', 'operation_id': 'getWansOverviewPage', 'summary': 'List WAN Interfaces', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getwansoverviewpage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'list_wifi_broadcasts', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/wifi/broadcasts', 'operation_id': 'getWifiBroadcastPage', 'summary': 'List Wifi Broadcasts', 'tag': 'WiFi Broadcasts', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getwifibroadcastpage', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'create_wifi_broadcast', 'api': 'network', 'method': 'POST', 'path': '/v1/sites/{siteId}/wifi/broadcasts', 'operation_id': 'createWifiBroadcast', 'summary': 'Create Wifi Broadcast', 'tag': 'WiFi Broadcasts', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/createwifibroadcast', 'body_schema': '#/components/schemas/Wifi broadcast create or update', 'read_only': False, 'destructive': False, 'idempotent': False},
+    {'name': 'delete_wifi_broadcast', 'api': 'network', 'method': 'DELETE', 'path': '/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}', 'operation_id': 'deleteWifiBroadcast', 'summary': 'Delete Wifi Broadcast', 'tag': 'WiFi Broadcasts', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/deletewifibroadcast', 'body_schema': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'get_wifi_broadcast_details', 'api': 'network', 'method': 'GET', 'path': '/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}', 'operation_id': 'getWifiBroadcastDetails', 'summary': 'Get Wifi Broadcast Details', 'tag': 'WiFi Broadcasts', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getwifibroadcastdetails', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'update_wifi_broadcast', 'api': 'network', 'method': 'PUT', 'path': '/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}', 'operation_id': 'updateWifiBroadcast', 'summary': 'Update Wifi Broadcast', 'tag': 'WiFi Broadcasts', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/updatewifibroadcast', 'body_schema': '#/components/schemas/Wifi broadcast create or update', 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'cloud_list_devices', 'api': 'cloud', 'method': 'GET', 'path': '/v1/devices', 'operation_id': 'listDevices', 'summary': 'List Devices', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/site-manager/v1.0.0/listdevices', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'cloud_list_hosts', 'api': 'cloud', 'method': 'GET', 'path': '/v1/hosts', 'operation_id': 'listHosts', 'summary': 'List Hosts', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/site-manager/v1.0.0/listhosts', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'cloud_get_host_by_id', 'api': 'cloud', 'method': 'GET', 'path': '/v1/hosts/{id}', 'operation_id': 'getHostByID', 'summary': 'Get Host by ID', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/site-manager/v1.0.0/gethostbyid', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'cloud_get_isp_metrics', 'api': 'cloud', 'method': 'GET', 'path': '/v1/isp-metrics/{type}', 'operation_id': 'getISPMetrics', 'summary': 'Get ISP Metrics', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/site-manager/v1.0.0/getispmetrics', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'cloud_query_isp_metrics', 'api': 'cloud', 'method': 'POST', 'path': '/v1/isp-metrics/{type}/query', 'operation_id': 'queryISPMetrics', 'summary': 'Query ISP Metrics', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/site-manager/v1.0.0/queryispmetrics', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'cloud_list_sd_wan_configs', 'api': 'cloud', 'method': 'GET', 'path': '/v1/sd-wan-configs', 'operation_id': 'listSDWanConfigs', 'summary': 'List SD-WAN Configs', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/site-manager/v1.0.0/listsdwanconfigs', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'cloud_get_sd_wan_config_by_id', 'api': 'cloud', 'method': 'GET', 'path': '/v1/sd-wan-configs/{id}', 'operation_id': 'getSDWanConfigByID', 'summary': 'Get SD-WAN Config by ID', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/site-manager/v1.0.0/getsdwanconfigbyid', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'cloud_get_sd_wan_config_status', 'api': 'cloud', 'method': 'GET', 'path': '/v1/sd-wan-configs/{id}/status', 'operation_id': 'getSDWanConfigStatus', 'summary': 'Get SD-WAN Config Status', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/site-manager/v1.0.0/getsdwanconfigstatus', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'cloud_list_sites', 'api': 'cloud', 'method': 'GET', 'path': '/v1/sites', 'operation_id': 'listSites', 'summary': 'List Sites', 'tag': '', 'spec': 'specs/site-manager-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/site-manager/v1.0.0/listsites', 'body_schema': None, 'read_only': True, 'destructive': False, 'idempotent': True},
 ]
 
 FUNCTIONS = {op['name']: globals()[op['name']] for op in OPERATIONS}

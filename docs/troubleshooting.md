@@ -64,7 +64,16 @@ No password can be issued right now, for example because personal Wi-Fi password
 Check the syntax: `name.like('U*')`, `state.eq('ONLINE')`, `and(type.eq('WIRED'),name.like('pve*'))`. Each list tool's description lists the fields it can filter on and the functions each field allows.
 
 ### Timeouts
-The cloud connector adds a round trip. Raise `UNIFI_TIMEOUT_S` (default 30).
+The cloud connector adds a round trip. Raise `UNIFI_TIMEOUT_S` (default 30, 1 to 600). The server won't start with a value that isn't a whole number in that range, and says so on stderr.
+
+### "The cloud connector couldn't reach the console"
+The connector answered 502, 503 or 504 four times in a row (reads are retried 3 times with backoff). The console is offline, rebooting, or has lost its internet link. `cloud_list_hosts` and unifi.ui.com show its state. Writes aren't retried on these errors, because the change may have reached the console; read the object back before trying again.
+
+### "Rate limited by api.ui.com (429)"
+Every request is retried up to 3 times, waiting as long as `Retry-After` says (at most 30 seconds). If it still fails, wait a minute, or fetch less: a `filter`, smaller pages, or no `all_pages`.
+
+### A list says `truncated`
+`all_pages=true` stops at `UNIFI_MAX_ITEMS` (1,000 by default) so one call can't flood the AI's context. `totalCount` is still the real total. Add a `filter`, call again with the `offset` in the note (Site Manager tools hand back a `nextToken`), or raise `UNIFI_MAX_ITEMS`. `get_site_status` and `search_site` aren't capped, since they return a summary or only the matches.
 
 ## MCP client problems
 
