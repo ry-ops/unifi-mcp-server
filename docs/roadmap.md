@@ -102,11 +102,11 @@ Work happens in this order. Each step is its own pull request and release, so it
 - [x] Update README badges and text, `agent-card.json`, `toolbox.svg` and `safety.svg`
 
 ### 3. 2.3.1: client hardening
-- [ ] `all_pages` gets a `max_items` cap (default about 1,000) and returns `truncated: true` past it; fix `totalCount` when starting from an offset
-- [ ] Retry GETs on 429, 502, 503 and 504 with backoff, and respect `Retry-After`; plain message for "console offline"
-- [ ] Check `UNIFI_TIMEOUT_S` and fail with a clear message
-- [ ] Shorter list-tool descriptions: move the filter-property table to `describe_operation`
-- [ ] CI: `astral-sh/setup-uv` pinned to a SHA
+- [x] `all_pages` stops at `UNIFI_MAX_ITEMS` (default 1,000) and returns `truncated: true` with how to continue; `totalCount` is the real total from any offset, with no extra empty page; full pages use each endpoint's largest page size
+- [x] Retry reads on 429, 502, 503, 504 and dropped connections, and writes on 429 only, with backoff (1, 2, 4 s) and `Retry-After` (at most 30 s); plain messages for an offline console and rate limits
+- [x] Check `UNIFI_TIMEOUT_S` (and the new `UNIFI_MAX_ITEMS`) and fail with a clear message
+- [x] Shorter tool descriptions: filter tables become a field list, `describe_operation` returns `filterable_fields` and the docs link; shorter repeated parameter help. Tool JSON 123 KB → 104 KB, held by a test
+- [x] CI: `astral-sh/setup-uv` pinned to the v10.4.2 commit SHA
 
 ### 4. 3.0.0: safe defaults (breaking)
 - [ ] `UNIFI_READ_ONLY` defaults to `true`; write tools need an explicit `false`.

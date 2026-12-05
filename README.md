@@ -63,7 +63,7 @@
 
 The full list, with each tool's HTTP call and whether it changes anything, is in [docs/commands.md](docs/commands.md). It's generated from the specs, so it always matches the code.
 
-**List tools** take `offset`, `limit` and a `filter` (for example `state.eq('ONLINE')` or `and(type.eq('WIRED'),name.like('pve*'))`), plus `all_pages=true` to fetch everything. **`site_id` is optional** everywhere; leave it out to use the default site.
+**List tools** take `offset`, `limit` and a `filter` (for example `state.eq('ONLINE')` or `and(type.eq('WIRED'),name.like('pve*'))`), plus `all_pages=true` to fetch every page, up to `UNIFI_MAX_ITEMS` (1,000 by default). Past that, the result says `truncated` and how to continue. Each list tool's description names the fields it can filter on; `describe_operation` gives the functions each field allows. **`site_id` is optional** everywhere; leave it out to use the default site.
 
 **Resources** (read-only, by URI): `unifi://health`, `unifi://sites/{site_id}/devices`, `unifi://sites/{site_id}/clients`.
 
@@ -94,7 +94,8 @@ UNIFI_API_KEY=your_api_key
 UNIFI_CONSOLE_ID=   # only needed if your account has more than one console
 UNIFI_SITE_ID=      # only needed if the console has several sites and none is "default"
 UNIFI_READ_ONLY=false
-UNIFI_TIMEOUT_S=30
+UNIFI_TIMEOUT_S=30  # seconds, 1-600
+UNIFI_MAX_ITEMS=1000  # most items all_pages returns
 ```
 
 **4. Check it**
@@ -133,6 +134,7 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 - **36 tools can change your network.** 9 create things (networks, Wi-Fi, firewall zones and policies, ACL rules, DNS policies, traffic matching lists, vouchers) or adopt devices. 27 delete, replace or restart things, or end a guest's access. The **playbooks** tell the AI to read first, fetch the schema, and confirm with you. The **tools themselves don't enforce confirmation**, so keep your MCP client's tool approval on.
 - **Every tool carries MCP hints** (`readOnlyHint`, `destructiveHint`, `idempotentHint`), so clients that respect them can auto-approve reads and stop on the rest.
 - **`UNIFI_READ_ONLY=true`** registers only the 57 tools that can't change anything.
+- **Retries are careful.** Reads are retried up to 3 times on 429, 502, 503 and 504 or a dropped connection, honoring `Retry-After`. Writes are retried only on 429, which means the request wasn't processed, so a change is never sent twice.
 - **Requests only go to `api.ui.com`.** The server refuses any other host, and it encodes path values and rejects ones like `..` or `a/b`, so a crafted ID can't reach a different path behind the cloud connector.
 - **Never commit real keys.** `secrets.env` is git-ignored; the tracked template is `secrets.env.example`.
 
@@ -218,7 +220,7 @@ There's more in [docs/troubleshooting.md](docs/troubleshooting.md) and [docs/net
 
 ## 🗺️ Roadmap
 
-What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. Release notes are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
+What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. Release notes are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
 
 ## 🙏 Credits
 

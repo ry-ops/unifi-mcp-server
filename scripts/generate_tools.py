@@ -10,6 +10,8 @@ import json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from unifi_mcp.filters import strip_filter_table
 OUT = ROOT / "unifi_mcp" / "tools.py"
 COMMANDS = ROOT / "docs" / "commands.md"
 
@@ -50,13 +52,12 @@ READ_ONLY_POSTS = {"queryISPMetrics"}
 DESTRUCTIVE_POSTS = {"executeAdoptedDeviceAction", "executePortAction", "executeConnectedClientAction",
                      "issuePersonalWifiPassword"}
 
-FILTER_HELP = ("Filter expression, e.g. name.like('U*'), state.eq('ONLINE'), "
-               "and(type.eq('WIRED'),name.like('pve*')). Combine with and(), or(), not(); "
-               "the fields and functions each endpoint allows are listed in its description.")
+# These repeat on every list tool, and the AI reads every tool on every turn, so keep them short.
+FILTER_HELP = "Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description."
 
 PARAM_HELP = {
-    "siteId": "Site ID (UUID). Leave empty to use the default site.",
-    "offset": "Number of items to skip.",
+    "siteId": "Site ID; empty for the default site.",
+    "offset": "Items to skip.",
     "limit": "Page size.",
     "filter": FILTER_HELP,
     "force": "Delete even if other objects still reference it.",
@@ -66,7 +67,8 @@ PARAM_HELP = {
 }
 
 def clean(text: str) -> str:
-    """Spec descriptions carry HTML (<details>, <br/>); keep the text and tables."""
+    """Spec descriptions carry HTML (<details>, <br/>). The filter table is cut to a field list."""
+    text = strip_filter_table(text)
     text = re.sub(r"<br\s*/?>", " ", text)
     text = re.sub(r"</?(details|summary)>", " ", text)
     text = text.replace("Filterable properties (click to expand)", "Filterable properties:")
@@ -202,7 +204,8 @@ def render() -> str:
                             "Fields are listed in the tool description; describe_operation returns the full schema.')]")
         paged = method == "GET" and any(a in ("offset", "nextToken") for a, _ in query_args)
         if paged:
-            optional.append("all_pages: Annotated[bool, Field(description='Fetch every page and return them together.')] = False")
+            optional.append("all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False")
+        page_max = next((p.get("schema", {}).get("maximum") for p in params if p["name"] == "limit"), None)
 
         h = hints(method, op_id)
         doc = [op["summary"].rstrip(".") + "."]
@@ -212,7 +215,6 @@ def render() -> str:
         if body_schema is not None:
             doc.append("Body fields (* = required):")
             doc.extend(body_outline(spec, body_schema))
-        doc.append(f"Docs: {docs}/{op_id.lower()}")
 
         call = "network_call" if api == "network" else "cloud_call"
         path_dict = ", ".join(f"{n!r}: {a}" for n, a in path_args)
@@ -221,11 +223,13 @@ def render() -> str:
         out.append('    """' + "\n    ".join(line.replace('"""', "'''").replace("\\", "\\\\") for line in doc) + '\n    """')
         out.append(f"    return {call}({method!r}, {path!r}, {{{path_dict}}}, {{{query_dict}}}"
                    + (", body" if body_schema is not None else "")
-                   + (", all_pages=all_pages" if paged else "") + ")")
+                   + (", all_pages=all_pages" if paged else "")
+                   + (f", page_max={page_max}" if paged and page_max and api == "network" else "") + ")")
         out.append("")
         registry.append({
             "name": name, "api": api, "method": method, "path": path, "operation_id": op_id,
             "summary": op["summary"], "tag": (op.get("tags") or [""])[0], "spec": spec_file,
+            "docs": f"{docs}/{op_id.lower()}",
             "body_schema": body_ref, **h,
         })
 
