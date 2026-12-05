@@ -78,6 +78,9 @@ Every request is retried up to 3 times, waiting as long as `Retry-After` says (a
 ### "Not deleted. force=true would delete ..."
 `delete_network` and `delete_wifi_broadcast` don't delete on the first `force=true` call. The error lists what still uses the object and gives a `confirm_force` code. Show the list to the user; if they agree, call again with the same arguments plus that code. If the references change in between, the code stops matching and you get a fresh list.
 
+### "Not done. Restarting ... takes down ..." or "Port ... is powering a device"
+Since 3.2.0, restarting the gateway or a device other devices uplink through, and power-cycling a powered PoE port on a switch other devices uplink through, need confirming. The message lists what would go offline (and, for a port, the devices it could be powering: the API reports each device's uplink but not which port it's on) and gives a `confirm_impact` code. Show the list to the user; if they agree, call again with the same arguments plus that code. If the topology changes in between, you get a fresh code. "Couldn't read the device topology" means the check itself failed, so nothing was sent.
+
 ### "force=true needs the list of what uses network ..."
 The console couldn't return the network's references. On Network 11.1.61 `get_network_references` answers 500 for some networks (seen on the default network and one VLAN). The guard won't force a delete it can't check. Delete without `force` to let the console check references itself, or remove what uses the network first.
 

@@ -31,8 +31,8 @@ List tools return 25 items by default. Ask for "all of them" and the AI passes `
 
 | Ask | Tools |
 |---|---|
-| "Restart the laundry AP." | `search_site` → `execute_adopted_device_action` `{"action": "RESTART"}` |
-| "Power-cycle the camera on switch port 7." | `get_adopted_device_details` → `execute_port_action` with `port_idx` 7, `{"action": "POWER_CYCLE"}` |
+| "Restart the laundry AP." | `search_site` → `execute_adopted_device_action` `{"action": "RESTART"}`; for the gateway or a device others uplink through, the first call returns what would go offline and a `confirm_impact` code to send back once you agree |
+| "Power-cycle the camera on switch port 7." | `get_adopted_device_details` → `execute_port_action` with `port_idx` 7, `{"action": "POWER_CYCLE"}`; if access points or switches uplink through that switch, the first call lists them (the API can't say which is on port 7) and returns a `confirm_impact` code |
 | "Give the guest laptop an hour online." | `list_connected_clients` → `execute_client_action` `{"action": "AUTHORIZE_GUEST_ACCESS", "timeLimitMinutes": 60}` |
 | "Make 10 one-day vouchers." | `generate_vouchers` (check the fields with `describe_operation`) |
 | "Kick everyone in room 101 off the Hotspot." | `list_hotspot_guests` with `guestDetails.roomNumber.eq('101')` → confirm → `end_hotspot_guest_access_by_filter` with the same filter, repeated until `unauthorizedGuestDeviceCount` is 0 |

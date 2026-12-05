@@ -143,8 +143,12 @@ A helper tool (`unifi_mcp/audit.py`) and a prompt of the same name. Checked live
 - [ ] Later: which zone pairs a user-defined policy actually opens or closes (needs policy order and filter overlap, not just the catch-all)
 
 ### 8. 3.2.0: blast-radius checks
-- [ ] `restart_device`: warn when the device is the gateway (cuts the cloud connector) or carries other devices' uplinks.
-- [ ] Power-cycle: check what's on the port first, and refuse an AP or switch uplink without explicit confirmation.
+Built from the uplink tree: every adopted device reports the device it uplinks to (`uplink.deviceId`), and the gateway has none. Clients report `uplinkDeviceId`. Checked live as a dry run (impact only, nothing sent): the gateway restart lists all 7 devices, the switch 6, a U6+ its mesh AP and a UDB, and leaf devices go straight through.
+- [x] `execute_adopted_device_action` RESTART: the gateway (cuts the cloud connector) or a device others uplink through refuses first with what goes offline, how many clients connect through it, and a `confirm_impact` code
+- [x] `execute_port_action` POWER_CYCLE: a port whose PoE is delivering power, on a switch other devices uplink through, refuses first with the candidates. The API doesn't say which device is on which port, so every device uplinking through that switch is listed. Ports not delivering power, and switches with nothing behind them, go straight through
+- [x] Fails closed: if the topology can't be read, nothing is sent
+- [x] CI: `pip-audit` scans the locked dependencies for CVEs on every pull request, on push to main and weekly (`.github/workflows/security.yml`)
+- [ ] Later: narrow port candidates if the API starts reporting the uplink port (LLDP); ask Ubiquiti
 
 ### 9. 3.3.0: Protect API v7.4.114
 - [ ] Generator: fallback operation ID from method and path when `operationId` is missing; per-API docs-link format
