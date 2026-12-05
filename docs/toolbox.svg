@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 650" width="960" height="650" role="img" aria-labelledby="t d">
-  <title id="t">The UniFi MCP toolbox: 87 tools, 3 resources, 4 playbooks</title>
-  <desc id="d">The server's 87 tools: 5 helpers, 73 tools covering every UniFi Network API v11.0.97 operation in 13 groups, and 9 Site Manager tools. 50 tools only read and 32 can change things, 23 of them disruptively; UNIFI_READ_ONLY=true leaves 55 tools that cannot change anything. Every call goes to api.ui.com with one key and reaches the console through the cloud connector. The change-firewall-safely playbook walks an AI through reading zones and policies, fetching the exact schema, confirming the JSON with you, creating the policy, and checking where it landed in the ordering.</desc>
+  <title id="t">The UniFi MCP toolbox: 93 tools, 3 resources, 4 playbooks</title>
+  <desc id="d">The server's 93 tools: 5 helpers, 79 tools covering every UniFi Network API v11.1.61 operation in 13 groups, and 9 Site Manager tools. 52 tools only read and 36 can change things, 27 of them disruptively; UNIFI_READ_ONLY=true leaves 57 tools that cannot change anything. Every call goes to api.ui.com with one key and reaches the console through the cloud connector. The change-firewall-safely playbook walks an AI through reading zones and policies, fetching the exact schema, confirming the JSON with you, creating the policy, and checking where it landed in the ordering.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; fill: #e6ebf5; }
     .muted { fill: #8b96ad; }
@@ -26,17 +26,17 @@
   <text x="30" y="78" font-size="15" class="muted">One tool for every UniFi Network API call, a few helpers, and playbooks that tell an AI how to use them safely.</text>
 
   <!-- tools -->
-  <text x="30" y="106" font-size="11" font-weight="700" class="muted" letter-spacing=".1em">87 TOOLS</text>
+  <text x="30" y="106" font-size="11" font-weight="700" class="muted" letter-spacing=".1em">93 TOOLS</text>
   <g class="g0"><rect x="30" y="118" width="290" height="109" rx="12" fill="#3ec7ff" fill-opacity=".1" stroke="#3ec7ff" stroke-opacity=".6"/><text x="44" y="138" font-size="14" font-weight="700">Helpers</text><text x="306" y="139" text-anchor="end" font-size="16" font-weight="800" style="fill:#3ec7ff">5</text><text x="44" y="156" font-size="10.5" class="mono" style="fill:#3ec7ff" opacity=".9">unifi_health</text><text x="44" y="171" font-size="10.5" class="mono" style="fill:#3ec7ff" opacity=".9">get_site_status</text><text x="44" y="186" font-size="10.5" class="mono" style="fill:#3ec7ff" opacity=".9">search_site</text><text x="44" y="201" font-size="10.5" class="mono" style="fill:#3ec7ff" opacity=".9">list_operations</text><text x="44" y="216" font-size="10.5" class="mono" style="fill:#3ec7ff" opacity=".9">describe_operation</text></g>
-  <g class="g1"><rect x="30" y="235" width="290" height="250" rx="12" fill="#b58cff" fill-opacity=".1" stroke="#b58cff" stroke-opacity=".6"/><text x="44" y="255" font-size="14" font-weight="700">Network API v11.0.97</text><text x="306" y="256" text-anchor="end" font-size="16" font-weight="800" style="fill:#b58cff">73</text><text x="44" y="273" font-size="11" class="muted">Every operation in the spec, by group:</text>
+  <g class="g1"><rect x="30" y="235" width="290" height="250" rx="12" fill="#b58cff" fill-opacity=".1" stroke="#b58cff" stroke-opacity=".6"/><text x="44" y="255" font-size="14" font-weight="700">Network API v11.1.61</text><text x="306" y="256" text-anchor="end" font-size="16" font-weight="800" style="fill:#b58cff">79</text><text x="44" y="273" font-size="11" class="muted">Every operation in the spec, by group:</text>
     <text x="44" y="297" font-size="11" class="mono" style="fill:#d4bfff">Firewall</text><text x="168" y="297" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">13</text>
-    <text x="44" y="319" font-size="11" class="mono" style="fill:#d4bfff">Devices</text><text x="168" y="319" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">8</text>
-    <text x="44" y="341" font-size="11" class="mono" style="fill:#d4bfff">Supporting</text><text x="168" y="341" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">8</text>
-    <text x="44" y="363" font-size="11" class="mono" style="fill:#d4bfff">ACL rules</text><text x="168" y="363" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">7</text>
-    <text x="44" y="385" font-size="11" class="mono" style="fill:#d4bfff">Networks</text><text x="168" y="385" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">6</text>
-    <text x="44" y="407" font-size="11" class="mono" style="fill:#d4bfff">Switching</text><text x="168" y="407" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">6</text>
-    <text x="44" y="429" font-size="11" class="mono" style="fill:#d4bfff">DNS policies</text><text x="168" y="429" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">5</text>
-    <text x="186" y="297" font-size="11" class="mono" style="fill:#d4bfff">Hotspot</text><text x="306" y="297" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">5</text>
+    <text x="44" y="319" font-size="11" class="mono" style="fill:#d4bfff">Hotspot</text><text x="168" y="319" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">11</text>
+    <text x="44" y="341" font-size="11" class="mono" style="fill:#d4bfff">Devices</text><text x="168" y="341" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">8</text>
+    <text x="44" y="363" font-size="11" class="mono" style="fill:#d4bfff">Supporting</text><text x="168" y="363" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">8</text>
+    <text x="44" y="385" font-size="11" class="mono" style="fill:#d4bfff">ACL rules</text><text x="168" y="385" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">7</text>
+    <text x="44" y="407" font-size="11" class="mono" style="fill:#d4bfff">Networks</text><text x="168" y="407" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">6</text>
+    <text x="44" y="429" font-size="11" class="mono" style="fill:#d4bfff">Switching</text><text x="168" y="429" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">6</text>
+    <text x="186" y="297" font-size="11" class="mono" style="fill:#d4bfff">DNS policies</text><text x="306" y="297" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">5</text>
     <text x="186" y="319" font-size="11" class="mono" style="fill:#d4bfff">Traffic lists</text><text x="306" y="319" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">5</text>
     <text x="186" y="341" font-size="11" class="mono" style="fill:#d4bfff">Wi-Fi</text><text x="306" y="341" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">5</text>
     <text x="186" y="363" font-size="11" class="mono" style="fill:#d4bfff">Clients</text><text x="306" y="363" text-anchor="end" font-size="11" font-weight="700" style="fill:#b58cff">3</text>
@@ -46,14 +46,14 @@
   <g class="g2"><rect x="30" y="493" width="290" height="115" rx="12" fill="#3ddc84" fill-opacity=".1" stroke="#3ddc84" stroke-opacity=".6"/><text x="44" y="513" font-size="14" font-weight="700">Site Manager (cloud)</text><text x="306" y="514" text-anchor="end" font-size="16" font-weight="800" style="fill:#3ddc84">9</text><text x="44" y="531" font-size="10.5" class="mono" style="fill:#3ddc84" opacity=".9">cloud_list_hosts · cloud_get_host_by_id</text><text x="44" y="546" font-size="10.5" class="mono" style="fill:#3ddc84" opacity=".9">cloud_list_sites · cloud_list_devices</text><text x="44" y="561" font-size="10.5" class="mono" style="fill:#3ddc84" opacity=".9">cloud_get_isp_metrics</text><text x="44" y="576" font-size="10.5" class="mono" style="fill:#3ddc84" opacity=".9">cloud_query_isp_metrics</text><text x="44" y="591" font-size="10.5" class="mono" style="fill:#3ddc84" opacity=".9">cloud_*_sd_wan_config* (3)</text></g>
 
   <!-- safety, resources, path -->
-  <text x="340" y="106" font-size="11" font-weight="700" class="muted" letter-spacing=".1em">50 READ · 32 CHANGE</text>
+  <text x="340" y="106" font-size="11" font-weight="700" class="muted" letter-spacing=".1em">52 READ · 36 CHANGE</text>
   <g class="rs"><rect x="340" y="118" width="280" height="490" rx="12" fill="#10283a" fill-opacity=".6" stroke="#3ec7ff" stroke-opacity=".5"/>
     <text x="352" y="142" font-size="12" class="muted">Every tool carries MCP safety hints:</text>
-    <rect x="352" y="156" width="156" height="14" rx="4" fill="#3ddc84"/><rect x="508" y="156" width="28" height="14" fill="#ffb02e"/><rect x="536" y="156" width="72" height="14" rx="4" fill="#ff5c8a"/>
-    <circle cx="358" cy="190" r="5" fill="#3ddc84"/><text x="372" y="194" font-size="12">50 only read</text>
+    <rect x="352" y="156" width="151" height="14" rx="4" fill="#3ddc84"/><rect x="503" y="156" width="26" height="14" fill="#ffb02e"/><rect x="529" y="156" width="79" height="14" rx="4" fill="#ff5c8a"/>
+    <circle cx="358" cy="190" r="5" fill="#3ddc84"/><text x="372" y="194" font-size="12">52 only read</text>
     <circle cx="358" cy="212" r="5" fill="#ffb02e"/><text x="372" y="216" font-size="12">9 create or adopt</text>
-    <circle cx="358" cy="234" r="5" fill="#ff5c8a"/><text x="372" y="238" font-size="12">23 delete, replace or restart</text>
-    <text x="352" y="266" font-size="11" class="mono" style="fill:#a8e4ff">UNIFI_READ_ONLY=true</text><text x="352" y="284" font-size="11.5" class="muted">registers 55 tools; none can change anything</text>
+    <circle cx="358" cy="234" r="5" fill="#ff5c8a"/><text x="372" y="238" font-size="12">27 delete, replace or restart</text>
+    <text x="352" y="266" font-size="11" class="mono" style="fill:#a8e4ff">UNIFI_READ_ONLY=true</text><text x="352" y="284" font-size="11.5" class="muted">registers 57 tools; none can change anything</text>
     <line x1="352" y1="306" x2="608" y2="306" stroke="#3ec7ff" stroke-opacity=".3"/>
     <text x="352" y="328" font-size="11" font-weight="700" class="muted" letter-spacing=".08em">3 RESOURCES · READ-ONLY</text>
     <text x="352" y="352" font-size="11" class="mono" style="fill:#a8e4ff">unifi://health</text><text x="352" y="374" font-size="11" class="mono" style="fill:#a8e4ff">unifi://sites/{id}/devices</text><text x="352" y="396" font-size="11" class="mono" style="fill:#a8e4ff">unifi://sites/{id}/clients</text>

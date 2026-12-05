@@ -17,10 +17,12 @@ import unifi_mcp.client as uc
 import unifi_mcp.tools as unifi_tools
 import main
 
-SPECS = {
-    "network": ROOT / "specs/network-v11.0.97.openapi.json",
-    "cloud": ROOT / "specs/site-manager-v1.0.0.openapi.json",
-}
+sys.path.insert(0, str(ROOT / "scripts"))
+import generate_tools
+
+# The generator's spec list is the only place the bundled spec files are named
+SPECS = {e["api"]: ROOT / e["file"] for e in generate_tools.SPECS}
+VERSIONS = {e["api"]: generate_tools.spec_version(e) for e in generate_tools.SPECS}
 
 class FakeResponse:
     status_code, reason, text = 200, "OK", '{"data": [], "count": 0, "totalCount": 0}'
@@ -52,15 +54,15 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(len(tools), len(unifi_tools.OPERATIONS), "two tools share an operation")
 
     def test_network_operation_count(self):
-        self.assertEqual(sum(o["api"] == "network" for o in unifi_tools.OPERATIONS), 73)
+        self.assertEqual(sum(o["api"] == "network" for o in unifi_tools.OPERATIONS),
+                         len(list(spec_operations("network"))))
+        self.assertTrue(all(VERSIONS["network"] in o["spec"] for o in unifi_tools.OPERATIONS if o["api"] == "network"))
 
     def test_generated_file_is_current(self):
         r = subprocess.run([sys.executable, str(ROOT / "scripts/generate_tools.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr or r.stdout)
 
     def test_registered_tools_match_commands_md(self):
-        sys.path.insert(0, str(ROOT / "scripts"))
-        import generate_tools
         names = {t.name for t in asyncio.run(main.mcp.list_tools())}
         expected = {o["name"] for o in unifi_tools.OPERATIONS} | {n for n, _ in generate_tools.HELPERS}
         self.assertEqual(names, expected)
@@ -119,6 +121,10 @@ class SafetyTest(unittest.TestCase):
         self.assertTrue(ops["execute_adopted_device_action"]["destructive"])
         self.assertTrue(ops["cloud_query_isp_metrics"]["read_only"])
         self.assertFalse(ops["create_network"]["read_only"])
+        # A new personal WiFi password locks out the old one within seconds
+        self.assertTrue(ops["issue_personal_wifi_password"]["destructive"])
+        self.assertTrue(ops["end_hotspot_guest_access_by_filter"]["destructive"])
+        self.assertTrue(ops["list_hotspot_guests"]["read_only"])
 
     def test_requests_stay_on_api_ui_com(self):
         with self.assertRaises(uc.UniFiHTTPError):
@@ -135,6 +141,33 @@ class SafetyTest(unittest.TestCase):
         self.assertEqual(set(body["variants"]), {"GATEWAY", "SWITCH", "UNMANAGED"})
         self.assertIn("ipv4Configuration", json.dumps(body["variants"]["GATEWAY"]))
         self.assertLess(len(json.dumps(main.describe_operation("create_firewall_policy"))), 60000)
+
+class DocsTest(unittest.TestCase):
+    """Counts and versions in the README and agent card follow the generated tools."""
+    def counts(self):
+        ops = unifi_tools.OPERATIONS
+        network = sum(o["api"] == "network" for o in ops)
+        read_only = sum(o["read_only"] for o in ops)
+        return {
+            "total": len(ops) + len(generate_tools.HELPERS),
+            "network": network,
+            "read_only_registered": read_only + len(generate_tools.HELPERS),
+            "can_change": len(ops) - read_only,
+        }
+
+    def test_readme_counts_and_version(self):
+        c, readme = self.counts(), (ROOT / "README.md").read_text()
+        self.assertIn(f"badge/tools-{c['total']}-", readme)
+        self.assertIn(f"Network%20API-{c['network']}%2F{c['network']}%20calls", readme)
+        self.assertIn(f"every one of its {c['network']} calls", readme)
+        self.assertIn(f"One tool for each of the {c['network']} operations in the UniFi Network API v{VERSIONS['network']}", readme)
+        self.assertIn(f"**{c['can_change']} tools can change your network.**", readme)
+        self.assertIn(f"registers only the {c['read_only_registered']} tools", readme)
+
+    def test_agent_card_counts_and_version(self):
+        c, card = self.counts(), json.loads((ROOT / "docs/agent-card.json").read_text())
+        self.assertIn(f"each of the {c['network']} UniFi Network API v{VERSIONS['network']} operations", card["description"])
+        self.assertIn(f"https://developer.ui.com/network/v{VERSIONS['network']}/openapi.json", json.dumps(card))
 
 if __name__ == "__main__":
     unittest.main()

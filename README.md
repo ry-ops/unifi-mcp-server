@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/tools-87-1f7cff" alt="87 tools">
-  <img src="https://img.shields.io/badge/Network%20API-73%2F73%20calls-3ec7ff" alt="All 73 Network API calls">
+  <img src="https://img.shields.io/badge/tools-93-1f7cff" alt="93 tools">
+  <img src="https://img.shields.io/badge/Network%20API-79%2F79%20calls-3ec7ff" alt="All 79 Network API calls">
   <img src="https://img.shields.io/badge/playbooks-4-b58cff" alt="4 prompt playbooks">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.12+-3ddc84" alt="Python 3.12+"></a>
   <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-FastMCP-ff8a5c" alt="MCP"></a>
@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b96ad" alt="MIT"></a>
 </p>
 
-<p align="center"><b>Ask your UniFi network anything.</b> An MCP server that gives Claude, or any MCP client, the whole UniFi Network API, every one of its 73 calls, through UniFi's cloud at <code>api.ui.com</code>. One API key from unifi.ui.com, no VPN, no console IP.</p>
+<p align="center"><b>Ask your UniFi network anything.</b> An MCP server that gives Claude, or any MCP client, the whole UniFi Network API, every one of its 79 calls, through UniFi's cloud at <code>api.ui.com</code>. One API key from unifi.ui.com, no VPN, no console IP.</p>
 
 <p align="center">
   <a href="#what">What it does</a> ·
@@ -31,11 +31,11 @@
 
 ## ✨ What it does
 
-- 🌐 **Covers the whole Network API.** One tool for each of the 73 operations in the UniFi Network API v11.0.97: devices, clients, networks, Wi-Fi, firewall zones and policies, ACL rules, DNS policies, traffic matching lists, hotspot vouchers, switching, VPN and WAN.
+- 🌐 **Covers the whole Network API.** One tool for each of the 79 operations in the UniFi Network API v11.1.61: devices, clients, networks, Wi-Fi, firewall zones and policies, ACL rules, DNS policies, traffic matching lists, hotspot vouchers and guests, switching, VPN and WAN.
 - ☁️ **Works from anywhere.** Every call goes to `api.ui.com` with your API key and reaches the console through UniFi's cloud connector. The server finds your console and site by itself.
 - 🛰️ **Sees your whole account.** 9 Site Manager tools list your consoles, sites and devices, ISP metrics, and SD-WAN configs.
 - 🔎 **Has shortcuts for common questions.** `get_site_status` sums up a site in one call, `search_site` finds a client or device by name, MAC or IP, and `describe_operation` returns the exact request schema before a create or update.
-- ✅ **Tested on a real console.** All 82 API tools have been run against a UniFi Dream Machine Pro through the cloud. Write tools created, changed and deleted test objects; restart and power-cycle tools were sent a made-up ID so nothing rebooted.
+- ✅ **Tested on a real console.** All 88 API tools have been run against a UniFi Dream Machine Pro through the cloud. Write tools created, changed and deleted test objects; restart, power-cycle and guest-access tools were sent a made-up ID so nothing rebooted and no one was cut off.
 - 🛡️ **Knows what's risky.** Every tool is marked read-only, write or destructive, and `UNIFI_READ_ONLY=true` turns off everything that could change your network.
 
 **Ask things like:**
@@ -52,13 +52,13 @@
 ## 🧰 The toolbox
 
 <p align="center">
-  <img src="docs/toolbox.svg" width="100%" alt="87 tools: 5 helpers, 73 Network API tools in 13 groups, and 9 Site Manager tools. 50 only read, 9 create, 23 delete, replace or restart. 3 read-only resources, one path through api.ui.com and the cloud connector, and the change-firewall-safely playbook stepping through read, schema, confirm, act, check.">
+  <img src="docs/toolbox.svg" width="100%" alt="93 tools: 5 helpers, 79 Network API tools in 13 groups, and 9 Site Manager tools. 52 only read, 9 create, 27 delete, replace or restart. 3 read-only resources, one path through api.ui.com and the cloud connector, and the change-firewall-safely playbook stepping through read, schema, confirm, act, check.">
 </p>
 
 | Group | Tools |
 |---|---|
 | **Helpers** (5) | `unifi_health`, `get_site_status`, `search_site`, `list_operations`, `describe_operation` |
-| **Network API** (73) | Every operation in the spec, named after it: `list_adopted_devices`, `execute_port_action`, `list_connected_clients`, `create_network`, `update_wifi_broadcast`, `create_firewall_policy`, `reorder_user_defined_acl_rules`, `generate_vouchers`, `list_wan_interfaces`, … |
+| **Network API** (79) | Every operation in the spec, named after it: `list_adopted_devices`, `execute_port_action`, `list_connected_clients`, `create_network`, `update_wifi_broadcast`, `create_firewall_policy`, `reorder_user_defined_acl_rules`, `generate_vouchers`, `list_hotspot_guests`, `list_wan_interfaces`, … |
 | **Site Manager** (9) | `cloud_list_hosts`, `cloud_get_host_by_id`, `cloud_list_sites`, `cloud_list_devices`, `cloud_get_isp_metrics`, `cloud_query_isp_metrics`, `cloud_list_sd_wan_configs`, `cloud_get_sd_wan_config_by_id`, `cloud_get_sd_wan_config_status` |
 
 The full list, with each tool's HTTP call and whether it changes anything, is in [docs/commands.md](docs/commands.md). It's generated from the specs, so it always matches the code.
@@ -127,16 +127,16 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 ## 🔒 Safety
 
 <p align="center">
-  <img src="docs/safety.svg" width="100%" alt="87 tool tiles: 55 that only read, 9 that create or adopt, and 23 that delete, replace or restart. When UNIFI_READ_ONLY switches to true, the 32 tiles that can change the network fade out and the count drops from 87 tools to 55.">
+  <img src="docs/safety.svg" width="100%" alt="93 tool tiles: 57 that only read, 9 that create or adopt, and 27 that delete, replace or restart. When UNIFI_READ_ONLY switches to true, the 36 tiles that can change the network fade out and the count drops from 93 tools to 57.">
 </p>
 
-- **32 tools can change your network.** 9 create things (networks, Wi-Fi, firewall zones and policies, ACL rules, DNS policies, traffic matching lists, vouchers) or adopt devices. 23 delete, replace or restart things. The **playbooks** tell the AI to read first, fetch the schema, and confirm with you. The **tools themselves don't enforce confirmation**, so keep your MCP client's tool approval on.
+- **36 tools can change your network.** 9 create things (networks, Wi-Fi, firewall zones and policies, ACL rules, DNS policies, traffic matching lists, vouchers) or adopt devices. 27 delete, replace or restart things, or end a guest's access. The **playbooks** tell the AI to read first, fetch the schema, and confirm with you. The **tools themselves don't enforce confirmation**, so keep your MCP client's tool approval on.
 - **Every tool carries MCP hints** (`readOnlyHint`, `destructiveHint`, `idempotentHint`), so clients that respect them can auto-approve reads and stop on the rest.
-- **`UNIFI_READ_ONLY=true`** registers only the 55 tools that can't change anything.
+- **`UNIFI_READ_ONLY=true`** registers only the 57 tools that can't change anything.
 - **Requests only go to `api.ui.com`.** The server refuses any other host, and it encodes path values and rejects ones like `..` or `a/b`, so a crafted ID can't reach a different path behind the cloud connector.
 - **Never commit real keys.** `secrets.env` is git-ignored; the tracked template is `secrets.env.example`.
 
-**How the tools were tested.** Every API tool has been run against a UniFi Dream Machine Pro through the cloud. The tools that change a network created, changed and deleted `mcp-test-*` objects, with the network and Wi-Fi created disabled. Restart, power-cycle, client and adoption actions were sent a made-up ID, so the console refused them and nothing rebooted.
+**How the tools were tested.** Every API tool has been run against a UniFi Dream Machine Pro through the cloud. The tools that change a network created, changed and deleted `mcp-test-*` objects, with the network and Wi-Fi created disabled. Restart, power-cycle, client and adoption actions were sent a made-up ID, so the console refused them and nothing rebooted. The 6 hotspot guest tools added in 2.3.0 were checked on Network 11.1.61: the reads returned the live guest list, and ending access, issuing and revoking a personal Wi-Fi password were sent a made-up guest ID and refused with 404.
 
 <p align="center">
   <img src="docs/live-test.svg" width="100%" alt="A replay of the live test of all 32 tools that change a network, on a UniFi Dream Machine Pro running Network 11.0.83. Each create adds an mcp-test object to the site map; updates follow; restart, power-cycle, client, adopt and unadopt actions are sent to an unknown ID and refused with 404 while every real device stays online; the deletes remove every test object. 32 of 32 passed and nothing was left behind.">
@@ -148,9 +148,9 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 
 The tools are generated from the OpenAPI specs in [`specs/`](specs), copied unchanged from [developer.ui.com](https://developer.ui.com/llms.txt).
 
-1. Download the new `openapi.json` into `specs/` and point `SPECS` in [`scripts/generate_tools.py`](scripts/generate_tools.py) at it.
-2. Run `python3 scripts/generate_tools.py`. It rewrites `unifi_mcp/tools.py` and `docs/commands.md`.
-3. Run `uv run python -m unittest discover -s tests`. The tests fail if any operation in the spec lacks a tool or a tool sends the wrong request.
+1. Download the new `openapi.json` into `specs/` as `<api>-v<version>.openapi.json` and point `SPECS` in [`scripts/generate_tools.py`](scripts/generate_tools.py) at it. That list is the only place spec files are named; the version comes from the spec itself.
+2. Run `python3 scripts/generate_tools.py`. It rewrites `unifi_mcp/tools.py`, `docs/commands.md` and `docs/safety.svg`.
+3. Run `uv run python -m unittest discover -s tests`. The tests fail if any operation in the spec lacks a tool, a tool sends the wrong request, or the counts and versions in this README or `docs/agent-card.json` no longer match the tools. `docs/toolbox.svg` is drawn by hand; update its counts too.
 
 CI runs the same tests and checks that the generated files match the specs.
 
@@ -164,7 +164,7 @@ CI runs the same tests and checks that the generated files match the specs.
 | `unifi_mcp/client.py` | HTTP client for `api.ui.com`: auth, console and site discovery, pagination, path checks |
 | `unifi_mcp/tools.py` | One function per API operation, **generated**; don't edit by hand |
 | `specs/` | The OpenAPI specs the tools are generated from |
-| `scripts/generate_tools.py` | Generates `unifi_mcp/tools.py` and `docs/commands.md` from `specs/` |
+| `scripts/generate_tools.py` | Generates `unifi_mcp/tools.py`, `docs/commands.md` and `docs/safety.svg` from `specs/` |
 | `tests/` | Offline tests, no network or key needed |
 | `docs/` | Command reference, playbook, troubleshooting, roadmap, agent card, README images, social preview |
 
@@ -218,7 +218,7 @@ There's more in [docs/troubleshooting.md](docs/troubleshooting.md) and [docs/net
 
 ## 🗺️ Roadmap
 
-What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.2.0** moves to Network API v11.0.97: firewall policies gain `reportFlowEnabled`, and Wi-Fi radios report `txPowerMode` and the 0.9 GHz (802.11ah) band. Release notes are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
+What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. Release notes are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
 
 ## 🙏 Credits
 

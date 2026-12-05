@@ -2391,11 +2391,11 @@
       "Firewall policy network filter": {
         "properties": {
           "matchOpposite": {
-            "description": "Match on all Networks except the selected.",
+            "description": "Match on all Networks except the selected.\nNot supported for the External destination zone.",
             "type": "boolean"
           },
           "networkIds": {
-            "description": "Array of Network IDs to match.",
+            "description": "Array of Network IDs to match.\nFor the External destination zone, use the WAN and VPN client network IDs listed in that zone's `networkIds`.",
             "items": {
               "format": "uuid",
               "type": "string"
@@ -2771,6 +2771,7 @@
       "Firewall policy source traffic filter": {
         "discriminator": {
           "mapping": {
+            "DOMAIN": "#/components/schemas/IntegrationFirewallPolicySourceDomainFilterDto",
             "IPV6_IID": "#/components/schemas/IntegrationFirewallPolicySourceIpv6IidFilterDto",
             "IP_ADDRESS": "#/components/schemas/IntegrationFirewallPolicySourceIpAddressFilterDto",
             "MAC_ADDRESS": "#/components/schemas/IntegrationFirewallPolicySourceMacAddressFilterDto",
@@ -3303,6 +3304,11 @@
           },
           "usage": {
             "$ref": "#/components/schemas/Guest authorization usage details"
+          },
+          "voucherId": {
+            "description": "(Optional) ID of the Hotspot voucher the guest signed in with",
+            "format": "uuid",
+            "type": "string"
           }
         },
         "required": [
@@ -3336,6 +3342,136 @@
           "durationSec",
           "rxBytes",
           "txBytes"
+        ],
+        "type": "object"
+      },
+      "Hotspot guest": {
+        "properties": {
+          "authorization": {
+            "$ref": "#/components/schemas/Guest authorization details"
+          },
+          "guestDetails": {
+            "$ref": "#/components/schemas/Hotspot guest details",
+            "description": "(Optional) what the guest entered on the Hotspot portal; left out when nothing was entered"
+          },
+          "id": {
+            "description": "ID of the guest authorization",
+            "format": "uuid",
+            "type": "string"
+          },
+          "macAddress": {
+            "description": "MAC address of the guest's device, in lowercase",
+            "example": "ba:42:8b:0d:f4:9c",
+            "type": "string"
+          },
+          "personalWifiPassword": {
+            "$ref": "#/components/schemas/Hotspot guest personal WiFi password",
+            "description": "(Optional) the guest's own WiFi password, when personal WiFi passwords are on"
+          }
+        },
+        "required": [
+          "authorization",
+          "id",
+          "macAddress"
+        ],
+        "type": "object"
+      },
+      "Hotspot guest details": {
+        "properties": {
+          "email": {
+            "description": "(Optional) email address the guest entered on the Hotspot portal; for admin API keys only, and only when\nthe site's guest data consent allows sharing it",
+            "example": "jane.doe@example.com",
+            "type": "string"
+          },
+          "firstName": {
+            "description": "(Optional) first name the guest entered on the Hotspot portal; for admin API keys only, and only when the\nsite's guest data consent allows sharing it",
+            "example": "Jane",
+            "type": "string"
+          },
+          "lastName": {
+            "description": "(Optional) last name the guest entered on the Hotspot portal; for admin API keys only, and only when the\nsite's guest data consent allows sharing it",
+            "example": "Doe",
+            "type": "string"
+          },
+          "roomNumber": {
+            "description": "(Optional) room number the guest entered on the Hotspot portal",
+            "example": 101,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Hotspot guest page": {
+        "properties": {
+          "count": {
+            "example": 10,
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Hotspot guest"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "example": 25,
+            "format": "int32",
+            "type": "integer"
+          },
+          "offset": {
+            "example": 0,
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalCount": {
+            "example": 1000,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "data",
+          "limit",
+          "offset",
+          "totalCount"
+        ],
+        "type": "object"
+      },
+      "Hotspot guest personal WiFi password": {
+        "properties": {
+          "chosenByGuest": {
+            "description": "Whether the guest chose the password on the Hotspot portal",
+            "type": "boolean"
+          },
+          "password": {
+            "description": "(Optional) the password; left out for read-only API keys and for a password the guest chose",
+            "type": "string"
+          },
+          "ssid": {
+            "description": "Name of the WiFi the password joins",
+            "example": "Hotel Guests",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chosenByGuest",
+          "ssid"
+        ],
+        "type": "object"
+      },
+      "Hotspot guest unauthorization result": {
+        "properties": {
+          "unauthorizedGuestDeviceCount": {
+            "description": "Number of guest devices whose access ended in this call",
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unauthorizedGuestDeviceCount"
         ],
         "type": "object"
       },
@@ -5235,6 +5371,29 @@
           "matchOpposite"
         ]
       },
+      "IntegrationFirewallPolicySourceDomainFilterDto": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Firewall policy source traffic filter"
+          },
+          {
+            "properties": {
+              "domainFilter": {
+                "$ref": "#/components/schemas/Firewall policy domain filter",
+                "description": "Match source traffic by domains."
+              },
+              "portFilter": {
+                "$ref": "#/components/schemas/Firewall policy port filter",
+                "description": "Match source traffic additionally by ports. If null, match all ports."
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "required": [
+          "domainFilter"
+        ]
+      },
       "IntegrationFirewallPolicySourceIpAddressFilterDto": {
         "allOf": [
           {
@@ -5435,10 +5594,11 @@
           {
             "properties": {
               "domains": {
-                "description": "List of domains to match.",
+                "description": "List of domains to match. Domains are compared case-insensitively, so entries that differ only in case are rejected as duplicates.",
                 "items": {
                   "type": "string"
                 },
+                "maxItems": 10000,
                 "minItems": 1,
                 "type": "array",
                 "uniqueItems": true
@@ -8483,7 +8643,8 @@
               "NEXT_AI",
               "WIFI",
               "NAT_RULE",
-              "SD_WAN"
+              "SD_WAN",
+              "WAN"
             ],
             "type": "string"
           }
@@ -10288,7 +10449,7 @@
     "description": "",
     "license": {},
     "title": "UniFi Network API",
-    "version": "11.0.97"
+    "version": "11.1.61"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -12285,6 +12446,266 @@
         ]
       }
     },
+    "/v1/sites/{siteId}/hotspot/guests": {
+      "delete": {
+        "description": "End network access for every guest device that matches the filter, for example all guests\nin a room (`guestDetails.roomNumber.eq('101')`) or of a voucher\n(`authorization.voucherId.eq(<voucher ID>)`).\nA MAC address is matched in lowercase with colons: `macAddress.eq('aa:bb:cc:dd:ee:ff')`.\n\nEach call ends up to 500 devices and returns how many it ended in\n`unauthorizedGuestDeviceCount`. Repeat the call until it returns 0. A failed call is safe to\nrepeat.\n\nTo end the guests of a voucher, call this before deleting the voucher: once the voucher is\ndeleted, its guests no longer match `voucherId`.\n\n<details>\n<summary>Filterable properties (click to expand)</summary>\n\n|Name|Type|Allowed functions|\n|-|-|-|\n|`id`|`UUID`|`eq` `ne` `in` `notIn`|\n|`macAddress`|`STRING`|`eq` `ne` `in` `notIn`|\n|`authorization.authorizedAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`|\n|`authorization.expiresAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`|\n|`authorization.voucherId`|`UUID`|`isNull` `isNotNull` `eq` `ne` `in` `notIn`|\n|`guestDetails.roomNumber`|`STRING`|`isNull` `isNotNull` `eq` `ne` `in` `notIn`|\n</details>",
+        "operationId": "unauthorizeGuests",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "filter",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "siteId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hotspot guest unauthorization result"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "End Hotspot Guest Access by Filter",
+        "tags": [
+          "Hotspot"
+        ]
+      },
+      "get": {
+        "description": "Retrieve a paginated list of the guests whose Hotspot access is active, earliest sign-in first.\nEach entry is one guest authorization. The personal WiFi password is included for admin API keys,\nunless the guest chose it. At most 10,000 matching guests are returned; when more match, those\nwhose access ends soonest are left out, so narrow the list with the authorization.expiresAt or\nauthorization.authorizedAt filters.\n\n<details>\n<summary>Filterable properties (click to expand)</summary>\n\n|Name|Type|Allowed functions|\n|-|-|-|\n|`id`|`UUID`|`eq` `ne` `in` `notIn`|\n|`macAddress`|`STRING`|`eq` `ne` `in` `notIn`|\n|`authorization.authorizedAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`|\n|`authorization.expiresAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`|\n|`authorization.voucherId`|`UUID`|`isNull` `isNotNull` `eq` `ne` `in` `notIn`|\n|`guestDetails.roomNumber`|`STRING`|`isNull` `isNotNull` `eq` `ne` `in` `notIn`|\n</details>",
+        "operationId": "getGuests",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "siteId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hotspot guest page"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "List Hotspot Guests",
+        "tags": [
+          "Hotspot"
+        ]
+      }
+    },
+    "/v1/sites/{siteId}/hotspot/guests/{guestId}": {
+      "delete": {
+        "description": "End the network access of the guest's device, also when it is offline: every active\nauthorization of the device ends and the device is disconnected. The guest stays in the\nHotspot guest history.",
+        "operationId": "unauthorizeGuest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "guestId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "siteId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hotspot guest unauthorization result"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "End Hotspot Guest Access",
+        "tags": [
+          "Hotspot"
+        ]
+      },
+      "get": {
+        "description": "Retrieve a guest whose Hotspot access is active.",
+        "operationId": "getGuest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "guestId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "siteId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hotspot guest"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Hotspot Guest Details",
+        "tags": [
+          "Hotspot"
+        ]
+      }
+    },
+    "/v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password": {
+      "delete": {
+        "description": "Remove the guest's personal WiFi password; within seconds it is removed from the access points,\nso it no longer lets a device join. The guest's Hotspot access stays, and while it lasts the\nguest can get a new password on the Hotspot portal; to stop that, end the guest's access.",
+        "operationId": "revokePersonalWifiPassword",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "guestId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "siteId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "Revoke Personal WiFi Password",
+        "tags": [
+          "Hotspot"
+        ]
+      },
+      "post": {
+        "description": "Give the guest a new generated personal WiFi password, also when the guest has none yet. Within\nseconds it replaces the current one on the access points, so the old password no longer lets a\ndevice join. Like a password from the Hotspot portal, it is sent to the guest data webhook as\npersonal_wifi_password.created when that event is on. Answers 409 when no password can be\nissued now: personal WiFi passwords are off, their WiFi cannot be used, or the site has reached\nits limit of active personal WiFi passwords.",
+        "operationId": "issuePersonalWifiPassword",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "guestId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "siteId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hotspot guest personal WiFi password"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Issue Personal WiFi Password",
+        "tags": [
+          "Hotspot"
+        ]
+      }
+    },
     "/v1/sites/{siteId}/hotspot/vouchers": {
       "delete": {
         "description": "Remove Hotspot vouchers based on the specified filter criteria.\n\n<details>\n<summary>Filterable properties (click to expand)</summary>\n\n|Name|Type|Allowed functions|\n|-|-|-|\n|`id`|`UUID`|`eq` `ne` `in` `notIn`|\n|`createdAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`|\n|`name`|`STRING`|`eq` `ne` `in` `notIn` `like`|\n|`code`|`STRING`|`eq` `ne` `in` `notIn`|\n|`authorizedGuestLimit`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le`|\n|`authorizedGuestCount`|`INTEGER`|`eq` `ne` `gt` `ge` `lt` `le`|\n|`activatedAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`|\n|`expiresAt`|`TIMESTAMP`|`eq` `ne` `gt` `ge` `lt` `le`|\n|`expired`|`BOOLEAN`|`eq` `ne`|\n|`timeLimitMinutes`|`INTEGER`|`eq` `ne` `gt` `ge` `lt` `le`|\n|`dataUsageLimitMBytes`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le`|\n|`rxRateLimitKbps`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le`|\n|`txRateLimitKbps`|`INTEGER`|`isNull` `isNotNull` `eq` `ne` `gt` `ge` `lt` `le`|\n</details>",
@@ -13876,8 +14297,12 @@
       "name": "WiFi Broadcasts"
     },
     {
-      "description": "Endpoints for managing guest access via Hotspot vouchers — create, list, or revoke vouchers\nand track their usage and expiration.",
+      "description": "Endpoints for managing guest access via Hotspot vouchers — create, list, or revoke vouchers\nand track their usage and expiration. List the guests signed in through the Hotspot, end\ntheir access by room, voucher or device, and issue or revoke their personal WiFi passwords.",
       "name": "Hotspot"
+    },
+    {
+      "description": "Describes the calls the Hotspot makes to your own system: webhooks that report guest sign-ins, the end of a\nguest's access and personal WiFi passwords, and External Authorization, which asks your system whether a guest\nmay go online.\n\nAll calls are `POST` requests with a JSON body, sent from the console to the HTTPS URL set on the Hotspot page.\n\n### Headers\n\n- `Content-Type`: `application/json; charset=UTF-8`\n- `User-Agent`: `UniFi-Network-Webhook`\n- `X-UniFi-Event`: the event name, same as `event` in the body\n- `X-UniFi-Signature`: `t=<unix seconds>,v1=<hex HMAC-SHA256>`, sent when signing is on\n\n### Verifying the Signature\n\nCompute `HMAC-SHA256(secret, \"<t>.<raw request body>\")`, hex-encode it and compare it with `v1` in constant time.\nReject requests whose `t` is more than a few minutes old. The `whsec_…` secret is shown on the Hotspot page.\nWebhook signing is optional, but personal WiFi passwords and voucher codes are only sent while it is on.\nExternal Authorization is always signed.\n\n### Common Fields\n\n- `event`, `site_id`, `sent_at` (unix seconds)\n- `guest.mac`\n- `guest.email`, `guest.first_name`, `guest.last_name`, `guest.room_number`, `guest.marketing_opt_in`:\n  only when the portal collected them\n- `guest.custom_fields`: the External Authorization custom fields the guest filled in, by field id, for\n  example `{\"student_id\": \"S1234567\"}`; left out when there are none\n\nFields without a value are left out.\n\n### Webhooks\n\nReply with any `2xx` status within 10 seconds; the body is ignored. Check `event` (or `X-UniFi-Event`): new\nevent types may be added to the same URL, so reply `2xx` to events you don't handle.\nGuest data webhooks are retried after 5 seconds, 30 seconds, 2 minutes and 10 minutes when your host\ncan't be resolved or reached, does not reply within 10 seconds, or answers with HTTP `429` or `5xx`. A\nretry sends the same body byte for byte, so drop a repeat only when the whole body matches one already\nreceived: `event`, `guest.mac` and `sent_at` alone are not unique, because two authorizations of one\ndevice can be reported in the same second. Because of retries, events can arrive out of order, up to\nabout 13 minutes late: `sent_at` is set when the event happens and stays the same on every retry, so for\neach guest keep the event with the newest `sent_at`, not the one that arrived last (the signature's `t`\nis new on every attempt). Retries wait in memory and are dropped when UniFi Network restarts.\n\n#### `guest.signed_in`\n\nSent when a guest signs in on the portal. For a voucher sign-in, `voucher_name` is the voucher's name, when it\nhas one, and `voucher_code` its code, sent only while signing is on.\n\n```json\n{\n  \"event\": \"guest.signed_in\",\n  \"site_id\": \"59fe2095-8b3b-4886-a7b9-dd71f78517ef\",\n  \"guest\": { \"mac\": \"ba:42:8b:0d:f4:9c\", \"email\": \"guest@example.com\" },\n  \"access_point_mac\": \"84:78:48:1a:8e:53\",\n  \"ssid\": \"Hotel Guest\",\n  \"authorized_by\": \"voucher\",\n  \"authorized_at\": 1793197902,\n  \"expires_at\": 1793226702,\n  \"voucher_code\": \"4627193850\",\n  \"voucher_name\": \"Room 412\",\n  \"sent_at\": 1793197902\n}\n```\n\n#### `guest.access_ended`\n\nSent when a guest's access ends, normally once, also for access given by an admin or through the API.\n`reason` is `expired` when the time ran out, `data_limit_reached` when the guest used up the data limit, or\n`unauthorized` when an admin or an API call ended it; `ended_at` is when it ended. The console notices `expired`\nwhen it next sees the guest's device on the guest WiFi within a day of the end, so it can come late, and not at\nall for a device that left or moved to its personal WiFi network; `expires_at` in `guest.signed_in` tells when\naccess is due to end. No event is sent when a RADIUS Disconnect ends the access, or when the Integration API\nauthorizes a client that is already authorized and so replaces its access.\n\n```json\n{\n  \"event\": \"guest.access_ended\",\n  \"site_id\": \"59fe2095-8b3b-4886-a7b9-dd71f78517ef\",\n  \"guest\": { \"mac\": \"ba:42:8b:0d:f4:9c\", \"email\": \"guest@example.com\" },\n  \"reason\": \"data_limit_reached\",\n  \"authorized_by\": \"voucher\",\n  \"authorized_at\": 1793197902,\n  \"ended_at\": 1793215110,\n  \"sent_at\": 1793215112\n}\n```\n\n#### `personal_wifi_password.created`\n\nSent when a guest gets their own WiFi password, also when it replaces the guest's earlier one\n(`previous_password_replaced` is then `true`). Uses the same URL and secret as the guest data webhook; turning\nit on needs signing, and the password is only sent in a signed request. When the guest chose the password\nthemselves, `chosen_by_guest` is `true` and the password is left out.\n\n```json\n{\n  \"event\": \"personal_wifi_password.created\",\n  \"site_id\": \"59fe2095-8b3b-4886-a7b9-dd71f78517ef\",\n  \"guest\": { \"mac\": \"ba:42:8b:0d:f4:9c\", \"email\": \"guest@example.com\" },\n  \"ssid\": \"Hotel Residents\",\n  \"password\": \"smart-despair-already-9192\",\n  \"chosen_by_guest\": false,\n  \"previous_password_replaced\": false,\n  \"expires_at\": 1793226702,\n  \"sent_at\": 1793197902\n}\n```\n\n#### `test`\n\nSent by the Test button: `event`, `site_id` and `sent_at` only.\n\n### External Authorization\n\nThe guest fills in the portal form, the console sends `guest.verify` to your URL and waits for your answer.\nWhen you approve, the console authorizes the guest itself; no other API call is needed.\n\n```json\n{\n  \"event\": \"guest.verify\",\n  \"site_id\": \"59fe2095-8b3b-4886-a7b9-dd71f78517ef\",\n  \"guest\": {\n    \"mac\": \"7e:a9:85:8b:ca:5b\",\n    \"email\": \"guest@example.com\",\n    \"first_name\": \"Jane\",\n    \"last_name\": \"Doe\",\n    \"room_number\": \"101\",\n    \"custom_fields\": {\"student_id\": \"S1234567\"},\n    \"marketing_opt_in\": true\n  },\n  \"access_point_mac\": \"94:2a:6f:42:e8:d3\",\n  \"ssid\": \"Hotel Guest\",\n  \"sent_at\": 1793276267\n}\n```\n\nReply with a `2xx` status and a JSON body of at most 4 KB:\n\n- `{\"approved\": true}`: the guest goes online for the Hotspot's usual duration;\n- `{\"approved\": true, \"expires_at\": 1793300000}`: the guest goes online until that time (unix seconds, at most\n  1,000,000 minutes ahead, the longest a voucher can last);\n- `{\"approved\": false}`: the portal tells the guest their details could not be verified.\n\nAn approval can also set the guest's own limits, like a voucher:\n\n- `rate_limit_up_kbps`, `rate_limit_down_kbps`: upload and download speed, 2 to 100000 kbps;\n- `data_limit_mb`: data the guest may use, 1 to 1048576 MB.\n\nWhen any of them is set, it replaces the WiFi's speed limits for this guest, and one left out means no limit.\nFor example `{\"approved\": true, \"rate_limit_down_kbps\": 10000, \"data_limit_mb\": 500}`.\n\nWith Personal WiFi Password on, `personal_wifi_vlan` (1 to 4094) puts the guest's personal password on that VLAN,\nfor example `{\"approved\": true, \"personal_wifi_vlan\": 20}`. It must be the VLAN of the personal WiFi's own network\nor of a network on its private pre-shared key list, since only those reach the access points; any other VLAN\ngives the guest the usual personal WiFi network.\n\nAny other answer, including a limit, VLAN or `expires_at` outside these ranges, is treated as a rejection.\nWithout an answer within the configured timeout (60 seconds by default),\nor on a non-`2xx` status, the guest is not let online. A guest device can try at most 5 times in 10 minutes.",
+      "name": "Hotspot Webhooks & External Authorization"
     },
     {
       "description": "Endpoints for managing custom firewall zones and policies within a site.\nDefine or update network segmentation and security boundaries.",
