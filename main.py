@@ -16,6 +16,7 @@ from pydantic import Field
 
 import unifi_mcp.client as uc
 from unifi_mcp.filters import filter_table
+from unifi_mcp.guards import GUARDED
 from unifi_mcp.tools import FUNCTIONS, OPERATIONS
 
 ROOT = Path(__file__).resolve().parent
@@ -29,7 +30,7 @@ def register_api_tools() -> int:
         if uc.READ_ONLY and not op["read_only"]:
             continue
         mcp.add_tool(
-            FUNCTIONS[op["name"]],
+            GUARDED.get(op["name"], FUNCTIONS[op["name"]]),
             name=op["name"],
             annotations=ToolAnnotations(
                 title=op["summary"],
@@ -89,6 +90,9 @@ def _op(tool_name: str) -> Dict[str, Any]:
 def unifi_health() -> Dict[str, Any]:
     """Check the API key, the console, the Network application and the default site."""
     out: Dict[str, Any] = {"cloud_base": uc.CLOUD_BASE, "read_only": uc.READ_ONLY}
+    if uc.READ_ONLY:
+        out["read_only_note"] = ("Read-only mode (the default): tools that change the network aren't registered. "
+                                 "Set UNIFI_READ_ONLY=false and restart the server to allow changes.")
     try:
         out["consoles"] = uc.list_consoles()
         out["console_id"] = uc.console_id()
@@ -217,7 +221,8 @@ api_tool_count = register_api_tools()
 
 if __name__ == "__main__":
     uc.log(f"UniFi MCP (cloud) -> {uc.CLOUD_BASE}; {api_tool_count} API tools"
-           + (" (read-only mode)" if uc.READ_ONLY else ""))
+           + (" (read-only mode, the default; set UNIFI_READ_ONLY=false to allow changes)" if uc.READ_ONLY
+              else " (UNIFI_READ_ONLY=false: tools that change the network are on)"))
     if not uc.UNIFI_API_KEY:
         uc.log("UNIFI_API_KEY is not set; every call will fail until it is.")
     mcp.run(transport="stdio")

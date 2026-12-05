@@ -38,6 +38,7 @@ List tools return 25 items by default. Ask for "all of them" and the AI passes `
 | "Give the guest in room 12 a new Wi-Fi password." | `list_hotspot_guests` → confirm → `issue_personal_wifi_password` (the old password stops working within seconds) |
 | "Turn off the guest Wi-Fi." | `list_wifi_broadcasts` → `get_wifi_broadcast_details` → `update_wifi_broadcast` with `enabled: false` |
 | "Adopt the new switch." | `list_devices_pending_adoption` → `adopt_devices` |
+| "Delete the old IoT network." | `get_network_references` → `delete_network`; with `force=true` the first call returns what would be orphaned and a `confirm_force` code to send back once you agree |
 
 `update_*` tools replace the whole object (PUT), so the AI should fetch the current object, change only what you asked, and send it all back. `patch_firewall_policy` is the one partial update.
 

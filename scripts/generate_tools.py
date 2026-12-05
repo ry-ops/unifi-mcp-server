@@ -50,7 +50,10 @@ READ_ONLY_POSTS = {"queryISPMetrics"}
 # POSTs that change running state (restart, power-cycle, guest access) or lock someone out
 # (a new personal WiFi password stops the old one working within seconds)
 DESTRUCTIVE_POSTS = {"executeAdoptedDeviceAction", "executePortAction", "executeConnectedClientAction",
-                     "issuePersonalWifiPassword"}
+                     "issuePersonalWifiPassword",
+                     # Creates that can cut traffic as easily as a delete: a block rule, an overlapping
+                     # subnet or VLAN, a Wi-Fi that takes an AP's last slot, a device adopted into this site
+                     "createFirewallPolicy", "createAclRule", "createNetwork", "createWifiBroadcast", "adoptDevice"}
 
 # These repeat on every list tool, and the AI reads every tool on every turn, so keep them short.
 FILTER_HELP = "Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description."
@@ -281,9 +284,10 @@ def render_safety_svg(registry: list) -> str:
     total, read = len(kinds), kinds.count(READ)
     create, disrupt = kinds.count(CREATE), kinds.count(DISRUPT)
     change = create + disrupt
-    desc = (f"{total} tool tiles: {read} that only read, {create} that create or adopt, and {disrupt} that delete, "
-            f"replace or restart. When UNIFI_READ_ONLY switches to true, the {change} tiles that can change the network "
-            f"fade out and the count drops from {total} tools to {read}.")
+    desc = (f"{total} tool tiles: {read} that only read, {create} that create something harmless, and {disrupt} that "
+            f"can disrupt the network (delete, replace, restart, or a risky create). When UNIFI_READ_ONLY is true, the "
+            f"default, the {change} tiles that can change the network fade out and the count drops from {total} tools "
+            f"to {read}.")
     step = min(0.45, 13.95 / max(change - 1, 1))
     cols = -(-total // 3)
     x0 = (960 - ((cols - 1) * 28 + 22)) // 2
@@ -328,8 +332,8 @@ def render_safety_svg(registry: list) -> str:
         f'  <text class="nread" x="80" y="262" font-size="30" font-weight="800" style="fill:#3ddc84;opacity:0">{read} tools</text>',
         '  <text x="240" y="262" font-size="14" class="muted">registered with your MCP client</text>',
         f'  <rect x="80" y="282" width="14" height="14" rx="3" fill="{READ}"/><text x="102" y="294" font-size="13">{read} only read</text>',
-        f'  <rect x="222" y="282" width="14" height="14" rx="3" fill="{CREATE}"/><text x="244" y="294" font-size="13">{create} create or adopt</text>',
-        f'  <rect x="396" y="282" width="14" height="14" rx="3" fill="{DISRUPT}"/><text x="418" y="294" font-size="13">{disrupt} delete, replace or restart</text>',
+        f'  <rect x="222" y="282" width="14" height="14" rx="3" fill="{CREATE}"/><text x="244" y="294" font-size="13">{create} harmless creates</text>',
+        f'  <rect x="396" y="282" width="14" height="14" rx="3" fill="{DISRUPT}"/><text x="418" y="294" font-size="13">{disrupt} delete, replace, restart or risky create</text>',
         "</svg>",
         "",
     ]

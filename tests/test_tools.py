@@ -12,9 +12,11 @@ sys.path.insert(0, str(ROOT))
 os.environ["UNIFI_API_KEY"] = "test-key"
 os.environ["UNIFI_CONSOLE_ID"] = "CONSOLE:1"
 os.environ["UNIFI_SITE_ID"] = "11111111-1111-1111-1111-111111111111"
+os.environ["UNIFI_READ_ONLY"] = "false"  # register every tool; ConfigTest covers the read-only default
 
 import unifi_mcp.client as uc
 import unifi_mcp.tools as unifi_tools
+import unifi_mcp.guards as guards
 import main
 
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -125,6 +127,11 @@ class SafetyTest(unittest.TestCase):
         self.assertTrue(ops["issue_personal_wifi_password"]["destructive"])
         self.assertTrue(ops["end_hotspot_guest_access_by_filter"]["destructive"])
         self.assertTrue(ops["list_hotspot_guests"]["read_only"])
+        # Creates that can cause an outage are marked destructive (3.0.0); harmless ones aren't
+        for name in ("create_firewall_policy", "create_acl_rule", "create_network", "create_wifi_broadcast", "adopt_devices"):
+            self.assertTrue(ops[name]["destructive"], name)
+        for name in ("generate_vouchers", "create_custom_firewall_zone", "create_dns_policy", "create_traffic_matching_list"):
+            self.assertFalse(ops[name]["destructive"], name)
 
     def test_requests_stay_on_api_ui_com(self):
         with self.assertRaises(uc.UniFiHTTPError):
@@ -247,11 +254,106 @@ class ConfigTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"UNIFI_TIMEOUT_S": " 45 "}):
             self.assertEqual(uc.env_int("UNIFI_TIMEOUT_S", 30, 1, 600), 45)
 
+    def test_read_only_is_the_default(self):
+        # An empty value counts as unset; a variable already in the environment also stops secrets.env setting it
+        env = {**os.environ, "UNIFI_READ_ONLY": ""}
+        code = ("import asyncio, main, sys; names = {t.name for t in asyncio.run(main.mcp.list_tools())}; "
+                "print(main.uc.READ_ONLY, len(names), 'delete_network' in names, 'list_networks' in names, file=sys.stderr)")
+        r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        read_only = sum(o["read_only"] for o in unifi_tools.OPERATIONS) + len(generate_tools.HELPERS)
+        self.assertEqual(r.stderr.split()[-4:], ["True", str(read_only), "False", "True"])
+
+    def test_read_only_needs_a_clear_true_or_false(self):
+        for raw, want in (("false", False), ("0", False), ("No", False), ("true", True), ("on", True)):
+            with mock.patch.dict(os.environ, {"UNIFI_READ_ONLY": raw}):
+                self.assertEqual(uc.env_bool("UNIFI_READ_ONLY", True), want, raw)
+        with mock.patch.dict(os.environ, {"UNIFI_READ_ONLY": "flase"}):
+            with self.assertRaisesRegex(uc.UniFiConfigError, "true or false"):
+                uc.env_bool("UNIFI_READ_ONLY", True)
+
     def test_server_refuses_to_start_with_a_bad_timeout(self):
         env = {**os.environ, "UNIFI_TIMEOUT_S": "30s"}
         r = subprocess.run([sys.executable, "-c", "import main"], cwd=ROOT, env=env, capture_output=True, text=True)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("UNIFI_TIMEOUT_S must be a whole number", r.stderr)
+
+class ForceGuardTest(unittest.TestCase):
+    NET = "22222222-2222-2222-2222-222222222222"
+
+    def respond(self, refs):
+        """Fake console: network details, references, and the DELETE itself."""
+        def handler(method, url, **kw):
+            if method == "DELETE":
+                return fake(200, {})
+            if url.endswith("/references"):
+                return fake(200, {"referenceResources": refs})
+            return fake(200, {"id": self.NET, "name": "IoT", "vlanId": 40})
+        return mock.patch.object(uc.SESSION, "request", side_effect=handler)
+
+    REFS = [{"resourceType": "CLIENT", "referenceCount": 2, "references": [{"referenceId": "c1"}, {"referenceId": "c2"}]},
+            {"resourceType": "WAN", "referenceCount": 0, "references": []}]
+
+    def deletes(self, req):
+        return [c for c in req.call_args_list if c.args[0] == "DELETE"]
+
+    def test_force_without_confirmation_lists_the_impact_and_deletes_nothing(self):
+        with self.respond(self.REFS) as req:
+            with self.assertRaisesRegex(guards.UniFiGuardError, r"Not deleted.*confirm_force='[0-9a-f]{12}'.*CLIENT"):
+                guards.delete_network(network_id=self.NET, force=True)
+        self.assertEqual(self.deletes(req), [])
+
+    def test_force_with_the_right_code_deletes(self):
+        with self.respond(self.REFS):
+            impact = guards.network_impact(self.NET, None)
+        code = guards._code(impact)
+        with self.respond(self.REFS) as req:
+            guards.delete_network(network_id=self.NET, force=True, confirm_force=code)
+        (call,) = self.deletes(req)
+        self.assertEqual(call.kwargs["params"], {"force": True})
+
+    def test_code_stops_working_when_references_change(self):
+        with self.respond(self.REFS):
+            code = guards._code(guards.network_impact(self.NET, None))
+        more = self.REFS + [{"resourceType": "DEVICE", "referenceCount": 1, "references": [{"referenceId": "d1"}]}]
+        with self.respond(more) as req:
+            with self.assertRaisesRegex(guards.UniFiGuardError, "doesn't match"):
+                guards.delete_network(network_id=self.NET, force=True, confirm_force=code)
+        self.assertEqual(self.deletes(req), [])
+
+    def test_unreferenced_network_and_plain_deletes_go_straight_through(self):
+        with self.respond([{"resourceType": "CLIENT", "referenceCount": 0, "references": []}]) as req:
+            guards.delete_network(network_id=self.NET, force=True)
+        self.assertEqual(len(self.deletes(req)), 1)
+        with self.respond(self.REFS) as req:
+            guards.delete_network(network_id=self.NET)
+        self.assertEqual(len(self.deletes(req)), 1)
+        self.assertEqual(req.call_count, 1)  # no lookups without force
+
+    def test_force_is_refused_when_references_cannot_be_read(self):
+        def handler(method, url, **kw):
+            if method == "DELETE":
+                return fake(200, {})
+            if url.endswith("/references"):
+                return fake(500, {"code": "api.unexpected-error"})
+            return fake(200, {"id": self.NET, "name": "SECURITY"})
+        with mock.patch.object(uc.SESSION, "request", side_effect=handler) as req:
+            with self.assertRaisesRegex(guards.UniFiGuardError, "couldn't provide it"):
+                guards.delete_network(network_id=self.NET, force=True, confirm_force="anything")
+        self.assertEqual(self.deletes(req), [])
+
+    def test_wifi_force_always_needs_confirmation(self):
+        with self.respond([]) as req:
+            with self.assertRaisesRegex(guards.UniFiGuardError, "can't list what uses a Wi-Fi broadcast"):
+                guards.delete_wifi_broadcast(wifi_broadcast_id=self.NET, force=True)
+        self.assertEqual(self.deletes(req), [])
+
+    def test_guarded_tools_are_what_the_server_registers(self):
+        tools = {t.name: t for t in asyncio.run(main.mcp.list_tools())}
+        for name in guards.GUARDED:
+            self.assertIn("confirm_force", tools[name].inputSchema["properties"], name)
+            gen_params = set(inspect.signature(unifi_tools.FUNCTIONS[name]).parameters)
+            self.assertEqual(set(inspect.signature(guards.GUARDED[name]).parameters), gen_params | {"confirm_force"}, name)
 
 class DescriptionTest(unittest.TestCase):
     def test_filter_tables_move_to_describe_operation(self):
@@ -296,6 +398,11 @@ class DocsTest(unittest.TestCase):
         self.assertIn(f"One tool for each of the {c['network']} operations in the UniFi Network API v{VERSIONS['network']}", readme)
         self.assertIn(f"**{c['can_change']} tools can change your network.**", readme)
         self.assertIn(f"registers only the {c['read_only_registered']} tools", readme)
+
+    def test_agent_card_confirmation_list_matches_destructive_tools(self):
+        card = json.loads((ROOT / "docs/agent-card.json").read_text())
+        destructive = {o["name"] for o in unifi_tools.OPERATIONS if o["destructive"]}
+        self.assertEqual(set(card["safety"]["confirmation_required"]), destructive)
 
     def test_agent_card_counts_and_version(self):
         c, card = self.counts(), json.loads((ROOT / "docs/agent-card.json").read_text())

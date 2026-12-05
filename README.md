@@ -36,7 +36,7 @@
 - 🛰️ **Sees your whole account.** 9 Site Manager tools list your consoles, sites and devices, ISP metrics, and SD-WAN configs.
 - 🔎 **Has shortcuts for common questions.** `get_site_status` sums up a site in one call, `search_site` finds a client or device by name, MAC or IP, and `describe_operation` returns the exact request schema before a create or update.
 - ✅ **Tested on a real console.** All 88 API tools have been run against a UniFi Dream Machine Pro through the cloud. Write tools created, changed and deleted test objects; restart, power-cycle and guest-access tools were sent a made-up ID so nothing rebooted and no one was cut off.
-- 🛡️ **Knows what's risky.** Every tool is marked read-only, write or destructive, and `UNIFI_READ_ONLY=true` turns off everything that could change your network.
+- 🛡️ **Read-only until you say otherwise.** Out of the box, only the tools that read are registered. Every tool is marked read-only, write or destructive, and `UNIFI_READ_ONLY=false` turns on the ones that can change your network.
 
 **Ask things like:**
 
@@ -52,7 +52,7 @@
 ## 🧰 The toolbox
 
 <p align="center">
-  <img src="docs/toolbox.svg" width="100%" alt="93 tools: 5 helpers, 79 Network API tools in 13 groups, and 9 Site Manager tools. 52 only read, 9 create, 27 delete, replace or restart. 3 read-only resources, one path through api.ui.com and the cloud connector, and the change-firewall-safely playbook stepping through read, schema, confirm, act, check.">
+  <img src="docs/toolbox.svg" width="100%" alt="93 tools: 5 helpers, 79 Network API tools in 13 groups, and 9 Site Manager tools. 52 only read, 4 create something harmless, 32 can disrupt the network. 3 read-only resources, one path through api.ui.com and the cloud connector, and the change-firewall-safely playbook stepping through read, schema, confirm, act, check.">
 </p>
 
 | Group | Tools |
@@ -93,7 +93,7 @@ UNIFI_API_KEY=your_api_key
 # Optional
 UNIFI_CONSOLE_ID=   # only needed if your account has more than one console
 UNIFI_SITE_ID=      # only needed if the console has several sites and none is "default"
-UNIFI_READ_ONLY=false
+UNIFI_READ_ONLY=true  # the default; false turns on tools that change the network
 UNIFI_TIMEOUT_S=30  # seconds, 1-600
 UNIFI_MAX_ITEMS=1000  # most items all_pages returns
 ```
@@ -128,12 +128,14 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 ## 🔒 Safety
 
 <p align="center">
-  <img src="docs/safety.svg" width="100%" alt="93 tool tiles: 57 that only read, 9 that create or adopt, and 27 that delete, replace or restart. When UNIFI_READ_ONLY switches to true, the 36 tiles that can change the network fade out and the count drops from 93 tools to 57.">
+  <img src="docs/safety.svg" width="100%" alt="93 tool tiles: 57 that only read, 4 that create something harmless, and 32 that can disrupt the network (delete, replace, restart, or a risky create). When UNIFI_READ_ONLY is true, the default, the 36 tiles that can change the network fade out and the count drops from 93 tools to 57.">
 </p>
 
-- **36 tools can change your network.** 9 create things (networks, Wi-Fi, firewall zones and policies, ACL rules, DNS policies, traffic matching lists, vouchers) or adopt devices. 27 delete, replace or restart things, or end a guest's access. The **playbooks** tell the AI to read first, fetch the schema, and confirm with you. The **tools themselves don't enforce confirmation**, so keep your MCP client's tool approval on.
+- **Read-only by default.** Since 3.0.0 the server registers only the 57 tools that can't change anything unless `UNIFI_READ_ONLY=false` is set. A missing setting never means "may change the network", and a value that isn't true or false stops the server at startup.
+- **36 tools can change your network.** 4 create things that can't cut traffic (firewall zones, DNS policies, traffic matching lists, vouchers). 32 can disrupt it: they delete, replace or restart things, end a guest's access, or create the kind of object that can cause an outage as easily as a delete (firewall policies, ACL rules, networks, Wi-Fi, adopted devices). The **playbooks** tell the AI to read first, fetch the schema, and confirm with you. Apart from forced deletes (below), the **tools themselves don't enforce confirmation**, so keep your MCP client's tool approval on.
+- **Forced deletes show what they'd orphan.** `delete_network` and `delete_wifi_broadcast` with `force=true` don't delete on the first call. They return what still uses the object and a `confirm_force` code, and only delete when that code comes back. If the references change in between, the code stops working.
 - **Every tool carries MCP hints** (`readOnlyHint`, `destructiveHint`, `idempotentHint`), so clients that respect them can auto-approve reads and stop on the rest.
-- **`UNIFI_READ_ONLY=true`** registers only the 57 tools that can't change anything.
+- **`UNIFI_READ_ONLY=true`** (the default) registers only the 57 tools that can't change anything.
 - **Retries are careful.** Reads are retried up to 3 times on 429, 502, 503 and 504 or a dropped connection, honoring `Retry-After`. Writes are retried only on 429, which means the request wasn't processed, so a change is never sent twice.
 - **Requests only go to `api.ui.com`.** The server refuses any other host, and it encodes path values and rejects ones like `..` or `a/b`, so a crafted ID can't reach a different path behind the cloud connector.
 - **Never commit real keys.** `secrets.env` is git-ignored; the tracked template is `secrets.env.example`.
@@ -220,7 +222,9 @@ There's more in [docs/troubleshooting.md](docs/troubleshooting.md) and [docs/net
 
 ## 🗺️ Roadmap
 
-What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. Release notes are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
+What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. **3.0.0** makes read-only the default, marks risky creates destructive, and guards forced deletes.
+
+> **Upgrading to 3.0.0:** if you use tools that change your network, set `UNIFI_READ_ONLY=false` in `secrets.env` or your MCP client's environment. Without it the server now starts read-only. Release notes are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
 
 ## 🙏 Credits
 

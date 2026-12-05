@@ -41,7 +41,7 @@
 |---|---|---|
 | `list_devices_pending_adoption` | `GET /v1/pending-devices` | no |
 | `list_adopted_devices` | `GET /v1/sites/{siteId}/devices` | no |
-| `adopt_devices` | `POST /v1/sites/{siteId}/devices` | yes |
+| `adopt_devices` | `POST /v1/sites/{siteId}/devices` | **yes** |
 | `remove_unadopt_device` | `DELETE /v1/sites/{siteId}/devices/{deviceId}` | **yes** |
 | `get_adopted_device_details` | `GET /v1/sites/{siteId}/devices/{deviceId}` | no |
 | `execute_adopted_device_action` | `POST /v1/sites/{siteId}/devices/{deviceId}/actions` | **yes** |
@@ -59,7 +59,7 @@
 | Tool | Call | Changes |
 |---|---|---|
 | `list_acl_rules` | `GET /v1/sites/{siteId}/acl-rules` | no |
-| `create_acl_rule` | `POST /v1/sites/{siteId}/acl-rules` | yes |
+| `create_acl_rule` | `POST /v1/sites/{siteId}/acl-rules` | **yes** |
 | `get_user_defined_acl_rule_ordering` | `GET /v1/sites/{siteId}/acl-rules/ordering` | no |
 | `reorder_user_defined_acl_rules` | `PUT /v1/sites/{siteId}/acl-rules/ordering` | **yes** |
 | `delete_acl_rule` | `DELETE /v1/sites/{siteId}/acl-rules/{aclRuleId}` | **yes** |
@@ -89,7 +89,7 @@
 | Tool | Call | Changes |
 |---|---|---|
 | `list_firewall_policies` | `GET /v1/sites/{siteId}/firewall/policies` | no |
-| `create_firewall_policy` | `POST /v1/sites/{siteId}/firewall/policies` | yes |
+| `create_firewall_policy` | `POST /v1/sites/{siteId}/firewall/policies` | **yes** |
 | `get_user_defined_firewall_policy_ordering` | `GET /v1/sites/{siteId}/firewall/policies/ordering` | no |
 | `reorder_user_defined_firewall_policies` | `PUT /v1/sites/{siteId}/firewall/policies/ordering` | **yes** |
 | `delete_firewall_policy` | `DELETE /v1/sites/{siteId}/firewall/policies/{firewallPolicyId}` | **yes** |
@@ -123,7 +123,7 @@
 | Tool | Call | Changes |
 |---|---|---|
 | `list_networks` | `GET /v1/sites/{siteId}/networks` | no |
-| `create_network` | `POST /v1/sites/{siteId}/networks` | yes |
+| `create_network` | `POST /v1/sites/{siteId}/networks` | **yes** |
 | `delete_network` | `DELETE /v1/sites/{siteId}/networks/{networkId}` | **yes** |
 | `get_network_details` | `GET /v1/sites/{siteId}/networks/{networkId}` | no |
 | `update_network` | `PUT /v1/sites/{siteId}/networks/{networkId}` | **yes** |
@@ -155,7 +155,7 @@
 | Tool | Call | Changes |
 |---|---|---|
 | `list_wifi_broadcasts` | `GET /v1/sites/{siteId}/wifi/broadcasts` | no |
-| `create_wifi_broadcast` | `POST /v1/sites/{siteId}/wifi/broadcasts` | yes |
+| `create_wifi_broadcast` | `POST /v1/sites/{siteId}/wifi/broadcasts` | **yes** |
 | `delete_wifi_broadcast` | `DELETE /v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}` | **yes** |
 | `get_wifi_broadcast_details` | `GET /v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}` | no |
 | `update_wifi_broadcast` | `PUT /v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}` | **yes** |
