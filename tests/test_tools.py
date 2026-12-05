@@ -495,15 +495,17 @@ class AuditTest(unittest.TestCase):
             mock.patch.object(unifi_tools, "list_firewall_policies", page(policies)),
             mock.patch.object(unifi_tools, "list_wifi_broadcasts", page([{"id": k, "name": v["name"]} for k, v in wifi.items()])),
             mock.patch.object(unifi_tools, "get_wifi_broadcast_details", lambda wifi_broadcast_id, site_id=None: wifi[wifi_broadcast_id]),
+            mock.patch.object(unifi_tools, "list_adopted_devices", page([{"id": "d1", "name": "core switch", "firmwareUpdatable": True},
+                                                                         {"id": "d2", "name": "ap", "firmwareUpdatable": False}])),
         ]
         return patches
 
-    def run_audit(self, extra=()):
+    def run_audit(self, extra=(), tier="hardened"):
         patches = self.console() + list(extra)
         for p in patches:
             p.start()
         self.addCleanup(mock.patch.stopall)
-        return main.audit_network(site_id="site-1")
+        return main.audit_network(site_id="site-1", tier=tier)
 
     def find(self, out, check, subject_part):
         return [f for f in out["findings"] if f["check"] == check and subject_part in f["subject"]]
@@ -533,14 +535,51 @@ class AuditTest(unittest.TestCase):
         self.assertTrue(self.find(out, "firewall", "iot block"))
         self.assertTrue([f for f in self.find(out, "firewall", "old") if f["severity"] == "info"])
         self.assertTrue(self.find(out, "mdns", "CAMS"))
-        self.assertEqual([f["severity"] for f in out["findings"]],
-                         sorted((f["severity"] for f in out["findings"]), key=audit_mod.SEVERITY.index))
+        (fw,) = self.find(out, "firmware", "core switch")
+        self.assertEqual(fw["tier"], "essentials")
+        (cam,) = self.find(out, "segmentation", "network CAMS")
+        self.assertEqual(cam["tier"], "hardened")
+        self.assertEqual(mac["tier"], "hardened")
+        self.assertEqual(open_wifi["tier"], "essentials")
+        order = [(audit_mod.TIERS.index(f["tier"]) if f["tier"] else 3, audit_mod.SEVERITY.index(f["severity"])) for f in out["findings"]]
+        self.assertEqual(order, sorted(order))
         self.assertTrue(any("group rekey" in n for n in out["not_checked"]))
         self.assertTrue(any("mDNS proxy mode: not returned for Open" in n for n in out["not_checked"]))
         self.assertTrue(any("IDS/IPS" in n for n in out["not_checked"]))
         text = json.dumps(out)
         self.assertNotIn("do-not-show", text)
         self.assertNotIn("aa:bb:cc", text, "the audit reports MAC counts, not MACs")
+
+    def test_tiers(self):
+        out = self.run_audit(tier="essentials")
+        self.assertEqual(out["meets"], "none")
+        self.assertEqual({f["tier"] for f in out["findings"]} - {None}, {"essentials"})
+        self.assertEqual(out["gaps"]["essentials"], 3)  # open Wi-Fi, DHCP guarding, firmware
+        self.assertGreater(out["gaps"]["recommended"], 0)
+        rec = self.run_audit(tier="recommended")
+        self.assertEqual({f["tier"] for f in rec["findings"]} - {None}, {"essentials", "recommended"})
+        self.assertEqual(rec["gaps"], out["gaps"], "gaps count every tier, whatever was asked for")
+        with self.assertRaises(uc.UniFiConfigError):
+            audit_mod.audit("site-1", "expert")
+
+    def test_meets_the_highest_tier_without_gaps(self):
+        def clean(**kw):
+            return {"data": [], "totalCount": 0}
+        empty = [mock.patch.object(unifi_tools, n, clean) for n in
+                 ("list_networks", "list_firewall_policies", "list_wifi_broadcasts", "list_adopted_devices")]
+        out = self.run_audit(empty)
+        self.assertEqual(out["meets"], "essentials")  # only the unused custom zones remain, a Recommended gap
+        self.assertEqual(out["gaps"], {"essentials": 0, "recommended": 1, "hardened": 0})
+        self.assertIsNone(out["meets_note"])
+        mock.patch.stopall()
+        out = self.run_audit(empty + [mock.patch.object(unifi_tools, "list_firewall_zones", clean)])
+        self.assertEqual(out["meets"], "hardened")
+        mock.patch.stopall()
+        def broken(**kw):
+            raise uc.UniFiHTTPError("500")
+        out = self.run_audit(empty + [mock.patch.object(unifi_tools, "list_firewall_zones", broken)])
+        self.assertEqual(out["meets"], "hardened")
+        self.assertIn("may not fully meet", out["meets_note"])
 
     def test_a_failed_read_is_reported_not_raised(self):
         def broken(**kw):

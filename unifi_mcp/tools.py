@@ -48,14 +48,14 @@ def list_local_sites(offset: Annotated[Optional[int], Field(description='Items t
     """
     return network_call('GET', '/v1/sites', {}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def list_acl_rules(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_acl_rules(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List ACL Rules.
     Retrieve a paginated list of all ACL rules on a site. Filterable: type, id, enabled, name, description, action, index, protocolFilter, networkId, enforcingDeviceFilter.deviceIds, metadata.origin, sourceFilter.type, sourceFilter.ipAddressesOrSubnets, sourceFilter.portFilter, sourceFilter.networkIds, sourceFilter.macAddresses, sourceFilter.prefixLength, destinationFilter.type, destinationFilter.ipAddressesOrSubnets, destinationFilter.portFilter, destinationFilter.networkIds, destinationFilter.macAddresses, destinationFilter.prefixLength (functions: describe_operation).
     GET /v1/sites/{siteId}/acl-rules
     """
     return network_call('GET', '/v1/sites/{siteId}/acl-rules', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_acl_rule(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def create_acl_rule(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Create ACL Rule.
     Create a new user defined ACL rule on a site.
     POST /v1/sites/{siteId}/acl-rules
@@ -66,14 +66,14 @@ def create_acl_rule(body: Annotated[Dict[str, Any], Field(description='JSON requ
     """
     return network_call('POST', '/v1/sites/{siteId}/acl-rules', {'siteId': site_id}, {}, body)
 
-def get_user_defined_acl_rule_ordering(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_user_defined_acl_rule_ordering(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get User-Defined ACL Rule Ordering.
     Retrieve user-defined ACL rule ordering on a site.
     GET /v1/sites/{siteId}/acl-rules/ordering
     """
     return network_call('GET', '/v1/sites/{siteId}/acl-rules/ordering', {'siteId': site_id}, {})
 
-def reorder_user_defined_acl_rules(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def reorder_user_defined_acl_rules(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Reorder User-Defined ACL Rules.
     Reorder user-defined ACL rules on a site.
     PUT /v1/sites/{siteId}/acl-rules/ordering
@@ -82,20 +82,20 @@ def reorder_user_defined_acl_rules(body: Annotated[Dict[str, Any], Field(descrip
     """
     return network_call('PUT', '/v1/sites/{siteId}/acl-rules/ordering', {'siteId': site_id}, {}, body)
 
-def delete_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def delete_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Delete ACL Rule.
     Delete an existing user defined ACL rule on a site.
     DELETE /v1/sites/{siteId}/acl-rules/{aclRuleId}
     """
     return network_call('DELETE', '/v1/sites/{siteId}/acl-rules/{aclRuleId}', {'aclRuleId': acl_rule_id, 'siteId': site_id}, {})
 
-def get_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get ACL Rule.
     GET /v1/sites/{siteId}/acl-rules/{aclRuleId}
     """
     return network_call('GET', '/v1/sites/{siteId}/acl-rules/{aclRuleId}', {'aclRuleId': acl_rule_id, 'siteId': site_id}, {})
 
-def update_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def update_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Update ACL Rule.
     Update an existing user defined ACL rule on a site.
     PUT /v1/sites/{siteId}/acl-rules/{aclRuleId}
@@ -106,21 +106,21 @@ def update_acl_rule(acl_rule_id: Annotated[str, Field(description='aclRuleId (uu
     """
     return network_call('PUT', '/v1/sites/{siteId}/acl-rules/{aclRuleId}', {'aclRuleId': acl_rule_id, 'siteId': site_id}, {}, body)
 
-def list_connected_clients(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_connected_clients(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Connected Clients.
     Retrieve a paginated list of all connected clients on a site, including physical devices (computers, smartphones) and active VPN connections. Filterable: id, type, macAddress, ipAddress, connectedAt, access.type, access.authorized (functions: describe_operation).
     GET /v1/sites/{siteId}/clients
     """
     return network_call('GET', '/v1/sites/{siteId}/clients', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def get_connected_client_details(client_id: Annotated[str, Field(description='clientId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_connected_client_details(client_id: Annotated[str, Field(description='clientId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get Connected Client Details.
     Retrieve detailed information about a specific connected client, including name, IP address, MAC address, connection type and access information.
     GET /v1/sites/{siteId}/clients/{clientId}
     """
     return network_call('GET', '/v1/sites/{siteId}/clients/{clientId}', {'clientId': client_id, 'siteId': site_id}, {})
 
-def execute_client_action(client_id: Annotated[str, Field(description='clientId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def execute_client_action(client_id: Annotated[str, Field(description='clientId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Execute Client Action.
     Perform an action on a specific connected client. The request body must include the action name and any applicable input arguments.
     POST /v1/sites/{siteId}/clients/{clientId}/actions
@@ -131,21 +131,21 @@ def execute_client_action(client_id: Annotated[str, Field(description='clientId 
     """
     return network_call('POST', '/v1/sites/{siteId}/clients/{clientId}/actions', {'clientId': client_id, 'siteId': site_id}, {}, body)
 
-def list_device_tags(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_device_tags(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Device Tags.
     Returns all device tags defined within a site, which can be used for WiFi Broadcast assignments. Filterable: id, name, deviceIds (functions: describe_operation).
     GET /v1/sites/{siteId}/device-tags
     """
     return network_call('GET', '/v1/sites/{siteId}/device-tags', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def list_adopted_devices(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_adopted_devices(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Adopted Devices.
     Retrieve a paginated list of all adopted devices on a site, including basic device information. Filterable: id, macAddress, ipAddress, name, model, state, supported, firmwareVersion, firmwareUpdatable, features, interfaces (functions: describe_operation).
     GET /v1/sites/{siteId}/devices
     """
     return network_call('GET', '/v1/sites/{siteId}/devices', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def adopt_devices(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def adopt_devices(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Adopt Devices.
     Adopt a device to a site.
     POST /v1/sites/{siteId}/devices
@@ -155,21 +155,21 @@ def adopt_devices(body: Annotated[Dict[str, Any], Field(description='JSON reques
     """
     return network_call('POST', '/v1/sites/{siteId}/devices', {'siteId': site_id}, {}, body)
 
-def remove_unadopt_device(device_id: Annotated[str, Field(description='deviceId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def remove_unadopt_device(device_id: Annotated[str, Field(description='deviceId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Remove (Unadopt) Device.
     Removes (unadopts) an adopted device from the site. If the device is online, it will be reset to factory defaults.
     DELETE /v1/sites/{siteId}/devices/{deviceId}
     """
     return network_call('DELETE', '/v1/sites/{siteId}/devices/{deviceId}', {'siteId': site_id, 'deviceId': device_id}, {})
 
-def get_adopted_device_details(device_id: Annotated[str, Field(description='deviceId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_adopted_device_details(device_id: Annotated[str, Field(description='deviceId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get Adopted Device Details.
     Retrieve detailed information about a specific adopted device, including firmware versioning, uplink state, details about device features and interfaces (ports, radios) and other key attributes.
     GET /v1/sites/{siteId}/devices/{deviceId}
     """
     return network_call('GET', '/v1/sites/{siteId}/devices/{deviceId}', {'siteId': site_id, 'deviceId': device_id}, {})
 
-def execute_adopted_device_action(device_id: Annotated[str, Field(description='deviceId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def execute_adopted_device_action(device_id: Annotated[str, Field(description='deviceId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Execute Adopted Device Action.
     Perform an action on an specific adopted device. The request body must include the action name and any applicable input arguments.
     POST /v1/sites/{siteId}/devices/{deviceId}/actions
@@ -179,7 +179,7 @@ def execute_adopted_device_action(device_id: Annotated[str, Field(description='d
     """
     return network_call('POST', '/v1/sites/{siteId}/devices/{deviceId}/actions', {'siteId': site_id, 'deviceId': device_id}, {}, body)
 
-def execute_port_action(port_idx: Annotated[int, Field(description='portIdx (int32)')], device_id: Annotated[str, Field(description='deviceId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def execute_port_action(port_idx: Annotated[int, Field(description='portIdx (int32)')], device_id: Annotated[str, Field(description='deviceId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Execute Port Action.
     Perform an action on a specific device port. The request body must include the action name and any applicable input arguments.
     POST /v1/sites/{siteId}/devices/{deviceId}/interfaces/ports/{portIdx}/actions
@@ -189,21 +189,21 @@ def execute_port_action(port_idx: Annotated[int, Field(description='portIdx (int
     """
     return network_call('POST', '/v1/sites/{siteId}/devices/{deviceId}/interfaces/ports/{portIdx}/actions', {'portIdx': port_idx, 'siteId': site_id, 'deviceId': device_id}, {}, body)
 
-def get_latest_adopted_device_statistics(device_id: Annotated[str, Field(description='deviceId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_latest_adopted_device_statistics(device_id: Annotated[str, Field(description='deviceId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get Latest Adopted Device Statistics.
     Retrieve the latest real-time statistics of a specific adopted device, such as uptime, data transmission rates, CPU and memory utilization.
     GET /v1/sites/{siteId}/devices/{deviceId}/statistics/latest
     """
     return network_call('GET', '/v1/sites/{siteId}/devices/{deviceId}/statistics/latest', {'siteId': site_id, 'deviceId': device_id}, {})
 
-def list_dns_policies(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_dns_policies(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List DNS Policies.
     Retrieve a paginated list of all DNS policies on a site. Filterable: type, id, enabled, domain, ipv4Address, ipv6Address, targetDomain, mailServerDomain, text, serverDomain, ipAddress, ttlSeconds, priority, service, protocol, port, weight (functions: describe_operation).
     GET /v1/sites/{siteId}/dns/policies
     """
     return network_call('GET', '/v1/sites/{siteId}/dns/policies', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_dns_policy(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def create_dns_policy(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Create DNS Policy.
     Create a new DNS policy on a site.
     POST /v1/sites/{siteId}/dns/policies
@@ -219,21 +219,21 @@ def create_dns_policy(body: Annotated[Dict[str, Any], Field(description='JSON re
     """
     return network_call('POST', '/v1/sites/{siteId}/dns/policies', {'siteId': site_id}, {}, body)
 
-def delete_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def delete_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Delete DNS Policy.
     Delete an existing DNS policy on a site.
     DELETE /v1/sites/{siteId}/dns/policies/{dnsPolicyId}
     """
     return network_call('DELETE', '/v1/sites/{siteId}/dns/policies/{dnsPolicyId}', {'dnsPolicyId': dns_policy_id, 'siteId': site_id}, {})
 
-def get_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get DNS Policy.
     Retrieve specific DNS policy.
     GET /v1/sites/{siteId}/dns/policies/{dnsPolicyId}
     """
     return network_call('GET', '/v1/sites/{siteId}/dns/policies/{dnsPolicyId}', {'dnsPolicyId': dns_policy_id, 'siteId': site_id}, {})
 
-def update_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicyId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def update_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicyId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Update DNS Policy.
     Update an existing DNS policy on a site.
     PUT /v1/sites/{siteId}/dns/policies/{dnsPolicyId}
@@ -249,14 +249,14 @@ def update_dns_policy(dns_policy_id: Annotated[str, Field(description='dnsPolicy
     """
     return network_call('PUT', '/v1/sites/{siteId}/dns/policies/{dnsPolicyId}', {'dnsPolicyId': dns_policy_id, 'siteId': site_id}, {}, body)
 
-def list_firewall_policies(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_firewall_policies(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Firewall Policies.
     Retrieve a list of all firewall policies on a site. Filterable: id, name, source.zoneId, destination.zoneId, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/firewall/policies
     """
     return network_call('GET', '/v1/sites/{siteId}/firewall/policies', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_firewall_policy(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def create_firewall_policy(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Create Firewall Policy.
     Create a new firewall policy on a site.
     POST /v1/sites/{siteId}/firewall/policies
@@ -276,14 +276,14 @@ def create_firewall_policy(body: Annotated[Dict[str, Any], Field(description='JS
     """
     return network_call('POST', '/v1/sites/{siteId}/firewall/policies', {'siteId': site_id}, {}, body)
 
-def get_user_defined_firewall_policy_ordering(source_firewall_zone_id: Annotated[str, Field(description='sourceFirewallZoneId (uuid)')], destination_firewall_zone_id: Annotated[str, Field(description='destinationFirewallZoneId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_user_defined_firewall_policy_ordering(source_firewall_zone_id: Annotated[str, Field(description='sourceFirewallZoneId (uuid)')], destination_firewall_zone_id: Annotated[str, Field(description='destinationFirewallZoneId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get User-Defined Firewall Policy Ordering.
     Retrieve user-defined firewall policy ordering for a specific source/destination zone pair.
     GET /v1/sites/{siteId}/firewall/policies/ordering
     """
     return network_call('GET', '/v1/sites/{siteId}/firewall/policies/ordering', {'siteId': site_id}, {'sourceFirewallZoneId': source_firewall_zone_id, 'destinationFirewallZoneId': destination_firewall_zone_id})
 
-def reorder_user_defined_firewall_policies(source_firewall_zone_id: Annotated[str, Field(description='sourceFirewallZoneId (uuid)')], destination_firewall_zone_id: Annotated[str, Field(description='destinationFirewallZoneId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def reorder_user_defined_firewall_policies(source_firewall_zone_id: Annotated[str, Field(description='sourceFirewallZoneId (uuid)')], destination_firewall_zone_id: Annotated[str, Field(description='destinationFirewallZoneId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Reorder User-Defined Firewall Policies.
     Reorder user-defined firewall policies for a specific source/destination zone pair.
     PUT /v1/sites/{siteId}/firewall/policies/ordering
@@ -292,21 +292,21 @@ def reorder_user_defined_firewall_policies(source_firewall_zone_id: Annotated[st
     """
     return network_call('PUT', '/v1/sites/{siteId}/firewall/policies/ordering', {'siteId': site_id}, {'sourceFirewallZoneId': source_firewall_zone_id, 'destinationFirewallZoneId': destination_firewall_zone_id}, body)
 
-def delete_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def delete_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Delete Firewall Policy.
     Delete an existing firewall policy on a site.
     DELETE /v1/sites/{siteId}/firewall/policies/{firewallPolicyId}
     """
     return network_call('DELETE', '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', {'firewallPolicyId': firewall_policy_id, 'siteId': site_id}, {})
 
-def get_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get Firewall Policy.
     Retrieve specific firewall policy.
     GET /v1/sites/{siteId}/firewall/policies/{firewallPolicyId}
     """
     return network_call('GET', '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', {'firewallPolicyId': firewall_policy_id, 'siteId': site_id}, {})
 
-def patch_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def patch_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Patch Firewall Policy.
     Patch an existing firewall policy on a site.
     PATCH /v1/sites/{siteId}/firewall/policies/{firewallPolicyId}
@@ -316,7 +316,7 @@ def patch_firewall_policy(firewall_policy_id: Annotated[str, Field(description='
     """
     return network_call('PATCH', '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', {'firewallPolicyId': firewall_policy_id, 'siteId': site_id}, {}, body)
 
-def update_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def update_firewall_policy(firewall_policy_id: Annotated[str, Field(description='firewallPolicyId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Update Firewall Policy.
     Update an existing firewall policy on a site.
     PUT /v1/sites/{siteId}/firewall/policies/{firewallPolicyId}
@@ -336,14 +336,14 @@ def update_firewall_policy(firewall_policy_id: Annotated[str, Field(description=
     """
     return network_call('PUT', '/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}', {'firewallPolicyId': firewall_policy_id, 'siteId': site_id}, {}, body)
 
-def list_firewall_zones(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_firewall_zones(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Firewall Zones.
     Retrieve a list of all firewall zones on a site. Filterable: id, name, metadata.origin, metadata.configurable (functions: describe_operation).
     GET /v1/sites/{siteId}/firewall/zones
     """
     return network_call('GET', '/v1/sites/{siteId}/firewall/zones', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_custom_firewall_zone(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def create_custom_firewall_zone(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Create Custom Firewall Zone.
     Create a new custom firewall zone on a site.
     POST /v1/sites/{siteId}/firewall/zones
@@ -353,21 +353,21 @@ def create_custom_firewall_zone(body: Annotated[Dict[str, Any], Field(descriptio
     """
     return network_call('POST', '/v1/sites/{siteId}/firewall/zones', {'siteId': site_id}, {}, body)
 
-def delete_custom_firewall_zone(firewall_zone_id: Annotated[str, Field(description='firewallZoneId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def delete_custom_firewall_zone(firewall_zone_id: Annotated[str, Field(description='firewallZoneId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Delete Custom Firewall Zone.
     Delete a custom firewall zone from a site.
     DELETE /v1/sites/{siteId}/firewall/zones/{firewallZoneId}
     """
     return network_call('DELETE', '/v1/sites/{siteId}/firewall/zones/{firewallZoneId}', {'firewallZoneId': firewall_zone_id, 'siteId': site_id}, {})
 
-def get_firewall_zone(firewall_zone_id: Annotated[str, Field(description='firewallZoneId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_firewall_zone(firewall_zone_id: Annotated[str, Field(description='firewallZoneId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get Firewall Zone.
     Get a firewall zone on a site.
     GET /v1/sites/{siteId}/firewall/zones/{firewallZoneId}
     """
     return network_call('GET', '/v1/sites/{siteId}/firewall/zones/{firewallZoneId}', {'firewallZoneId': firewall_zone_id, 'siteId': site_id}, {})
 
-def update_firewall_zone(firewall_zone_id: Annotated[str, Field(description='firewallZoneId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def update_firewall_zone(firewall_zone_id: Annotated[str, Field(description='firewallZoneId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Update Firewall Zone.
     Update a firewall zone on a site.
     PUT /v1/sites/{siteId}/firewall/zones/{firewallZoneId}
@@ -377,63 +377,63 @@ def update_firewall_zone(firewall_zone_id: Annotated[str, Field(description='fir
     """
     return network_call('PUT', '/v1/sites/{siteId}/firewall/zones/{firewallZoneId}', {'firewallZoneId': firewall_zone_id, 'siteId': site_id}, {}, body)
 
-def end_hotspot_guest_access_by_filter(filter: Annotated[str, Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def end_hotspot_guest_access_by_filter(filter: Annotated[str, Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """End Hotspot Guest Access by Filter.
     End network access for every guest device that matches the filter, for example all guests in a room (`guestDetails.roomNumber.eq('101')`) or of a voucher (`authorization.voucherId.eq(<voucher ID>)`). A MAC address is matched in lowercase with colons: `macAddress.eq('aa:bb:cc:dd:ee:ff')`. Each call ends up to 500 devices and returns how many it ended in `unauthorizedGuestDeviceCount`. Repeat the call until it returns 0. A failed call is safe to repeat. To end the guests of a voucher, call this before deleting the voucher: once the voucher is deleted, its guests no longer match `voucherId`. Filterable: id, macAddress, authorization.authorizedAt, authorization.expiresAt, authorization.voucherId, guestDetails.roomNumber (functions: describe_operation).
     DELETE /v1/sites/{siteId}/hotspot/guests
     """
     return network_call('DELETE', '/v1/sites/{siteId}/hotspot/guests', {'siteId': site_id}, {'filter': filter})
 
-def list_hotspot_guests(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_hotspot_guests(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Hotspot Guests.
     Retrieve a paginated list of the guests whose Hotspot access is active, earliest sign-in first. Each entry is one guest authorization. The personal WiFi password is included for admin API keys, unless the guest chose it. At most 10,000 matching guests are returned; when more match, those whose access ends soonest are left out, so narrow the list with the authorization.expiresAt or authorization.authorizedAt filters. Filterable: id, macAddress, authorization.authorizedAt, authorization.expiresAt, authorization.voucherId, guestDetails.roomNumber (functions: describe_operation).
     GET /v1/sites/{siteId}/hotspot/guests
     """
     return network_call('GET', '/v1/sites/{siteId}/hotspot/guests', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def end_hotspot_guest_access(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def end_hotspot_guest_access(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """End Hotspot Guest Access.
     End the network access of the guest's device, also when it is offline: every active authorization of the device ends and the device is disconnected. The guest stays in the Hotspot guest history.
     DELETE /v1/sites/{siteId}/hotspot/guests/{guestId}
     """
     return network_call('DELETE', '/v1/sites/{siteId}/hotspot/guests/{guestId}', {'guestId': guest_id, 'siteId': site_id}, {})
 
-def get_hotspot_guest_details(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_hotspot_guest_details(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get Hotspot Guest Details.
     Retrieve a guest whose Hotspot access is active.
     GET /v1/sites/{siteId}/hotspot/guests/{guestId}
     """
     return network_call('GET', '/v1/sites/{siteId}/hotspot/guests/{guestId}', {'guestId': guest_id, 'siteId': site_id}, {})
 
-def revoke_personal_wifi_password(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def revoke_personal_wifi_password(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Revoke Personal WiFi Password.
     Remove the guest's personal WiFi password; within seconds it is removed from the access points, so it no longer lets a device join. The guest's Hotspot access stays, and while it lasts the guest can get a new password on the Hotspot portal; to stop that, end the guest's access.
     DELETE /v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password
     """
     return network_call('DELETE', '/v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password', {'guestId': guest_id, 'siteId': site_id}, {})
 
-def issue_personal_wifi_password(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def issue_personal_wifi_password(guest_id: Annotated[str, Field(description='guestId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Issue Personal WiFi Password.
     Give the guest a new generated personal WiFi password, also when the guest has none yet. Within seconds it replaces the current one on the access points, so the old password no longer lets a device join. Like a password from the Hotspot portal, it is sent to the guest data webhook as personal_wifi_password.created when that event is on. Answers 409 when no password can be issued now: personal WiFi passwords are off, their WiFi cannot be used, or the site has reached its limit of active personal WiFi passwords.
     POST /v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password
     """
     return network_call('POST', '/v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password', {'guestId': guest_id, 'siteId': site_id}, {})
 
-def delete_vouchers(filter: Annotated[str, Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def delete_vouchers(filter: Annotated[str, Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Delete Vouchers.
     Remove Hotspot vouchers based on the specified filter criteria. Filterable: id, createdAt, name, code, authorizedGuestLimit, authorizedGuestCount, activatedAt, expiresAt, expired, timeLimitMinutes, dataUsageLimitMBytes, rxRateLimitKbps, txRateLimitKbps (functions: describe_operation).
     DELETE /v1/sites/{siteId}/hotspot/vouchers
     """
     return network_call('DELETE', '/v1/sites/{siteId}/hotspot/vouchers', {'siteId': site_id}, {'filter': filter})
 
-def list_vouchers(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 1000).')] = 100, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_vouchers(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 1000).')] = 100, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Vouchers.
     Retrieve a paginated list of Hotspot vouchers. Filterable: id, createdAt, name, code, authorizedGuestLimit, authorizedGuestCount, activatedAt, expiresAt, expired, timeLimitMinutes, dataUsageLimitMBytes, rxRateLimitKbps, txRateLimitKbps (functions: describe_operation).
     GET /v1/sites/{siteId}/hotspot/vouchers
     """
     return network_call('GET', '/v1/sites/{siteId}/hotspot/vouchers', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=1000)
 
-def generate_vouchers(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def generate_vouchers(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Generate Vouchers.
     Create one or more Hotspot vouchers.
     POST /v1/sites/{siteId}/hotspot/vouchers
@@ -448,28 +448,28 @@ def generate_vouchers(body: Annotated[Dict[str, Any], Field(description='JSON re
     """
     return network_call('POST', '/v1/sites/{siteId}/hotspot/vouchers', {'siteId': site_id}, {}, body)
 
-def delete_voucher(voucher_id: Annotated[str, Field(description='voucherId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def delete_voucher(voucher_id: Annotated[str, Field(description='voucherId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Delete Voucher.
     Remove a specific Hotspot voucher.
     DELETE /v1/sites/{siteId}/hotspot/vouchers/{voucherId}
     """
     return network_call('DELETE', '/v1/sites/{siteId}/hotspot/vouchers/{voucherId}', {'voucherId': voucher_id, 'siteId': site_id}, {})
 
-def get_voucher_details(voucher_id: Annotated[str, Field(description='voucherId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_voucher_details(voucher_id: Annotated[str, Field(description='voucherId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get Voucher Details.
     Retrieve details of a specific Hotspot voucher.
     GET /v1/sites/{siteId}/hotspot/vouchers/{voucherId}
     """
     return network_call('GET', '/v1/sites/{siteId}/hotspot/vouchers/{voucherId}', {'voucherId': voucher_id, 'siteId': site_id}, {})
 
-def list_networks(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_networks(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Networks.
     Retrieve a paginated list of all Networks on a site. Filterable: management, id, name, enabled, vlanId, deviceId, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/networks
     """
     return network_call('GET', '/v1/sites/{siteId}/networks', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_network(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def create_network(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Create Network.
     Create a new network on a site.
     POST /v1/sites/{siteId}/networks
@@ -481,21 +481,21 @@ def create_network(body: Annotated[Dict[str, Any], Field(description='JSON reque
     """
     return network_call('POST', '/v1/sites/{siteId}/networks', {'siteId': site_id}, {}, body)
 
-def delete_network(network_id: Annotated[str, Field(description='networkId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, force: Annotated[Optional[bool], Field(description='Delete even if other objects still reference it.')] = False) -> Any:
+def delete_network(network_id: Annotated[str, Field(description='networkId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, force: Annotated[Optional[bool], Field(description='Delete even if other objects still reference it.')] = False) -> Any:
     """Delete Network.
     Delete an existing network on a site.
     DELETE /v1/sites/{siteId}/networks/{networkId}
     """
     return network_call('DELETE', '/v1/sites/{siteId}/networks/{networkId}', {'networkId': network_id, 'siteId': site_id}, {'force': force})
 
-def get_network_details(network_id: Annotated[str, Field(description='networkId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_network_details(network_id: Annotated[str, Field(description='networkId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get Network Details.
     Retrieve detailed information about a specific network.
     GET /v1/sites/{siteId}/networks/{networkId}
     """
     return network_call('GET', '/v1/sites/{siteId}/networks/{networkId}', {'networkId': network_id, 'siteId': site_id}, {})
 
-def update_network(network_id: Annotated[str, Field(description='networkId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def update_network(network_id: Annotated[str, Field(description='networkId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Update Network.
     Update an existing network on a site.
     PUT /v1/sites/{siteId}/networks/{networkId}
@@ -507,70 +507,70 @@ def update_network(network_id: Annotated[str, Field(description='networkId (uuid
     """
     return network_call('PUT', '/v1/sites/{siteId}/networks/{networkId}', {'networkId': network_id, 'siteId': site_id}, {}, body)
 
-def get_network_references(network_id: Annotated[str, Field(description='networkId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_network_references(network_id: Annotated[str, Field(description='networkId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get Network References.
     Retrieve references to a specific network.
     GET /v1/sites/{siteId}/networks/{networkId}/references
     """
     return network_call('GET', '/v1/sites/{siteId}/networks/{networkId}/references', {'networkId': network_id, 'siteId': site_id}, {})
 
-def list_radius_profiles(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_radius_profiles(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Radius Profiles.
     Returns available RADIUS authentication profiles, including configuration origin metadata. Filterable: id, name, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/radius/profiles
     """
     return network_call('GET', '/v1/sites/{siteId}/radius/profiles', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def list_lags(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_lags(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List LAGs.
     Retrieve a paginated list of all LAGs (Link Aggregation Groups) on a site. Filterable: id, type, switchStackId, mcLagDomainId, members.deviceId, members.portIdxs, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/switching/lags
     """
     return network_call('GET', '/v1/sites/{siteId}/switching/lags', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def get_lag_details(lag_id: Annotated[str, Field(description='lagId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_lag_details(lag_id: Annotated[str, Field(description='lagId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get LAG Details.
     Retrieve LAG details.
     GET /v1/sites/{siteId}/switching/lags/{lagId}
     """
     return network_call('GET', '/v1/sites/{siteId}/switching/lags/{lagId}', {'lagId': lag_id, 'siteId': site_id}, {})
 
-def list_mc_lag_domains(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_mc_lag_domains(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List MC-LAG Domains.
     Retrieve a paginated list of all MC-LAG Domains on a site. Filterable: id, name, peers.deviceId, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/switching/mc-lag-domains
     """
     return network_call('GET', '/v1/sites/{siteId}/switching/mc-lag-domains', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def get_mc_lag_domain(mc_lag_domain_id: Annotated[str, Field(description='mcLagDomainId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_mc_lag_domain(mc_lag_domain_id: Annotated[str, Field(description='mcLagDomainId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get MC-LAG Domain.
     Retrieve MC-LAG Domain details.
     GET /v1/sites/{siteId}/switching/mc-lag-domains/{mcLagDomainId}
     """
     return network_call('GET', '/v1/sites/{siteId}/switching/mc-lag-domains/{mcLagDomainId}', {'mcLagDomainId': mc_lag_domain_id, 'siteId': site_id}, {})
 
-def list_switch_stacks(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_switch_stacks(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Switch Stacks.
     Retrieve a paginated list of all Switch Stacks on a site. Filterable: id, name, units.id, units.macAddress, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/switching/switch-stacks
     """
     return network_call('GET', '/v1/sites/{siteId}/switching/switch-stacks', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def get_switch_stack(switch_stack_id: Annotated[str, Field(description='switchStackId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_switch_stack(switch_stack_id: Annotated[str, Field(description='switchStackId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get Switch Stack.
     Retrieve Switch Stack details.
     GET /v1/sites/{siteId}/switching/switch-stacks/{switchStackId}
     """
     return network_call('GET', '/v1/sites/{siteId}/switching/switch-stacks/{switchStackId}', {'switchStackId': switch_stack_id, 'siteId': site_id}, {})
 
-def list_traffic_matching_lists(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_traffic_matching_lists(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Traffic Matching Lists.
     Retrieve all traffic matching lists on a site. Filterable: id, name (functions: describe_operation).
     GET /v1/sites/{siteId}/traffic-matching-lists
     """
     return network_call('GET', '/v1/sites/{siteId}/traffic-matching-lists', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_traffic_matching_list(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def create_traffic_matching_list(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Create Traffic Matching List.
     Create a new traffic matching list on a site.
     POST /v1/sites/{siteId}/traffic-matching-lists
@@ -582,21 +582,21 @@ def create_traffic_matching_list(body: Annotated[Dict[str, Any], Field(descripti
     """
     return network_call('POST', '/v1/sites/{siteId}/traffic-matching-lists', {'siteId': site_id}, {}, body)
 
-def delete_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(description='trafficMatchingListId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def delete_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(description='trafficMatchingListId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Delete Traffic Matching List.
     Delete an exist traffic matching list on a site.
     DELETE /v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}
     """
     return network_call('DELETE', '/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}', {'trafficMatchingListId': traffic_matching_list_id, 'siteId': site_id}, {})
 
-def get_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(description='trafficMatchingListId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(description='trafficMatchingListId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get Traffic Matching List.
     Get an exist traffic matching list on a site.
     GET /v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}
     """
     return network_call('GET', '/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}', {'trafficMatchingListId': traffic_matching_list_id, 'siteId': site_id}, {})
 
-def update_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(description='trafficMatchingListId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def update_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(description='trafficMatchingListId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Update Traffic Matching List.
     Update an exist traffic matching list on a site.
     PUT /v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}
@@ -608,35 +608,35 @@ def update_traffic_matching_list(traffic_matching_list_id: Annotated[str, Field(
     """
     return network_call('PUT', '/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}', {'trafficMatchingListId': traffic_matching_list_id, 'siteId': site_id}, {}, body)
 
-def list_vpn_servers(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_vpn_servers(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List VPN Servers.
     Retrieve a paginated list of all VPN servers on a site. Filterable: type, id, name, enabled, metadata.origin (functions: describe_operation).
     GET /v1/sites/{siteId}/vpn/servers
     """
     return network_call('GET', '/v1/sites/{siteId}/vpn/servers', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def list_site_to_site_vpn_tunnels(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_site_to_site_vpn_tunnels(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Site-To-Site VPN Tunnels.
     Retrieve a paginated list of all site-to-site VPN tunnels on a site. Filterable: type, id, name, metadata.origin, metadata.source (functions: describe_operation).
     GET /v1/sites/{siteId}/vpn/site-to-site-tunnels
     """
     return network_call('GET', '/v1/sites/{siteId}/vpn/site-to-site-tunnels', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def list_wan_interfaces(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_wan_interfaces(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List WAN Interfaces.
     Returns available WAN interface definitions for a given site, including identifiers and names. Useful for network and NAT configuration.
     GET /v1/sites/{siteId}/wans
     """
     return network_call('GET', '/v1/sites/{siteId}/wans', {'siteId': site_id}, {'offset': offset, 'limit': limit}, all_pages=all_pages, page_max=200)
 
-def list_wifi_broadcasts(site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+def list_wifi_broadcasts(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
     """List Wifi Broadcasts.
     Retrieve a paginated list of all Wifi Broadcasts on a site. Filterable: type, id, enabled, name, broadcastingFrequenciesGHz, metadata.origin, network.type, network.networkId, securityConfiguration.type, broadcastingDeviceFilter.type, broadcastingDeviceFilter.deviceIds, broadcastingDeviceFilter.deviceTagIds, hotspotConfiguration.type (functions: describe_operation).
     GET /v1/sites/{siteId}/wifi/broadcasts
     """
     return network_call('GET', '/v1/sites/{siteId}/wifi/broadcasts', {'siteId': site_id}, {'offset': offset, 'limit': limit, 'filter': filter}, all_pages=all_pages, page_max=200)
 
-def create_wifi_broadcast(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def create_wifi_broadcast(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Create Wifi Broadcast.
     Create a new Wifi Broadcast on the specified site.
     POST /v1/sites/{siteId}/wifi/broadcasts
@@ -647,21 +647,21 @@ def create_wifi_broadcast(body: Annotated[Dict[str, Any], Field(description='JSO
     """
     return network_call('POST', '/v1/sites/{siteId}/wifi/broadcasts', {'siteId': site_id}, {}, body)
 
-def delete_wifi_broadcast(wifi_broadcast_id: Annotated[str, Field(description='wifiBroadcastId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None, force: Annotated[Optional[bool], Field(description='Delete even if other objects still reference it.')] = False) -> Any:
+def delete_wifi_broadcast(wifi_broadcast_id: Annotated[str, Field(description='wifiBroadcastId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None, force: Annotated[Optional[bool], Field(description='Delete even if other objects still reference it.')] = False) -> Any:
     """Delete Wifi Broadcast.
     Delete an existing Wifi Broadcast from the specified site.
     DELETE /v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}
     """
     return network_call('DELETE', '/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}', {'wifiBroadcastId': wifi_broadcast_id, 'siteId': site_id}, {'force': force})
 
-def get_wifi_broadcast_details(wifi_broadcast_id: Annotated[str, Field(description='wifiBroadcastId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def get_wifi_broadcast_details(wifi_broadcast_id: Annotated[str, Field(description='wifiBroadcastId (uuid)')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Get Wifi Broadcast Details.
     Retrieve detailed information about a specific Wifi.
     GET /v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}
     """
     return network_call('GET', '/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}', {'wifiBroadcastId': wifi_broadcast_id, 'siteId': site_id}, {})
 
-def update_wifi_broadcast(wifi_broadcast_id: Annotated[str, Field(description='wifiBroadcastId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty for the default site.')] = None) -> Any:
+def update_wifi_broadcast(wifi_broadcast_id: Annotated[str, Field(description='wifiBroadcastId (uuid)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')], site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
     """Update Wifi Broadcast.
     Update an existing Wifi Broadcast on the specified site.
     PUT /v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}

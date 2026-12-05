@@ -11,7 +11,7 @@
 | `unifi_health` | Check the API key, console, Network application version and default site. |
 | `get_site_status` | Device states, offline devices, pending firmware and clients by type, in one call. |
 | `search_site` | Find clients and devices by part of a name, MAC or IP. |
-| `audit_network` | Read-only security review: segmentation, Wi-Fi, DHCP guarding, firewall, mDNS, and what it couldn't check. |
+| `audit_network` | Read-only security review against a tier (Essentials, Recommended, Hardened): the tier met, gaps with fixes, what it couldn't check. |
 | `list_operations` | Every API operation this server covers, optionally for one group. |
 | `describe_operation` | Full request-body schema for an API tool, before a create or update. |
 
