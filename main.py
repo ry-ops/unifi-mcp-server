@@ -8,7 +8,7 @@
 from typing import Annotated, Any, Dict, List, Literal, Optional
 from datetime import datetime, timezone
 from pathlib import Path
-import json
+import inspect, json
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
@@ -17,7 +17,7 @@ from pydantic import Field
 import unifi_mcp.client as uc
 from unifi_mcp.filters import filter_table
 from unifi_mcp.guards import GUARDED
-from unifi_mcp.redact import redact, wrap as keep_secrets
+from unifi_mcp.redact import PLACEHOLDER, _reader, is_secret, redact, wrap as keep_secrets
 from unifi_mcp.audit import audit
 from unifi_mcp.setup_plan import plan as setup_plan
 from unifi_mcp import apply_setup, protect_events
@@ -236,6 +236,56 @@ def describe_operation(
         "filterable_fields": filter_table(method.get("description", "")),
         "request_body_schema": _inline(spec, body) if body else None,
     }
+
+# ========= Change preview =========
+def _diff(current: Any, planned: Any, path: str, out: List[Dict[str, Any]], replace: bool) -> None:
+    secret = not uc.SHOW_SECRETS and is_secret(path.rsplit(".", 1)[-1])
+    if secret and current != planned:  # say that it changes, never to or from what
+        out.append({"field": path, "change": "changed", "from": PLACEHOLDER, "to": PLACEHOLDER})
+        return
+    if isinstance(current, dict) and isinstance(planned, dict):
+        for k in planned:
+            p = f"{path}.{k}" if path else k
+            if k not in current:
+                out.append({"field": p, "change": "added", "to": PLACEHOLDER if not uc.SHOW_SECRETS and is_secret(k) else planned[k]})
+            else:
+                _diff(current[k], planned[k], p, out, replace)
+        if replace:
+            for k in current:
+                if k not in planned and k not in ("id", "metadata"):
+                    out.append({"field": f"{path}.{k}" if path else k, "change": "dropped",
+                                "from": PLACEHOLDER if not uc.SHOW_SECRETS and is_secret(k) else current[k]})
+    elif current != planned:
+        out.append({"field": path, "change": "changed", "from": current, "to": planned})
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
+def preview_change(
+    tool_name: Annotated[str, Field(description="An update_* or patch_* tool, e.g. update_network.")],
+    body: Annotated[Dict[str, Any], Field(description="The body you plan to send.")],
+    ids: Annotated[Dict[str, str], Field(description="The tool's id arguments, e.g. {\"network_id\": \"...\"}.")],
+    site_id: Annotated[Optional[str], Field(description="Site ID; empty = default site.")] = None,
+) -> Dict[str, Any]:
+    """Diff a planned update against the object as it is now: what changes, and for a PUT what the body would drop. Sends nothing."""
+    op = _op(tool_name)
+    if op["method"] not in ("PUT", "PATCH"):
+        raise uc.UniFiHTTPError(f"{tool_name} is a {op['method']}; preview_change compares update_* and patch_* bodies.")
+    reader = _reader(op)
+    if reader is None:
+        raise uc.UniFiHTTPError(f"{tool_name} has no matching read tool to compare against.")
+    wanted = inspect.signature(reader).parameters
+    args = {k: v for k, v in ids.items() if k in wanted}
+    if "site_id" in wanted:
+        args["site_id"] = site_id
+    current = reader(**args)
+    if not isinstance(current, dict):
+        raise uc.UniFiHTTPError(f"{reader.__name__} didn't return an object to compare.")
+    changes: List[Dict[str, Any]] = []
+    _diff(current, body, "", changes, replace=op["method"] == "PUT")
+    out = {"tool": tool_name, "read_with": reader.__name__, "method": op["method"], "changes": changes,
+           "note": ("A PUT replaces the object: 'dropped' fields go back to their defaults unless you include them."
+                    if op["method"] == "PUT" else "A PATCH changes only the fields you send.")
+                   + " Something changed since you last read it? This shows the object as it is now."}
+    return out if uc.SHOW_SECRETS else redact(out)
 
 # ========= Resources =========
 @mcp.resource("unifi://health")

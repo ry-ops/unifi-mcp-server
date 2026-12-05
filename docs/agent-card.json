@@ -1,8 +1,8 @@
 {
   "$schema": "https://modelcontextprotocol.io/schemas/agent-card.schema.json",
   "name": "UniFi MCP Server",
-  "description": "Cloud-only MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.61 operations, reached through the Site Manager cloud connector at api.ui.com, plus the 9 Site Manager API operations and 9 helpers (2 of them only in write mode).",
-  "version": "3.7.0",
+  "description": "Cloud-only MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.61 operations, reached through the Site Manager cloud connector at api.ui.com, plus the 9 Site Manager API operations and 10 helpers (2 of them only in write mode). Protect, InnerSpace and Mobility tools are opt-in with UNIFI_APIS.",
+  "version": "3.8.0",
   "url": "https://github.com/ry-ops/unifi-mcp-server",
   "protocol": {
     "type": "mcp",
@@ -241,7 +241,8 @@
       "prompts": [],
       "tools": [
         "list_operations",
-        "describe_operation"
+        "describe_operation",
+        "preview_change"
       ],
       "resources": [],
       "examples": [

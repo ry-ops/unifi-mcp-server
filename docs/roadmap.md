@@ -187,13 +187,13 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 - [ ] Live test with a key that has the InnerSpace and Mobility scopes. The test key gets 403 from both; the 403 message was checked live
 
 ### 14. Later
-- [ ] API key from the macOS Keychain or the MCP client instead of plain-text `secrets.env`
+- [x] API key from the macOS Keychain (`security add-generic-password -s unifi-mcp-server -a UNIFI_API_KEY -w`) when `secrets.env` and the environment don't set one (3.8.0); the MCP client's own environment already works
 - [ ] Typed request bodies for the most-used writes (firewall policy, network, Wi-Fi) instead of a free-form `body`
 - [ ] Optional local mode (direct to the console) using the same generated tools and a different base URL; the only route to settings the cloud API lacks
-- [ ] Change previews: show the diff between the current object and a planned `update_*` body (also catches edits made in the UniFi app since the last read)
+- [x] Change previews: `preview_change` diffs a planned `update_*` or `patch_*` body against the object as it is now, including the fields a PUT would drop; secrets show only as changed (3.8.0)
 - [ ] Multi-console mode: pick the console per call instead of per server
 - [ ] Scheduled health summaries
-- [ ] A scheduled CI job that checks developer.ui.com/llms.txt for new Network, Protect, InnerSpace, Mobility or Site Manager versions and opens an issue
+- [x] A weekly workflow (`api-versions.yml`) runs `scripts/check_api_versions.py` against developer.ui.com/llms.txt and opens an issue for each API with a newer version (3.8.0)
 
 ## ✅ 2.2.0: Network API v11.0.97 (done)
 

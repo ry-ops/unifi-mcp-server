@@ -1107,6 +1107,56 @@ class InnerSpaceMobilityTest(unittest.TestCase):
         self.assertEqual([(a["name"], a["floor_plan"], a["x"], a["y"]) for a in out["offline_on_a_plan"]], [("Laundry AP", "Ground floor", 120, 40)])
         self.assertEqual([d["name"] for d in out["offline_not_on_a_plan"]], ["Garage switch"])
 
+class LaterItemsTest(unittest.TestCase):
+    def test_preview_change_diffs_against_the_live_object(self):
+        live = {"id": "n1", "name": "IoT", "vlanId": 30, "enabled": True, "dhcpGuarding": {"trustedDhcpServerIpAddresses": ["10.0.0.1"]}}
+        get = mock.create_autospec(unifi_tools.get_network_details, return_value=live)
+        with mock.patch.dict(unifi_tools.FUNCTIONS, {"get_network_details": get}):
+            out = main.preview_change(tool_name="update_network", ids={"network_id": "n1", "bogus": "x"},
+                                      body={"name": "IoT devices", "vlanId": 30, "dhcpGuarding": {"trustedDhcpServerIpAddresses": ["10.0.0.2"]}, "mtu": 1500})
+        get.assert_called_once_with(network_id="n1", site_id=None)
+        self.assertEqual({(c["field"], c["change"]) for c in out["changes"]},
+                         {("name", "changed"), ("dhcpGuarding.trustedDhcpServerIpAddresses", "changed"), ("mtu", "added"), ("enabled", "dropped")})
+        with self.assertRaisesRegex(uc.UniFiHTTPError, "is a DELETE"):
+            main.preview_change(tool_name="delete_network", body={}, ids={})
+
+    def test_preview_change_hides_secrets(self):
+        live = {"id": "w1", "name": "Home", "securityConfiguration": {"type": "WPA2_PERSONAL", "passphrase": "hunter22"}}
+        get = mock.create_autospec(unifi_tools.get_wifi_broadcast_details, return_value=live)
+        with mock.patch.dict(unifi_tools.FUNCTIONS, {"get_wifi_broadcast_details": get}):
+            out = main.preview_change(tool_name="update_wifi_broadcast", ids={"wifi_broadcast_id": "w1"},
+                                      body={"name": "Home", "securityConfiguration": {"type": "WPA2_PERSONAL", "passphrase": "newpass99"}})
+        self.assertNotIn("hunter22", json.dumps(out))
+        self.assertNotIn("newpass99", json.dumps(out))
+        self.assertEqual(out["changes"], [{"field": "securityConfiguration.passphrase", "change": "changed", "from": "[REDACTED]", "to": "[REDACTED]"}])
+
+    def test_key_from_keychain_only_when_unset(self):
+        done = subprocess.CompletedProcess([], 0, stdout="kc-key\n", stderr="")
+        with mock.patch.object(uc.sys, "platform", "darwin"), mock.patch.object(uc.subprocess, "run", return_value=done) as run, \
+                mock.patch.dict(os.environ, {"UNIFI_KEYCHAIN": ""}):
+            self.assertEqual(uc.keychain_key(), "kc-key")
+        self.assertEqual(run.call_args.args[0][:2], ["/usr/bin/security", "find-generic-password"])
+        with mock.patch.object(uc.sys, "platform", "linux"), mock.patch.object(uc.subprocess, "run") as run:
+            self.assertEqual(uc.keychain_key(), "")
+            run.assert_not_called()
+        with mock.patch.object(uc.sys, "platform", "darwin"), mock.patch.dict(os.environ, {"UNIFI_KEYCHAIN": "false"}), \
+                mock.patch.object(uc.subprocess, "run") as run:
+            self.assertEqual(uc.keychain_key(), "")
+            run.assert_not_called()
+        missing = subprocess.CompletedProcess([], 44, stdout="", stderr="could not be found")
+        with mock.patch.object(uc.sys, "platform", "darwin"), mock.patch.object(uc.subprocess, "run", return_value=missing):
+            self.assertEqual(uc.keychain_key(), "")
+
+    def test_version_check_finds_newer_specs(self):
+        sys.path.insert(0, str(ROOT))
+        from scripts import check_api_versions as cv
+        text = ("- [Network API v11.1.61](https://developer.ui.com/network/v11.1.61/gettingstarted)\n"
+                "- [Network v11.2.3](https://developer.ui.com/network/v11.2.3/llms.txt)\n"
+                "- [Network v11.0.104](https://developer.ui.com/network/v11.0.104/llms.txt)\n"
+                "- [Protect v7.4.114](https://developer.ui.com/protect/v7.4.114/llms.txt)\n")
+        self.assertEqual([(n["api"], n["available"]) for n in cv.newer(text)], [("network", "11.2.3")])
+        self.assertEqual(cv.newer(""), [])
+
 class DescriptionTest(unittest.TestCase):
     def test_filter_tables_move_to_describe_operation(self):
         for op in unifi_tools.OPERATIONS:
@@ -1127,7 +1177,7 @@ class DescriptionTest(unittest.TestCase):
         tools = asyncio.run(main.mcp.list_tools())
         size = len(json.dumps([t.model_dump(mode="json") for t in tools]))
         # A ratchet: 123 KB before 2.3.1, 104 KB after. Raise it only for new tools, not longer text.
-        self.assertLess(size, 109_000, "tool descriptions grew; the AI reads every byte on every turn")
+        self.assertLess(size, 110_500, "tool descriptions grew; the AI reads every byte on every turn")
 
 class DocsTest(unittest.TestCase):
     """Counts and versions in the README and agent card follow the generated tools."""

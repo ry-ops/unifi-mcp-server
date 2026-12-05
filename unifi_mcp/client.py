@@ -9,7 +9,7 @@
 from typing import Any, Dict, List, Optional
 from pathlib import Path
 from urllib.parse import quote
-import os, sys, re, time, requests
+import os, sys, re, subprocess, time, requests
 
 # ========= Load Environment Variables from secrets.env =========
 def log(msg: str) -> None:
@@ -30,6 +30,21 @@ def load_env_file(env_file: Path = Path(__file__).resolve().parent.parent / "sec
         os.environ.setdefault(key, value)
 
 load_env_file()
+
+KEYCHAIN_SERVICE = "unifi-mcp-server"
+
+def keychain_key() -> str:
+    """The API key from the macOS Keychain, when secrets.env and the environment don't set one. Add it with
+    security add-generic-password -s unifi-mcp-server -a UNIFI_API_KEY -w
+    (it asks for the key, so it stays out of shell history)."""
+    if sys.platform != "darwin" or os.getenv("UNIFI_KEYCHAIN", "").strip().lower() in ("0", "false", "no", "off"):
+        return ""
+    try:
+        r = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", KEYCHAIN_SERVICE, "-a", "UNIFI_API_KEY", "-w"],
+                           capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return r.stdout.strip() if r.returncode == 0 else ""
 
 class UniFiHTTPError(RuntimeError):
     pass
@@ -63,7 +78,7 @@ def env_int(name: str, default: int, low: int, high: int) -> int:
 
 # ========= Configuration =========
 CLOUD_BASE        = "https://api.ui.com"
-UNIFI_API_KEY     = os.getenv("UNIFI_API_KEY", "")
+UNIFI_API_KEY     = os.getenv("UNIFI_API_KEY", "").strip() or keychain_key()
 UNIFI_CONSOLE_ID  = os.getenv("UNIFI_CONSOLE_ID", "").strip()
 UNIFI_SITE_ID     = os.getenv("UNIFI_SITE_ID", "").strip()
 # Read-only unless the user turns writes on (3.0.0): a missing setting must never mean "may change the network"

@@ -1,0 +1,46 @@
+name: New UniFi API versions
+
+# Weekly: compare developer.ui.com/llms.txt with the specs in specs/ and open an issue for each API with a newer
+# version (once; an open issue with the same title is left alone). Updating is then: download the spec, change
+# SPECS in scripts/generate_tools.py, regenerate, test.
+on:
+  schedule:
+    - cron: "41 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Compare versions
+        run: python3 scripts/check_api_versions.py > newer.json && cat newer.json
+
+      - name: Open an issue for each newer version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'EOF' > issues.tsv
+          import json
+          for n in json.load(open("newer.json")):
+              title = f"{n['title']} v{n['available']} is out (specs have v{n['have']})"
+              body = (f"developer.ui.com lists {n['title']} v{n['available']}. Spec: {n['spec']}\n\n"
+                      "1. Download it into specs/ as <api>-v<version>.openapi.json and point SPECS in "
+                      "scripts/generate_tools.py at it.\n2. Run python3 scripts/generate_tools.py and the tests.\n"
+                      "3. Note what changed in the roadmap and README.")
+              print(title.replace("\t", " ") + "\t" + body.replace("\t", " ").replace("\n", "\\n"))
+          EOF
+          while IFS=$'\t' read -r title body; do
+            [ -z "$title" ] && continue
+            if gh issue list --state open --search "in:title \"$title\"" --json title --jq '.[].title' | grep -qxF "$title"; then
+              echo "already open: $title"
+            else
+              gh issue create --title "$title" --body "$(printf '%b' "$body")"
+            fi
+          done < issues.tsv
