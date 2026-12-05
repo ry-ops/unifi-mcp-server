@@ -1,6 +1,83 @@
 # 🗺️ UniFi MCP Server roadmap
 
-**Last updated:** November 29, 2026
+**Last updated:** December 5, 2026
+
+## 🔍 Shakedown: December 5, 2026
+
+The bundled specs were checked against [developer.ui.com/llms.txt](https://developer.ui.com/llms.txt), and the code against what the current APIs need. The offline tests pass (13 of 13), and the generated files match the bundled specs. The problem is that the bundled specs are out of date.
+
+### What UniFi publishes now, and what we cover
+
+| API | Latest | Bundled | Operations | Covered | Route |
+|---|---|---|---|---|---|
+| Network | **v11.1.61** | v11.0.97 | 79 | 73 | cloud connector `/proxy/network/integration` |
+| Site Manager | v1.0.0 | v1.0.0 | 9 (+5 connector) | 9 | `api.ui.com` |
+| Protect | **v7.4.114** | none | 83 | 0 | cloud connector `/proxy/protect/integration` |
+| InnerSpace | **v1.3.23** | none | 6 | 0 | cloud connector `/proxy/innerspace/integration` |
+| Mobility | **v1.0.0** | none | 8 | 0 | `api.ui.com/v1/mobility`, key needs `mobility` scope |
+
+The README's "73/73 calls" badge is no longer true: Network 11.1.61 has 79 operations. Network versions 11.0.99, 11.0.103, 11.0.104 and 11.1.61 have shipped since 11.0.97.
+
+### Network API calls with no tool (v11.0.97 → v11.1.61)
+
+| Call | Operation | Tool it would generate | Safety |
+|---|---|---|---|
+| `GET /v1/sites/{siteId}/hotspot/guests` | getGuests | `list_hotspot_guests` | read |
+| `GET /v1/sites/{siteId}/hotspot/guests/{guestId}` | getGuest | `get_hotspot_guest_details` | read |
+| `DELETE /v1/sites/{siteId}/hotspot/guests/{guestId}` | unauthorizeGuest | `end_hotspot_guest_access` | destructive |
+| `DELETE /v1/sites/{siteId}/hotspot/guests` | unauthorizeGuests | `end_hotspot_guest_access_by_filter` | destructive; ends up to 500 devices per call |
+| `POST /v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password` | issuePersonalWifiPassword | `issue_personal_wifi_password` | **must be marked destructive**: the old password stops working within seconds |
+| `DELETE /v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password` | revokePersonalWifiPassword | `revoke_personal_wifi_password` | destructive |
+
+Schema changes in the calls we already cover:
+- Firewall policies can match **source traffic by domain** (new `DOMAIN` variant of the source filter, `IntegrationFirewallPolicySourceDomainFilterDto`).
+- Domain filters allow at most 10,000 domains and compare them case-insensitively, so entries that differ only in case are rejected as duplicates.
+- Network filters: `matchOpposite` isn't supported for the External destination zone; for External, use the WAN and VPN client network IDs from that zone's `networkIds`.
+- Guest authorization details include `voucherId`, so a guest can be traced back to the voucher it used.
+- Network references can now be of type `WAN`. The `force` guard in step 3 needs to know about it.
+
+### Protect API v7.4.114: 83 calls with no tool
+
+All of them go through the same cloud connector and API key, so this is the biggest gap. By group:
+- **Cameras** (9): list, get, patch, snapshot (`image/jpeg`), RTSPS stream create, get and delete, talkback session, **permanently disable the microphone (can't be undone)**
+- **PTZ** (3): go to a preset, start a patrol, stop a patrol
+- **Arm profiles** (7) and **external arm profiles** (7): list, create, update, delete, set current, enable or disable, arm or disarm
+- **Alarm manager** (1): send a webhook
+- **Sensors, lights, chimes, fobs, bridges, link stations, viewers** (3 each): list, get, patch
+- **Sirens** (6): play, stop, test sound; **speakers** (5): test sound, stop siren; **relays** (4): activate an output; **alarm hubs** (4): trigger an output
+- **Live views** (4); **NVR** (1); **app info** (1); **users** (2) and **identity users** (2)
+- **Device asset files** (2): upload is `multipart/form-data`
+- **POS transactions** (1)
+- **WebSocket subscriptions** (3: devices, events, updates): these aren't request/response calls, so they need a helper that collects events for N seconds instead of one generated tool each
+
+### InnerSpace API v1.3.23: 6 calls with no tool
+Project data, floor plans, placed access points, placed switches, unplaced inventory, and plan asset download (`image/png` and `image/jpeg`). All read-only. Useful with Network data, for example to show where an offline AP is on the floor plan.
+
+### Mobility API v1.0.0: 8 calls with no tool
+Workspaces, workspace admins, devices, device detail, device clients, and three writes: device name, LAN/DHCP, and Wi-Fi. It lives at `api.ui.com/v1/mobility` (no connector), needs a key with the `mobility` app scope (`read:mobility` and `write:mobility`), and is limited to **100 requests per minute**.
+
+### What the code needs before it can take on those APIs
+- **The generator assumes every operation has an `operationId`.** Protect and InnerSpace have none, so `generate_tools.py` stops with a `KeyError`. It needs a fallback ID built from the method and path. The docs link needs one too, since Protect pages look like `get-v1camerasid`.
+- **Binary responses get mangled.** `_request` always sends `Accept: application/json`, and for anything that isn't JSON it returns the first 2,000 characters of `r.text`. A camera snapshot or floor-plan image comes back as garbage. These calls should return MCP image content, or save the image to a file and return its path.
+- **Bodies can only be JSON.** Protect's file upload needs `multipart/form-data`, and `describe_operation` only reads `application/json` bodies.
+- **Only one connector prefix.** `NETWORK_PREFIX` is hard-coded. Protect and InnerSpace need `/proxy/protect/integration` and `/proxy/innerspace/integration` on the same console, and a clear error when the console doesn't run that application.
+- **Safety hints only fit Network.** `DESTRUCTIVE_POSTS` lists 3 operations. Protect has many POSTs that set off physical things or can't be undone: siren play, relay activate, alarm-hub trigger, arm and disarm, PTZ, talkback, and disable-mic-permanently. Each one needs to be classified. `disable-mic-permanently` should be left out unless an opt-in flag turns it on.
+- **Too much tool context.** Today's 87 tools already take about 114 KB of tool JSON (about 28k tokens). `list_acl_rules` alone is 3.4 KB because the whole filter table goes into its description. Adding Protect roughly doubles that. Options: a `UNIFI_APIS=network,protect,...` switch, and shorter list descriptions that leave the filter table to `describe_operation`.
+
+### Bugs and rough edges in what exists now
+- **`all_pages` has no cap.** Hotspot guests can reach 10,000, and big sites have thousands of clients. All of them go back to the model in one response. Add a `max_items` limit with a "truncated" flag.
+- **No retry on 429 or temporary 5xx.** The connector answers 502 or 503 when the console is briefly unreachable, and Mobility is limited to 100 requests per minute. Respect `Retry-After` and retry GETs a few times with backoff. Turn "console offline" into a plain message instead of a raw 502.
+- **`all_pages` reports the wrong `totalCount`** when it starts from `offset > 0`: it reports the number of items fetched. It also makes one extra empty request in that case.
+- **A bad `UNIFI_TIMEOUT_S`** (for example `30s`) crashes the server at import with a `ValueError` and no useful message.
+- **The `guest_access` playbook** should use the new hotspot guest tools to list who's on and end access, not only `execute_client_action`.
+- **Versions and counts are written in many places.** The spec path and version are typed into `generate_tools.py` (twice: `SPECS` and the `commands.md` header), `tests/test_tools.py` (`SPECS`, and `73` in `test_network_operation_count`), the README badges and text, `docs/agent-card.json`, and the counts drawn into `toolbox.svg` and `safety.svg`. Each upgrade has to edit all of them by hand. Keep the spec list in one place, and add a test that checks the README and agent-card counts against `OPERATIONS`.
+- **CI installs `uv` unpinned** with `pip install --user uv`. Use `astral-sh/setup-uv` pinned to a commit SHA, like `actions/checkout`.
+- **`claude.yml`** runs on every pull request with `contents: write`. This is already in step 1.
+
+### Known limits of the API (not bugs, but worth saying in the docs)
+- `search_site` only searches connected clients. The Network API has no endpoint for offline or known clients.
+- WebSocket subscriptions (Protect) can't be used through a request/response tool.
+- Settings the Network API still doesn't expose are listed in step 1.
 
 ## 🚦 Development queue
 
@@ -14,34 +91,63 @@ Work happens in this order. Each step is its own pull request and release, so it
 - [ ] Docs: one line noting that client names, MACs and IPs go to the AI.
 - [ ] `claude.yml`: run on pull requests only when `@claude` is mentioned, like the issue triggers.
 
-### 2. 3.0.0: safe defaults (breaking)
+### 2. 2.3.0: Network API v11.1.61
+- [ ] Bundle `specs/network-v11.1.61.openapi.json`, drop 11.0.97, and regenerate: 79 Network tools, 93 in all
+- [ ] Mark `issue_personal_wifi_password` destructive (add `issuePersonalWifiPassword` to `DESTRUCTIVE_POSTS`)
+- [ ] `guest_access` playbook: use `list_hotspot_guests`, `end_hotspot_guest_access` and `end_hotspot_guest_access_by_filter`; ending guests by filter repeats until `unauthorizedGuestDeviceCount` is 0
+- [ ] Troubleshooting: the External zone rules for `matchOpposite` and `networkIds`; domain lists are case-insensitive with a 10,000 limit
+- [ ] Keep the spec list in one place, used by the generator, the `commands.md` header and the tests; a test checks the README and agent-card counts
+- [ ] Live check of the 6 new calls on the UDM Pro, using a test voucher guest
+- [ ] Update README badges and text, `agent-card.json`, `toolbox.svg` and `safety.svg`
+
+### 3. 2.3.1: client hardening
+- [ ] `all_pages` gets a `max_items` cap (default about 1,000) and returns `truncated: true` past it; fix `totalCount` when starting from an offset
+- [ ] Retry GETs on 429, 502, 503 and 504 with backoff, and respect `Retry-After`; plain message for "console offline"
+- [ ] Check `UNIFI_TIMEOUT_S` and fail with a clear message
+- [ ] Shorter list-tool descriptions: move the filter-property table to `describe_operation`
+- [ ] CI: `astral-sh/setup-uv` pinned to a SHA
+
+### 4. 3.0.0: safe defaults (breaking)
 - [ ] `UNIFI_READ_ONLY` defaults to `true`; write tools need an explicit `false`.
 - [ ] Mark risky creates as destructive: `create_firewall_policy`, `create_acl_rule`, `create_network`, `create_wifi_broadcast`, `adopt_devices`. A new block rule or network can cause an outage as easily as a delete.
-- [ ] Guard `force` on deletes: check `get_network_references` first, and refuse `force` unless the caller confirms what will be orphaned.
+- [ ] Guard `force` on deletes: check `get_network_references` first, and refuse `force` unless the caller confirms what will be orphaned. Since v11.1.61, references can include `WAN`.
 
-### 3. Live-console review (no code)
-- [ ] Read-only review of a real console's settings against the audit checks below, including the ones the API can't see. The results decide which checks step 4 includes first.
+### 5. Live-console review (no code)
+- [ ] Read-only review of a real console's settings against the audit checks below, including the ones the API can't see. The results decide which checks step 6 includes first.
 
-### 4. 3.1.0: `audit_network` playbook (read-only)
+### 6. 3.1.0: `audit_network` playbook (read-only)
 - [ ] Segmentation: `isolationEnabled` and `internetAccessEnabled` per network.
 - [ ] mDNS scope: `mdnsForwardingEnabled` per network; Wi-Fi mDNS proxy set to custom allow/block policies rather than auto. Warn that isolating a network blocks discovery across networks.
 - [ ] Rogue DHCP: `dhcpGuarding.trustedDhcpServerIpAddresses` set on each network.
 - [ ] Wi-Fi security: `pmfMode`, WPA3 or WPA2/WPA3, `clientIsolationEnabled` on guest and IoT, `groupRekeyIntervalSeconds`.
 - [ ] Firewall: user-defined policies use `connectionStateFilter` for return traffic and `loggingEnabled` where it matters. Note that built-in policies can't be edited and user-defined order is per zone pair.
 
-### 5. 3.2.0: blast-radius checks
+### 7. 3.2.0: blast-radius checks
 - [ ] `restart_device`: warn when the device is the gateway (cuts the cloud connector) or carries other devices' uplinks.
 - [ ] Power-cycle: check what's on the port first, and refuse an AP or switch uplink without explicit confirmation.
 
-### 6. Later
+### 8. 3.3.0: Protect API v7.4.114
+- [ ] Generator: fallback operation ID from method and path when `operationId` is missing; per-API docs-link format
+- [ ] Client: a connector prefix for each application (`network`, `protect`, `innerspace`); a clear error when the console doesn't run that app
+- [ ] Binary responses: `get_camera_snapshot` returns MCP image content, not text
+- [ ] Multipart upload for `POST /v1/files/{fileType}`
+- [ ] Safety review of every Protect POST: siren, relay, alarm hub, arm and disarm, PTZ and talkback are destructive; `disable-mic-permanently` is only registered with an explicit opt-in
+- [ ] `UNIFI_APIS` switch so users with no cameras don't load about 83 extra tools
+- [ ] A `collect_protect_events(seconds)` helper over `/v1/subscribe/events` instead of tools for the 3 WebSocket calls
+- [ ] Playbooks: "what happened on camera X today", "arm the system", "check the doorbell"
+
+### 9. 3.4.0: InnerSpace and Mobility
+- [ ] InnerSpace v1.3.23: 6 read-only tools through the connector; floor-plan assets come back as images; a helper that puts offline APs from `get_site_status` on the floor plan
+- [ ] Mobility v1.0.0: 8 tools at `api.ui.com/v1/mobility`; document the `mobility` key scope and the 100 requests per minute limit; the 3 PUTs are destructive
+
+### 10. Later
 - [ ] API key from the macOS Keychain or the MCP client instead of plain-text `secrets.env`
-- [ ] UniFi Protect API through the same cloud connector, generated from its spec
 - [ ] Typed request bodies for the most-used writes (firewall policy, network, Wi-Fi) instead of a free-form `body`
 - [ ] Optional local mode (direct to the console) using the same generated tools and a different base URL; the only route to settings the cloud API lacks
 - [ ] Change previews: show the diff between the current object and a planned `update_*` body (also catches edits made in the UniFi app since the last read)
 - [ ] Multi-console mode: pick the console per call instead of per server
 - [ ] Scheduled health summaries
-- [ ] Watch developer.ui.com for a Network API newer than 11.0.97 and regenerate
+- [ ] A scheduled CI job that checks developer.ui.com/llms.txt for new Network, Protect, InnerSpace, Mobility or Site Manager versions and opens an issue
 
 ## ✅ 2.2.0: Network API v11.0.97 (done)
 
