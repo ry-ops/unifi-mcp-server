@@ -84,6 +84,9 @@ Since 3.2.0, restarting the gateway or a device other devices uplink through, an
 ### "UniFi Protect isn't running on this console"
 `UNIFI_APIS=protect` is set, but the console answers 404 for the Protect API's `/v1/meta/info`. Protect isn't installed or started on the console the server picked (check `UNIFI_CONSOLE_ID` if you have several). Without Protect, leave `protect` out of `UNIFI_APIS`.
 
+### "The API key can't use UniFi InnerSpace (403)" or Mobility
+InnerSpace and Mobility check the key's scope. A key made before you used them, or without their scope, gets 403 "insufficient permissions". Create a key at unifi.ui.com that includes the InnerSpace or Mobility scope (Mobility's update tools need `write:mobility` and workspace Admin), or remove the app from `UNIFI_APIS`.
+
 ### collect_protect_events returned nothing
 It only hears what happens while it listens (up to 60 seconds). The Protect API keeps no event history, so older motion or rings are only in the UniFi Protect app.
 

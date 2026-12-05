@@ -1,6 +1,6 @@
 [project]
 name = "unifi-mcp-server"
-version = "3.6.0"
+version = "3.7.0"
 description = "MCP server for the full UniFi Network API, cloud-only through unifi.ui.com"
 readme = "README.md"
 requires-python = ">=3.12"

@@ -4,7 +4,7 @@
 
 from typing import Annotated, Any, Dict, List, Literal, Optional
 from pydantic import Field
-from unifi_mcp.client import cloud_call, network_call, protect_call
+from unifi_mcp.client import app_call, cloud_call, network_call
 from unifi_mcp.media import image, upload
 
 def list_countries(offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 25, filter: Annotated[Optional[str], Field(description="Filter, e.g. and(type.eq('WIRED'),name.like('pve*')). Fields: see description.")] = None, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
@@ -743,14 +743,14 @@ def protect_get_application_information() -> Any:
     Get generic information about the Protect application
     GET /v1/meta/info
     """
-    return protect_call('GET', '/v1/meta/info', {}, {})
+    return app_call('protect', 'GET', '/v1/meta/info', {}, {})
 
 def protect_get_viewer_details(id: Annotated[str, Field(description='The primary key of viewer')]) -> Any:
     """Get viewer details.
     Get detailed information about a specific viewer
     GET /v1/viewers/{id}
     """
-    return protect_call('GET', '/v1/viewers/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/viewers/{id}', {'id': id}, {})
 
 def protect_patch_viewer_settings(id: Annotated[str, Field(description='The primary key of viewer')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Patch viewer settings.
@@ -760,21 +760,21 @@ def protect_patch_viewer_settings(id: Annotated[str, Field(description='The prim
         name (string): The name of the device.
         liveview (any)
     """
-    return protect_call('PATCH', '/v1/viewers/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/viewers/{id}', {'id': id}, {}, body)
 
 def protect_get_all_viewers() -> Any:
     """Get all viewers.
     Get detailed information about all viewers
     GET /v1/viewers
     """
-    return protect_call('GET', '/v1/viewers', {}, {})
+    return app_call('protect', 'GET', '/v1/viewers', {}, {})
 
 def protect_get_live_view_details(id: Annotated[str, Field(description='The primary key of liveview')]) -> Any:
     """Get live view details.
     Get detailed information about a specific live view
     GET /v1/liveviews/{id}
     """
-    return protect_call('GET', '/v1/liveviews/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/liveviews/{id}', {'id': id}, {})
 
 def protect_patch_live_view_configuration(id: Annotated[str, Field(description='The primary key of liveview')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Patch live view configuration.
@@ -790,14 +790,14 @@ def protect_patch_live_view_configuration(id: Annotated[str, Field(description='
         layout* (number): The number of slots this live view contains. Which as a consequence al
         slots* (array of object): List of cameras visible in each given slot. And cycling settings for e
     """
-    return protect_call('PATCH', '/v1/liveviews/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/liveviews/{id}', {'id': id}, {}, body)
 
 def protect_get_all_live_views() -> Any:
     """Get all live views.
     Get detailed information about all live views
     GET /v1/liveviews
     """
-    return protect_call('GET', '/v1/liveviews', {}, {})
+    return app_call('protect', 'GET', '/v1/liveviews', {}, {})
 
 def protect_create_live_view(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Create live view.
@@ -813,42 +813,42 @@ def protect_create_live_view(body: Annotated[Dict[str, Any], Field(description='
         layout* (number): The number of slots this live view contains. Which as a consequence al
         slots* (array of object): List of cameras visible in each given slot. And cycling settings for e
     """
-    return protect_call('POST', '/v1/liveviews', {}, {}, body)
+    return app_call('protect', 'POST', '/v1/liveviews', {}, {}, body)
 
 def protect_start_a_camera_ptz_patrol(id: Annotated[str, Field(description='The primary key of camera')], slot: Annotated[str, Field(description='The slot number (0-4) of the patrol that is currently running, or null if no patrol is running')]) -> Any:
     """Start a camera PTZ patrol.
     Start a camera PTZ patrol
     POST /v1/cameras/{id}/ptz/patrol/start/{slot}
     """
-    return protect_call('POST', '/v1/cameras/{id}/ptz/patrol/start/{slot}', {'id': id, 'slot': slot}, {})
+    return app_call('protect', 'POST', '/v1/cameras/{id}/ptz/patrol/start/{slot}', {'id': id, 'slot': slot}, {})
 
 def protect_stop_active_camera_ptz_patrol(id: Annotated[str, Field(description='The primary key of camera')]) -> Any:
     """Stop active camera PTZ patrol.
     Stop active camera PTZ patrol
     POST /v1/cameras/{id}/ptz/patrol/stop
     """
-    return protect_call('POST', '/v1/cameras/{id}/ptz/patrol/stop', {'id': id}, {})
+    return app_call('protect', 'POST', '/v1/cameras/{id}/ptz/patrol/stop', {'id': id}, {})
 
 def protect_move_ptz_camera_to_preset(id: Annotated[str, Field(description='The primary key of camera')], slot: Annotated[str, Field(description='Which slot this preset belongs to (-1 home preset, >=0 other presets).')]) -> Any:
     """Move PTZ camera to preset.
     Adjust the PTZ camera position to a specified preset
     POST /v1/cameras/{id}/ptz/goto/{slot}
     """
-    return protect_call('POST', '/v1/cameras/{id}/ptz/goto/{slot}', {'id': id, 'slot': slot}, {})
+    return app_call('protect', 'POST', '/v1/cameras/{id}/ptz/goto/{slot}', {'id': id, 'slot': slot}, {})
 
 def protect_send_a_webhook_to_the_alarm_manager(id: Annotated[str, Field(description='User defined string used to trigger only specific alarms. Alarm should be configured with the same ID to be triggered.')]) -> Any:
     """Send a webhook to the alarm manager.
     Send a webhook to the alarm manager to trigger configured alarms
     POST /v1/alarm-manager/webhook/{id}
     """
-    return protect_call('POST', '/v1/alarm-manager/webhook/{id}', {'id': id}, {})
+    return app_call('protect', 'POST', '/v1/alarm-manager/webhook/{id}', {'id': id}, {})
 
 def protect_get_all_arm_profiles() -> Any:
     """Get all arm profiles.
     Get a list of all arm profiles. Only available when using local alarm manager.
     GET /v1/arm-profiles
     """
-    return protect_call('GET', '/v1/arm-profiles', {}, {})
+    return app_call('protect', 'GET', '/v1/arm-profiles', {}, {})
 
 def protect_create_arm_profile(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Create arm profile.
@@ -861,7 +861,7 @@ def protect_create_arm_profile(body: Annotated[Dict[str, Any], Field(description
         recordEverything* (boolean): Whether to record everything when this arm profile is active.
         activationDelay* (any): Activation delay in milliseconds. Allowed values: 0 (none), 60000 (1 m
     """
-    return protect_call('POST', '/v1/arm-profiles', {}, {}, body)
+    return app_call('protect', 'POST', '/v1/arm-profiles', {}, {}, body)
 
 def protect_set_current_arm_profile(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Set current arm profile.
@@ -870,7 +870,7 @@ def protect_set_current_arm_profile(body: Annotated[Dict[str, Any], Field(descri
     Body fields (* = required):
         armProfileId* (string): The primary key of armProfile
     """
-    return protect_call('PATCH', '/v1/arm-profiles/settings', {}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/arm-profiles/settings', {}, {}, body)
 
 def protect_update_arm_profile(id: Annotated[str, Field(description='The primary key of armProfile')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Update arm profile.
@@ -883,35 +883,35 @@ def protect_update_arm_profile(id: Annotated[str, Field(description='The primary
         recordEverything (boolean): Whether to record everything when this arm profile is active.
         activationDelay (any): Activation delay in milliseconds. Allowed values: 0 (none), 60000 (1 m
     """
-    return protect_call('PATCH', '/v1/arm-profiles/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/arm-profiles/{id}', {'id': id}, {}, body)
 
 def protect_delete_arm_profile(id: Annotated[str, Field(description='The primary key of armProfile')]) -> Any:
     """Delete arm profile.
     Delete an arm profile by ID. Only available when using local alarm manager.
     DELETE /v1/arm-profiles/{id}
     """
-    return protect_call('DELETE', '/v1/arm-profiles/{id}', {'id': id}, {})
+    return app_call('protect', 'DELETE', '/v1/arm-profiles/{id}', {'id': id}, {})
 
 def protect_enable_arm_alarm() -> Any:
     """Enable arm alarm.
     Enable the arm alarm feature using the currently selected arm profile. Only available when using local alarm manager.
     POST /v1/arm-profiles/enable
     """
-    return protect_call('POST', '/v1/arm-profiles/enable', {}, {})
+    return app_call('protect', 'POST', '/v1/arm-profiles/enable', {}, {})
 
 def protect_disable_arm_alarm() -> Any:
     """Disable arm alarm.
     Disable the arm alarm feature. Only available when using local alarm manager.
     POST /v1/arm-profiles/disable
     """
-    return protect_call('POST', '/v1/arm-profiles/disable', {}, {})
+    return app_call('protect', 'POST', '/v1/arm-profiles/disable', {}, {})
 
 def protect_get_external_arm_profiles() -> Any:
     """Get external arm profiles.
     Get arm profiles from the external alarm manager. Only available when using external alarm manager.
     GET /v1/external/arm-profiles
     """
-    return protect_call('GET', '/v1/external/arm-profiles', {}, {})
+    return app_call('protect', 'GET', '/v1/external/arm-profiles', {}, {})
 
 def protect_create_an_external_arm_profile(body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Create an external arm profile.
@@ -926,14 +926,14 @@ def protect_create_an_external_arm_profile(body: Annotated[Dict[str, Any], Field
         pin_code (any): Deprecated: use `pin_codes`. Becomes a single PIN titled "PIN 1". Cann
         pin_codes (any): Any of these PINs arms and disarms the profile. Cannot be sent with `p
     """
-    return protect_call('POST', '/v1/external/arm-profiles', {}, {}, body)
+    return app_call('protect', 'POST', '/v1/external/arm-profiles', {}, {}, body)
 
 def protect_get_an_external_arm_profile(id: Annotated[str, Field(description='id (string)')]) -> Any:
     """Get an external arm profile.
     Get one arm profile from the external alarm manager. Only available when using external alarm manager.
     GET /v1/external/arm-profiles/{id}
     """
-    return protect_call('GET', '/v1/external/arm-profiles/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/external/arm-profiles/{id}', {'id': id}, {})
 
 def protect_update_an_external_arm_profile(id: Annotated[str, Field(description='id (string)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Update an external arm profile.
@@ -948,35 +948,35 @@ def protect_update_an_external_arm_profile(id: Annotated[str, Field(description=
         pin_code (any): Deprecated: use `pin_codes`. Sets or clears the PIN of a profile with 
         pin_codes (any): Replaces every PIN of the profile, in order. Omit to retain the existi
     """
-    return protect_call('PATCH', '/v1/external/arm-profiles/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/external/arm-profiles/{id}', {'id': id}, {}, body)
 
 def protect_delete_an_external_arm_profile(id: Annotated[str, Field(description='id (string)')]) -> Any:
     """Delete an external arm profile.
     Delete an arm profile from the external alarm manager. Only available when using external alarm manager.
     DELETE /v1/external/arm-profiles/{id}
     """
-    return protect_call('DELETE', '/v1/external/arm-profiles/{id}', {'id': id}, {})
+    return app_call('protect', 'DELETE', '/v1/external/arm-profiles/{id}', {'id': id}, {})
 
 def protect_arm_an_external_arm_profile(id: Annotated[str, Field(description='id (string)')]) -> Any:
     """Arm an external arm profile.
     Arm one profile in the external alarm manager. Only available when using external alarm manager.
     POST /v1/external/arm-profiles/{id}/actions/arm
     """
-    return protect_call('POST', '/v1/external/arm-profiles/{id}/actions/arm', {'id': id}, {})
+    return app_call('protect', 'POST', '/v1/external/arm-profiles/{id}/actions/arm', {'id': id}, {})
 
 def protect_disarm_an_external_arm_profile(id: Annotated[str, Field(description='id (string)')]) -> Any:
     """Disarm an external arm profile.
     Disarm one profile in the external alarm manager. Only available when using external alarm manager.
     POST /v1/external/arm-profiles/{id}/actions/disarm
     """
-    return protect_call('POST', '/v1/external/arm-profiles/{id}/actions/disarm', {'id': id}, {})
+    return app_call('protect', 'POST', '/v1/external/arm-profiles/{id}/actions/disarm', {'id': id}, {})
 
 def protect_get_light_details(id: Annotated[str, Field(description='The primary key of light')]) -> Any:
     """Get light details.
     Get detailed information about a specific light
     GET /v1/lights/{id}
     """
-    return protect_call('GET', '/v1/lights/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/lights/{id}', {'id': id}, {})
 
 def protect_patch_light_settings(id: Annotated[str, Field(description='The primary key of light')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Patch light settings.
@@ -988,21 +988,21 @@ def protect_patch_light_settings(id: Annotated[str, Field(description='The prima
         lightModeSettings (object): Settings for when and how your light gets activated
         lightDeviceSettings (object): Hardware settings for light device.
     """
-    return protect_call('PATCH', '/v1/lights/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/lights/{id}', {'id': id}, {}, body)
 
 def protect_get_all_lights() -> Any:
     """Get all lights.
     Get detailed information about all lights
     GET /v1/lights
     """
-    return protect_call('GET', '/v1/lights', {}, {})
+    return app_call('protect', 'GET', '/v1/lights', {}, {})
 
 def protect_get_camera_details(id: Annotated[str, Field(description='The primary key of camera')]) -> Any:
     """Get camera details.
     Get detailed information about a specific camera
     GET /v1/cameras/{id}
     """
-    return protect_call('GET', '/v1/cameras/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/cameras/{id}', {'id': id}, {})
 
 def protect_patch_camera_settings(id: Annotated[str, Field(description='The primary key of camera')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Patch camera settings.
@@ -1018,14 +1018,14 @@ def protect_patch_camera_settings(id: Annotated[str, Field(description='The prim
         hdrType (auto|on|off): High Dynamic Range (HDR) mode setting.
         smartDetectSettings (object): Smart detection settings for the camera.
     """
-    return protect_call('PATCH', '/v1/cameras/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/cameras/{id}', {'id': id}, {}, body)
 
 def protect_get_all_cameras() -> Any:
     """Get all cameras.
     Get detailed information about all cameras
     GET /v1/cameras
     """
-    return protect_call('GET', '/v1/cameras', {}, {})
+    return app_call('protect', 'GET', '/v1/cameras', {}, {})
 
 def protect_create_rtsps_streams_for_camera(id: Annotated[str, Field(description='The primary key of camera')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Create RTSPS streams for camera.
@@ -1034,49 +1034,49 @@ def protect_create_rtsps_streams_for_camera(id: Annotated[str, Field(description
     Body fields (* = required):
         qualities* (array of high|medium|low|package): Array of quality levels of RTSPS streams. All qualities (high, medium,
     """
-    return protect_call('POST', '/v1/cameras/{id}/rtsps-stream', {'id': id}, {}, body)
+    return app_call('protect', 'POST', '/v1/cameras/{id}/rtsps-stream', {'id': id}, {}, body)
 
 def protect_delete_camera_rtsps_stream(id: Annotated[str, Field(description='The primary key of camera')], qualities: Annotated[str, Field(description='The array of quality levels for the RTSPS streams to be removed. All qualities (high, medium, low) are available for all cameras. The package quality is only available for cameras with hasPackageCamera: true.')]) -> Any:
     """Delete camera RTSPS stream.
     Remove the RTSPS stream for a specified camera
     DELETE /v1/cameras/{id}/rtsps-stream
     """
-    return protect_call('DELETE', '/v1/cameras/{id}/rtsps-stream', {'id': id}, {'qualities': qualities})
+    return app_call('protect', 'DELETE', '/v1/cameras/{id}/rtsps-stream', {'id': id}, {'qualities': qualities})
 
 def protect_get_rtsps_streams_for_camera(id: Annotated[str, Field(description='The primary key of camera')]) -> Any:
     """Get RTSPS streams for camera.
     Returns existing RTSPS stream URLs for camera
     GET /v1/cameras/{id}/rtsps-stream
     """
-    return protect_call('GET', '/v1/cameras/{id}/rtsps-stream', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/cameras/{id}/rtsps-stream', {'id': id}, {})
 
 def protect_get_camera_snapshot(id: Annotated[str, Field(description='The primary key of camera')], channel: Annotated[Optional[Literal['main', 'package']], Field(description='Camera channel to capture snapshot from. Use "package" for cameras with a package camera (hasPackageCamera: true).')] = None, high_quality: Annotated[Optional[Literal['true', 'false']], Field(description='Whether to force 1080P or higher resolution snapshot')] = None) -> Any:
     """Get camera snapshot.
     Get a snapshot image from a specific camera. Use channel=package for cameras with a package camera (hasPackageCamera: true).
     GET /v1/cameras/{id}/snapshot
     """
-    return image(protect_call('GET', '/v1/cameras/{id}/snapshot', {'id': id}, {'channel': channel, 'highQuality': high_quality}, binary=True))
+    return image(app_call('protect', 'GET', '/v1/cameras/{id}/snapshot', {'id': id}, {'channel': channel, 'highQuality': high_quality}, binary=True))
 
 def protect_permanently_disable_camera_microphone(id: Annotated[str, Field(description='The primary key of camera')]) -> Any:
     """Permanently disable camera microphone.
     Disable the microphone for a specific camera. This action cannot be undone unless the camera is reset.
     POST /v1/cameras/{id}/disable-mic-permanently
     """
-    return protect_call('POST', '/v1/cameras/{id}/disable-mic-permanently', {'id': id}, {})
+    return app_call('protect', 'POST', '/v1/cameras/{id}/disable-mic-permanently', {'id': id}, {})
 
 def protect_create_talkback_session_for_camera(id: Annotated[str, Field(description='The primary key of camera')]) -> Any:
     """Create talkback session for camera.
     Returns the talkback stream URL and audio configuration for a specific camera
     POST /v1/cameras/{id}/talkback-session
     """
-    return protect_call('POST', '/v1/cameras/{id}/talkback-session', {'id': id}, {})
+    return app_call('protect', 'POST', '/v1/cameras/{id}/talkback-session', {'id': id}, {})
 
 def protect_get_sensor_details(id: Annotated[str, Field(description='The primary key of sensor')]) -> Any:
     """Get sensor details.
     Get detailed information about a specific sensor
     GET /v1/sensors/{id}
     """
-    return protect_call('GET', '/v1/sensors/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/sensors/{id}', {'id': id}, {})
 
 def protect_patch_sensor_settings(id: Annotated[str, Field(description='The primary key of sensor')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Patch sensor settings.
@@ -1094,21 +1094,21 @@ def protect_patch_sensor_settings(id: Annotated[str, Field(description='The prim
         hasCustomSensitivityWhenArmed (boolean)
         alarmSettings (object)
     """
-    return protect_call('PATCH', '/v1/sensors/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/sensors/{id}', {'id': id}, {}, body)
 
 def protect_get_all_sensors() -> Any:
     """Get all sensors.
     Get detailed information about all sensors
     GET /v1/sensors
     """
-    return protect_call('GET', '/v1/sensors', {}, {})
+    return app_call('protect', 'GET', '/v1/sensors', {}, {})
 
 def protect_get_siren_details(id: Annotated[str, Field(description='The primary key of siren')]) -> Any:
     """Get siren details.
     Get detailed information about a specific siren
     GET /v1/sirens/{id}
     """
-    return protect_call('GET', '/v1/sirens/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/sirens/{id}', {'id': id}, {})
 
 def protect_patch_siren_settings(id: Annotated[str, Field(description='The primary key of siren')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Patch siren settings.
@@ -1119,14 +1119,14 @@ def protect_patch_siren_settings(id: Annotated[str, Field(description='The prima
         volume (integer): Volume: a number from 1-100.
         ledSettings (object)
     """
-    return protect_call('PATCH', '/v1/sirens/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/sirens/{id}', {'id': id}, {}, body)
 
 def protect_get_all_sirens() -> Any:
     """Get all sirens.
     Get detailed information about all sirens
     GET /v1/sirens
     """
-    return protect_call('GET', '/v1/sirens', {}, {})
+    return app_call('protect', 'GET', '/v1/sirens', {}, {})
 
 def protect_play_siren(id: Annotated[str, Field(description='The primary key of siren')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Play siren.
@@ -1135,14 +1135,14 @@ def protect_play_siren(id: Annotated[str, Field(description='The primary key of 
     Body fields (* = required):
         duration (any): Duration of the siren activation in seconds.
     """
-    return protect_call('POST', '/v1/sirens/{id}/play', {'id': id}, {}, body)
+    return app_call('protect', 'POST', '/v1/sirens/{id}/play', {'id': id}, {}, body)
 
 def protect_stop_siren(id: Annotated[str, Field(description='The primary key of siren')]) -> Any:
     """Stop siren.
     Stop an active siren.
     POST /v1/sirens/{id}/stop
     """
-    return protect_call('POST', '/v1/sirens/{id}/stop', {'id': id}, {})
+    return app_call('protect', 'POST', '/v1/sirens/{id}/stop', {'id': id}, {})
 
 def protect_test_siren_sound(id: Annotated[str, Field(description='The primary key of siren')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Test siren sound.
@@ -1151,14 +1151,14 @@ def protect_test_siren_sound(id: Annotated[str, Field(description='The primary k
     Body fields (* = required):
         volume (integer): Volume: a number from 1-100.
     """
-    return protect_call('POST', '/v1/sirens/{id}/test-sound', {'id': id}, {}, body)
+    return app_call('protect', 'POST', '/v1/sirens/{id}/test-sound', {'id': id}, {}, body)
 
 def protect_get_fob_details(id: Annotated[str, Field(description='The primary key of fob')]) -> Any:
     """Get fob details.
     Get detailed information about a specific fob
     GET /v1/fobs/{id}
     """
-    return protect_call('GET', '/v1/fobs/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/fobs/{id}', {'id': id}, {})
 
 def protect_patch_fob_settings(id: Annotated[str, Field(description='The primary key of fob')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Patch fob settings.
@@ -1167,21 +1167,21 @@ def protect_patch_fob_settings(id: Annotated[str, Field(description='The primary
     Body fields (* = required):
         name (string): The name of the device.
     """
-    return protect_call('PATCH', '/v1/fobs/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/fobs/{id}', {'id': id}, {}, body)
 
 def protect_get_all_fobs() -> Any:
     """Get all fobs.
     Get detailed information about all fobs
     GET /v1/fobs
     """
-    return protect_call('GET', '/v1/fobs', {}, {})
+    return app_call('protect', 'GET', '/v1/fobs', {}, {})
 
 def protect_get_relay_details(id: Annotated[str, Field(description='The primary key of relay')]) -> Any:
     """Get relay details.
     Get detailed information about a specific relay
     GET /v1/relays/{id}
     """
-    return protect_call('GET', '/v1/relays/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/relays/{id}', {'id': id}, {})
 
 def protect_patch_relay_settings(id: Annotated[str, Field(description='The primary key of relay')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Patch relay settings.
@@ -1191,14 +1191,14 @@ def protect_patch_relay_settings(id: Annotated[str, Field(description='The prima
         name (string): The name of the device.
         ledSettings (object): Status LED settings.
     """
-    return protect_call('PATCH', '/v1/relays/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/relays/{id}', {'id': id}, {}, body)
 
 def protect_get_all_relays() -> Any:
     """Get all relays.
     Get detailed information about all relays
     GET /v1/relays
     """
-    return protect_call('GET', '/v1/relays', {}, {})
+    return app_call('protect', 'GET', '/v1/relays', {}, {})
 
 def protect_activate_relay_output(id: Annotated[str, Field(description='The primary key of relay')], output_id: Annotated[int, Field(description='Output channel ID (0 or 1)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Activate relay output.
@@ -1208,14 +1208,14 @@ def protect_activate_relay_output(id: Annotated[str, Field(description='The prim
         state (on|off): Desired output state. If omitted, toggles the current state.
         pulseDuration (integer): Auto-off duration in milliseconds (only applies when state is "on"). I
     """
-    return protect_call('POST', '/v1/relays/{id}/outputs/{outputId}/activate', {'id': id, 'outputId': output_id}, {}, body)
+    return app_call('protect', 'POST', '/v1/relays/{id}/outputs/{outputId}/activate', {'id': id, 'outputId': output_id}, {}, body)
 
 def protect_get_speaker_details(id: Annotated[str, Field(description='The primary key of speaker')]) -> Any:
     """Get speaker details.
     Get detailed information about a specific speaker
     GET /v1/speakers/{id}
     """
-    return protect_call('GET', '/v1/speakers/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/speakers/{id}', {'id': id}, {})
 
 def protect_patch_speaker_settings(id: Annotated[str, Field(description='The primary key of speaker')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Patch speaker settings.
@@ -1227,14 +1227,14 @@ def protect_patch_speaker_settings(id: Annotated[str, Field(description='The pri
         micVolume (integer): Mic volume: a number from 0-100.
         isMicEnabled (boolean): Whether or not the microphone on the speaker is enabled.
     """
-    return protect_call('PATCH', '/v1/speakers/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/speakers/{id}', {'id': id}, {}, body)
 
 def protect_get_all_speakers() -> Any:
     """Get all speakers.
     Get detailed information about all speakers
     GET /v1/speakers
     """
-    return protect_call('GET', '/v1/speakers', {}, {})
+    return app_call('protect', 'GET', '/v1/speakers', {}, {})
 
 def protect_test_speaker_sound(id: Annotated[str, Field(description='The primary key of speaker')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Test speaker sound.
@@ -1243,21 +1243,21 @@ def protect_test_speaker_sound(id: Annotated[str, Field(description='The primary
     Body fields (* = required):
         volume (integer): Speaker volume: a number from 0-100.
     """
-    return protect_call('POST', '/v1/speakers/{id}/test-sound', {'id': id}, {}, body)
+    return app_call('protect', 'POST', '/v1/speakers/{id}/test-sound', {'id': id}, {}, body)
 
 def protect_stop_speaker_siren(id: Annotated[str, Field(description='id (string)')]) -> Any:
     """Stop speaker siren.
     Stop a siren playing on the speaker.
     POST /v1/speakers/{id}/stop-siren
     """
-    return protect_call('POST', '/v1/speakers/{id}/stop-siren', {'id': id}, {})
+    return app_call('protect', 'POST', '/v1/speakers/{id}/stop-siren', {'id': id}, {})
 
 def protect_get_bridge_details(id: Annotated[str, Field(description='The primary key of bridge')]) -> Any:
     """Get bridge details.
     Get detailed information about a specific bridge
     GET /v1/bridges/{id}
     """
-    return protect_call('GET', '/v1/bridges/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/bridges/{id}', {'id': id}, {})
 
 def protect_patch_bridge_settings(id: Annotated[str, Field(description='The primary key of bridge')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Patch bridge settings.
@@ -1266,21 +1266,21 @@ def protect_patch_bridge_settings(id: Annotated[str, Field(description='The prim
     Body fields (* = required):
         name (string): The name of the device.
     """
-    return protect_call('PATCH', '/v1/bridges/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/bridges/{id}', {'id': id}, {}, body)
 
 def protect_get_all_bridges() -> Any:
     """Get all bridges.
     Get detailed information about all bridges
     GET /v1/bridges
     """
-    return protect_call('GET', '/v1/bridges', {}, {})
+    return app_call('protect', 'GET', '/v1/bridges', {}, {})
 
 def protect_get_link_station_details(id: Annotated[str, Field(description='The primary key of linkStation')]) -> Any:
     """Get link station details.
     Get detailed information about a specific link station (non-alarm hub gateways)
     GET /v1/link-stations/{id}
     """
-    return protect_call('GET', '/v1/link-stations/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/link-stations/{id}', {'id': id}, {})
 
 def protect_patch_link_station_settings(id: Annotated[str, Field(description='The primary key of linkStation')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Patch link station settings.
@@ -1289,21 +1289,21 @@ def protect_patch_link_station_settings(id: Annotated[str, Field(description='Th
     Body fields (* = required):
         name (string): The name of the device.
     """
-    return protect_call('PATCH', '/v1/link-stations/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/link-stations/{id}', {'id': id}, {}, body)
 
 def protect_get_all_link_stations() -> Any:
     """Get all link stations.
     Get detailed information about all link stations (non-alarm hub gateways)
     GET /v1/link-stations
     """
-    return protect_call('GET', '/v1/link-stations', {}, {})
+    return app_call('protect', 'GET', '/v1/link-stations', {}, {})
 
 def protect_get_alarm_hub_details(id: Annotated[str, Field(description='The primary key of linkStation')]) -> Any:
     """Get alarm hub details.
     Get detailed information about a specific alarm hub
     GET /v1/alarm-hubs/{id}
     """
-    return protect_call('GET', '/v1/alarm-hubs/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/alarm-hubs/{id}', {'id': id}, {})
 
 def protect_patch_alarm_hub_settings(id: Annotated[str, Field(description='The primary key of linkStation')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Patch alarm hub settings.
@@ -1312,14 +1312,14 @@ def protect_patch_alarm_hub_settings(id: Annotated[str, Field(description='The p
     Body fields (* = required):
         name (string): The name of the device.
     """
-    return protect_call('PATCH', '/v1/alarm-hubs/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/alarm-hubs/{id}', {'id': id}, {}, body)
 
 def protect_get_all_alarm_hubs() -> Any:
     """Get all alarm hubs.
     Get detailed information about all alarm hubs
     GET /v1/alarm-hubs
     """
-    return protect_call('GET', '/v1/alarm-hubs', {}, {})
+    return app_call('protect', 'GET', '/v1/alarm-hubs', {}, {})
 
 def protect_trigger_alarm_hub_output(id: Annotated[str, Field(description='The primary key of linkStation')], output_id: Annotated[int, Field(description='Output channel ID (0 or 1)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Trigger alarm hub output.
@@ -1330,35 +1330,35 @@ def protect_trigger_alarm_hub_output(id: Annotated[str, Field(description='The p
         delay (integer): Delay in milliseconds before the output activates
         duration (integer): Duration in milliseconds to keep the output active. 0 means indefinite
     """
-    return protect_call('POST', '/v1/alarm-hubs/{id}/outputs/{outputId}/trigger', {'id': id, 'outputId': output_id}, {}, body)
+    return app_call('protect', 'POST', '/v1/alarm-hubs/{id}/outputs/{outputId}/trigger', {'id': id, 'outputId': output_id}, {}, body)
 
 def protect_get_nvr_details() -> Any:
     """Get NVR details.
     Get detailed information about the NVR
     GET /v1/nvrs
     """
-    return protect_call('GET', '/v1/nvrs', {}, {})
+    return app_call('protect', 'GET', '/v1/nvrs', {}, {})
 
 def protect_upload_device_asset_file(file_type: Annotated[Literal['animations'], Field(description='Device asset file type')], file_base64: Annotated[str, Field(description='The file, base64-encoded. At most 10 MB (the cloud connector limit).')], file_name: Annotated[str, Field(description='File name, e.g. chime.mp3.')], mime_type: Annotated[Literal['image/gif', 'image/jpeg', 'image/png', 'audio/mpeg', 'audio/mp4', 'audio/wave', 'audio/x-caf'], Field(description='The file type.')]) -> Any:
     """Upload device asset file.
     Upload a new device asset file
     POST /v1/files/{fileType}
     """
-    return protect_call('POST', '/v1/files/{fileType}', {'fileType': file_type}, {}, upload=upload(file_base64, file_name, mime_type))
+    return app_call('protect', 'POST', '/v1/files/{fileType}', {'fileType': file_type}, {}, upload=upload(file_base64, file_name, mime_type))
 
 def protect_get_device_asset_files(file_type: Annotated[Literal['animations'], Field(description='Device asset file type')]) -> Any:
     """Get device asset files.
     Get a list of all device asset files
     GET /v1/files/{fileType}
     """
-    return protect_call('GET', '/v1/files/{fileType}', {'fileType': file_type}, {})
+    return app_call('protect', 'GET', '/v1/files/{fileType}', {'fileType': file_type}, {})
 
 def protect_get_chime_details(id: Annotated[str, Field(description='The primary key of chime')]) -> Any:
     """Get chime details.
     Get detailed information about a specific chime
     GET /v1/chimes/{id}
     """
-    return protect_call('GET', '/v1/chimes/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/chimes/{id}', {'id': id}, {})
 
 def protect_patch_chime_settings(id: Annotated[str, Field(description='The primary key of chime')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Patch chime settings.
@@ -1369,42 +1369,42 @@ def protect_patch_chime_settings(id: Annotated[str, Field(description='The prima
         cameraIds (array of string): The list of (doorbell-only) cameras which this chime is paired to.
         ringSettings (array of object): List of custom ringtone settings for (doorbell-only) cameras paired to
     """
-    return protect_call('PATCH', '/v1/chimes/{id}', {'id': id}, {}, body)
+    return app_call('protect', 'PATCH', '/v1/chimes/{id}', {'id': id}, {}, body)
 
 def protect_get_all_chimes() -> Any:
     """Get all chimes.
     Get detailed information about all chimes
     GET /v1/chimes
     """
-    return protect_call('GET', '/v1/chimes', {}, {})
+    return app_call('protect', 'GET', '/v1/chimes', {}, {})
 
 def protect_get_user_details(id: Annotated[str, Field(description='The primary key of user')]) -> Any:
     """Get user details.
     Get detailed information about a specific Protect user.
     GET /v1/users/{id}
     """
-    return protect_call('GET', '/v1/users/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/users/{id}', {'id': id}, {})
 
 def protect_get_all_users() -> Any:
     """Get all users.
     Get all Protect users. Users are filtered based on access permissions.
     GET /v1/users
     """
-    return protect_call('GET', '/v1/users', {}, {})
+    return app_call('protect', 'GET', '/v1/users', {}, {})
 
 def protect_get_identity_user_details(id: Annotated[str, Field(description='The primary key of ulpUser')]) -> Any:
     """Get identity user details.
     Get detailed information about a specific UniFi Identity user.
     GET /v1/ulp-users/{id}
     """
-    return protect_call('GET', '/v1/ulp-users/{id}', {'id': id}, {})
+    return app_call('protect', 'GET', '/v1/ulp-users/{id}', {'id': id}, {})
 
 def protect_get_all_identity_users() -> Any:
     """Get all identity users.
     Get all UniFi Identity users with enrolled credentials (NFC cards, fingerprints).
     GET /v1/ulp-users
     """
-    return protect_call('GET', '/v1/ulp-users', {}, {})
+    return app_call('protect', 'GET', '/v1/ulp-users', {}, {})
 
 def protect_ingest_a_pos_transaction(id: Annotated[str, Field(description='id (string)')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
     """Ingest a POS transaction.
@@ -1420,7 +1420,116 @@ def protect_ingest_a_pos_transaction(id: Annotated[str, Field(description='id (s
         paymentTypes (array of string): Payment method names
         timestamp (integer): Transaction time in epoch milliseconds. Must be within the last 24 hou
     """
-    return protect_call('POST', '/v1/pos/cameras/{id}/transactions', {'id': id}, {}, body)
+    return app_call('protect', 'POST', '/v1/pos/cameras/{id}/transactions', {'id': id}, {}, body)
+
+def innerspace_get_project_data_for_integration(mode: Annotated[Optional[Literal['3D', '2D']], Field(description='mode (string)')] = '3D') -> Any:
+    """Get project data for integration.
+    Returns the project state for external integrations including shapes, plans, products, wall types, and attenuation object types. Use the mode query parameter for 2D or 3D representations.
+    GET /v1/project
+    """
+    return app_call('innerspace', 'GET', '/v1/project', {}, {'mode': mode})
+
+def innerspace_list_floor_plans(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
+    """List floor plans.
+    Returns floor plans for RF planning import including image URLs, scale (pixels per meter), and coordinate origin. Optionally filter by `siteId`.
+    GET /v1/floor_plans
+    """
+    return app_call('innerspace', 'GET', '/v1/floor_plans', {}, {'siteId': site_id})
+
+def innerspace_list_access_points(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
+    """List access points.
+    Returns placed UniFi access points with position, orientation, mounting details, and status. Optionally filter by `siteId`.
+    GET /v1/access_points
+    """
+    return app_call('innerspace', 'GET', '/v1/access_points', {}, {'siteId': site_id})
+
+def innerspace_list_switches(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
+    """List switches.
+    Returns placed UniFi switches with position and status. Optionally filter by `siteId`.
+    GET /v1/switches
+    """
+    return app_call('innerspace', 'GET', '/v1/switches', {}, {'siteId': site_id})
+
+def innerspace_list_unplaced_device_inventory(site_id: Annotated[Optional[str], Field(description='Site ID; empty = default site.')] = None) -> Any:
+    """List unplaced device inventory.
+    Returns managed access points and switches that are not placed on any floor plan. Optionally filter by `siteId`.
+    GET /v1/inventory
+    """
+    return app_call('innerspace', 'GET', '/v1/inventory', {}, {'siteId': site_id})
+
+def innerspace_download_plan_asset_file(plan_id: Annotated[str, Field(description='planId (uuid)')], filename: Annotated[str, Field(description='filename (string)')]) -> Any:
+    """Download plan asset file.
+    Serves a floor plan asset file for the given plan ID and filename. Requires the same session authentication as other integration endpoints.
+    GET /v1/assets/{planId}/{filename}
+    """
+    return image(app_call('innerspace', 'GET', '/v1/assets/{planId}/{filename}', {'planId': plan_id, 'filename': filename}, {}, binary=True))
+
+def mobility_list_workspaces() -> Any:
+    """List workspaces.
+    Returns all workspaces visible to the authenticated user. Only workspaces with active membership are returned. **Scope**: `read:mobility`
+    GET /v1/mobility/workspaces
+    """
+    return cloud_call('GET', '/v1/mobility/workspaces', {}, {})
+
+def mobility_list_workspace_admins(workspace_id: Annotated[str, Field(description='Workspace UUID. Obtain from API call: GET /v1/mobility/workspaces')]) -> Any:
+    """List workspace admins.
+    Returns all admins for a workspace with their permission levels. The caller must have active membership. Only mobility permissions are exposed. Admins are sorted: owner first, then active > pending > inactive > declined. **Scope**: `read:mobility`
+    GET /v1/mobility/workspaces/{workspaceID}/admins
+    """
+    return cloud_call('GET', '/v1/mobility/workspaces/{workspaceID}/admins', {'workspaceID': workspace_id}, {})
+
+def mobility_list_devices(workspace_id: Annotated[str, Field(description='Workspace UUID. Obtain from API call: GET /v1/mobility/workspaces')], limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 200, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+    """List devices.
+    Returns a paginated list of devices in the workspace. Each item contains identity and status fields only. Use `getDevice` for full detail. **Scope**: `read:mobility`
+    GET /v1/mobility/workspaces/{workspaceID}/devices
+    """
+    return cloud_call('GET', '/v1/mobility/workspaces/{workspaceID}/devices', {'workspaceID': workspace_id}, {'limit': limit, 'offset': offset}, all_pages=all_pages)
+
+def mobility_get_device_detail(workspace_id: Annotated[str, Field(description='Workspace UUID. Obtain from API call: GET /v1/mobility/workspaces')], device_id: Annotated[str, Field(description='Device UUID. Obtain from API call: GET /v1/mobility/workspaces/{workspaceID}/devices')]) -> Any:
+    """Get device detail.
+    Returns full detail for a single device, including WAN, cellular, WiFi, VPN, firewall rules, subscription, and GPS location. **Scope**: `read:mobility`
+    GET /v1/mobility/workspaces/{workspaceID}/devices/{deviceID}
+    """
+    return cloud_call('GET', '/v1/mobility/workspaces/{workspaceID}/devices/{deviceID}', {'workspaceID': workspace_id, 'deviceID': device_id}, {})
+
+def mobility_update_device_name(workspace_id: Annotated[str, Field(description='Workspace UUID. Obtain from API call: GET /v1/mobility/workspaces')], device_id: Annotated[str, Field(description='Device UUID. Obtain from API call: GET /v1/mobility/workspaces/{workspaceID}/devices')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
+    """Update device name.
+    Updates the user-assigned display name of a device. **Scope**: `write:mobility` **Permission**: workspace **Admin** (Viewers receive 403)
+    PUT /v1/mobility/workspaces/{workspaceID}/devices/{deviceID}
+    Body fields (* = required):
+        name* (string): New device name (1-32 characters).
+    """
+    return cloud_call('PUT', '/v1/mobility/workspaces/{workspaceID}/devices/{deviceID}', {'workspaceID': workspace_id, 'deviceID': device_id}, {}, body)
+
+def mobility_list_device_clients(workspace_id: Annotated[str, Field(description='Workspace UUID. Obtain from API call: GET /v1/mobility/workspaces')], device_id: Annotated[str, Field(description='Device UUID. Obtain from API call: GET /v1/mobility/workspaces/{workspaceID}/devices')], limit: Annotated[Optional[int], Field(description='Page size (max 200).')] = 200, offset: Annotated[Optional[int], Field(description='Items to skip.')] = 0, all_pages: Annotated[bool, Field(description='Fetch all pages, up to UNIFI_MAX_ITEMS.')] = False) -> Any:
+    """List device clients.
+    Returns a paginated list of all clients associated with a device, including ONLINE, OFFLINE, and BLOCKED clients. `wifi_experience` is omitted for wired clients (`type = WIRED`). **Scope**: `read:mobility`
+    GET /v1/mobility/workspaces/{workspaceID}/devices/{deviceID}/clients
+    """
+    return cloud_call('GET', '/v1/mobility/workspaces/{workspaceID}/devices/{deviceID}/clients', {'workspaceID': workspace_id, 'deviceID': device_id}, {'limit': limit, 'offset': offset}, all_pages=all_pages)
+
+def mobility_update_lan_dhcp_settings(workspace_id: Annotated[str, Field(description='Workspace UUID. Obtain from API call: GET /v1/mobility/workspaces')], device_id: Annotated[str, Field(description='Device UUID. Obtain from API call: GET /v1/mobility/workspaces/{workspaceID}/devices')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
+    """Update LAN / DHCP settings.
+    Partial update — only provided fields are modified. WAN, IPv6, and InternetSource are not configurable. **Scope**: `write:mobility` **Permission**: workspace **Admin**
+    PUT /v1/mobility/workspaces/{workspaceID}/devices/{deviceID}/network
+    Body fields (* = required):
+        host_address (string)
+        dhcp_mode (dhcp|none): `dhcp` = enabled, `none` = disabled.
+        dhcp_range_start (string)
+        dhcp_range_stop (string)
+        dhcp_lease_time (integer): Seconds. `0` = infinite.
+    """
+    return cloud_call('PUT', '/v1/mobility/workspaces/{workspaceID}/devices/{deviceID}/network', {'workspaceID': workspace_id, 'deviceID': device_id}, {}, body)
+
+def mobility_update_wifi_settings(workspace_id: Annotated[str, Field(description='Workspace UUID. Obtain from API call: GET /v1/mobility/workspaces')], device_id: Annotated[str, Field(description='Device UUID. Obtain from API call: GET /v1/mobility/workspaces/{workspaceID}/devices')], body: Annotated[Dict[str, Any], Field(description='JSON request body. Fields are listed in the tool description; describe_operation returns the full schema.')]) -> Any:
+    """Update WiFi settings.
+    Replaces the WiFi SSID and password. Both fields are required. Channel, TX power, and security protocol are not configurable. **Scope**: `write:mobility` **Permission**: workspace **Admin**
+    PUT /v1/mobility/workspaces/{workspaceID}/devices/{deviceID}/wireless
+    Body fields (* = required):
+        ssid* (string)
+        password* (string): WPA2-PSK password.
+    """
+    return cloud_call('PUT', '/v1/mobility/workspaces/{workspaceID}/devices/{deviceID}/wireless', {'workspaceID': workspace_id, 'deviceID': device_id}, {}, body)
 
 OPERATIONS: List[Dict[str, Any]] = [
     {'name': 'list_countries', 'api': 'network', 'method': 'GET', 'path': '/v1/countries', 'operation_id': 'getCountries', 'summary': 'List Countries', 'tag': 'Supporting Resources', 'spec': 'specs/network-v11.1.61.openapi.json', 'docs': 'https://developer.ui.com/network/v11.1.61/getcountries', 'body_has_secrets': False, 'body_schema': None, 'optional': False, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
@@ -1522,33 +1631,33 @@ OPERATIONS: List[Dict[str, Any]] = [
     {'name': 'protect_start_a_camera_ptz_patrol', 'api': 'protect', 'method': 'POST', 'path': '/v1/cameras/{id}/ptz/patrol/start/{slot}', 'operation_id': 'post-v1camerasidptzpatrolstartslot', 'summary': 'Start a camera PTZ patrol', 'tag': 'Camera PTZ control & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1camerasidptzpatrolstartslot', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
     {'name': 'protect_stop_active_camera_ptz_patrol', 'api': 'protect', 'method': 'POST', 'path': '/v1/cameras/{id}/ptz/patrol/stop', 'operation_id': 'post-v1camerasidptzpatrolstop', 'summary': 'Stop active camera PTZ patrol', 'tag': 'Camera PTZ control & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1camerasidptzpatrolstop', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
     {'name': 'protect_move_ptz_camera_to_preset', 'api': 'protect', 'method': 'POST', 'path': '/v1/cameras/{id}/ptz/goto/{slot}', 'operation_id': 'post-v1camerasidptzgotoslot', 'summary': 'Move PTZ camera to preset', 'tag': 'Camera PTZ control & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1camerasidptzgotoslot', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'protect_send_a_webhook_to_the_alarm_manager', 'api': 'protect', 'method': 'POST', 'path': '/v1/alarm-manager/webhook/{id}', 'operation_id': 'post-v1alarmmanagerwebhookid', 'summary': 'Send a webhook to the alarm manager', 'tag': 'Alarm manager integration', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1alarmmanagerwebhookid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'protect_get_all_arm_profiles', 'api': 'protect', 'method': 'GET', 'path': '/v1/arm-profiles', 'operation_id': 'get-v1armprofiles', 'summary': 'Get all arm profiles', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1armprofiles', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'protect_create_arm_profile', 'api': 'protect', 'method': 'POST', 'path': '/v1/arm-profiles', 'operation_id': 'post-v1armprofiles', 'summary': 'Create arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1armprofiles', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': False, 'idempotent': False},
-    {'name': 'protect_set_current_arm_profile', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/arm-profiles/settings', 'operation_id': 'patch-v1armprofilessettings', 'summary': 'Set current arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1armprofilessettings', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'protect_update_arm_profile', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/arm-profiles/{id}', 'operation_id': 'patch-v1armprofilesid', 'summary': 'Update arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1armprofilesid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'protect_delete_arm_profile', 'api': 'protect', 'method': 'DELETE', 'path': '/v1/arm-profiles/{id}', 'operation_id': 'delete-v1armprofilesid', 'summary': 'Delete arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/delete-v1armprofilesid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'protect_enable_arm_alarm', 'api': 'protect', 'method': 'POST', 'path': '/v1/arm-profiles/enable', 'operation_id': 'post-v1armprofilesenable', 'summary': 'Enable arm alarm', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1armprofilesenable', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'protect_disable_arm_alarm', 'api': 'protect', 'method': 'POST', 'path': '/v1/arm-profiles/disable', 'operation_id': 'post-v1armprofilesdisable', 'summary': 'Disable arm alarm', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1armprofilesdisable', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'protect_get_external_arm_profiles', 'api': 'protect', 'method': 'GET', 'path': '/v1/external/arm-profiles', 'operation_id': 'get-v1externalarmprofiles', 'summary': 'Get external arm profiles', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1externalarmprofiles', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'protect_create_an_external_arm_profile', 'api': 'protect', 'method': 'POST', 'path': '/v1/external/arm-profiles', 'operation_id': 'post-v1externalarmprofiles', 'summary': 'Create an external arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1externalarmprofiles', 'body_has_secrets': False, 'body_schema': '#/components/schemas/externalArmProfileRequest', 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': False, 'idempotent': False},
-    {'name': 'protect_get_an_external_arm_profile', 'api': 'protect', 'method': 'GET', 'path': '/v1/external/arm-profiles/{id}', 'operation_id': 'get-v1externalarmprofilesid', 'summary': 'Get an external arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1externalarmprofilesid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'protect_update_an_external_arm_profile', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/external/arm-profiles/{id}', 'operation_id': 'patch-v1externalarmprofilesid', 'summary': 'Update an external arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1externalarmprofilesid', 'body_has_secrets': False, 'body_schema': '#/components/schemas/externalArmProfilePatch', 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'protect_delete_an_external_arm_profile', 'api': 'protect', 'method': 'DELETE', 'path': '/v1/external/arm-profiles/{id}', 'operation_id': 'delete-v1externalarmprofilesid', 'summary': 'Delete an external arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/delete-v1externalarmprofilesid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'protect_arm_an_external_arm_profile', 'api': 'protect', 'method': 'POST', 'path': '/v1/external/arm-profiles/{id}/actions/arm', 'operation_id': 'post-v1externalarmprofilesidactionsarm', 'summary': 'Arm an external arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1externalarmprofilesidactionsarm', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'protect_disarm_an_external_arm_profile', 'api': 'protect', 'method': 'POST', 'path': '/v1/external/arm-profiles/{id}/actions/disarm', 'operation_id': 'post-v1externalarmprofilesidactionsdisarm', 'summary': 'Disarm an external arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1externalarmprofilesidactionsdisarm', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_send_a_webhook_to_the_alarm_manager', 'api': 'protect', 'method': 'POST', 'path': '/v1/alarm-manager/webhook/{id}', 'operation_id': 'post-v1alarm-managerwebhookid', 'summary': 'Send a webhook to the alarm manager', 'tag': 'Alarm manager integration', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1alarm-managerwebhookid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_get_all_arm_profiles', 'api': 'protect', 'method': 'GET', 'path': '/v1/arm-profiles', 'operation_id': 'get-v1arm-profiles', 'summary': 'Get all arm profiles', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1arm-profiles', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'protect_create_arm_profile', 'api': 'protect', 'method': 'POST', 'path': '/v1/arm-profiles', 'operation_id': 'post-v1arm-profiles', 'summary': 'Create arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1arm-profiles', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': False, 'idempotent': False},
+    {'name': 'protect_set_current_arm_profile', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/arm-profiles/settings', 'operation_id': 'patch-v1arm-profilessettings', 'summary': 'Set current arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1arm-profilessettings', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_update_arm_profile', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/arm-profiles/{id}', 'operation_id': 'patch-v1arm-profilesid', 'summary': 'Update arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1arm-profilesid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_delete_arm_profile', 'api': 'protect', 'method': 'DELETE', 'path': '/v1/arm-profiles/{id}', 'operation_id': 'delete-v1arm-profilesid', 'summary': 'Delete arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/delete-v1arm-profilesid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'protect_enable_arm_alarm', 'api': 'protect', 'method': 'POST', 'path': '/v1/arm-profiles/enable', 'operation_id': 'post-v1arm-profilesenable', 'summary': 'Enable arm alarm', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1arm-profilesenable', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_disable_arm_alarm', 'api': 'protect', 'method': 'POST', 'path': '/v1/arm-profiles/disable', 'operation_id': 'post-v1arm-profilesdisable', 'summary': 'Disable arm alarm', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1arm-profilesdisable', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_get_external_arm_profiles', 'api': 'protect', 'method': 'GET', 'path': '/v1/external/arm-profiles', 'operation_id': 'get-v1externalarm-profiles', 'summary': 'Get external arm profiles', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1externalarm-profiles', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'protect_create_an_external_arm_profile', 'api': 'protect', 'method': 'POST', 'path': '/v1/external/arm-profiles', 'operation_id': 'post-v1externalarm-profiles', 'summary': 'Create an external arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1externalarm-profiles', 'body_has_secrets': False, 'body_schema': '#/components/schemas/externalArmProfileRequest', 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': False, 'idempotent': False},
+    {'name': 'protect_get_an_external_arm_profile', 'api': 'protect', 'method': 'GET', 'path': '/v1/external/arm-profiles/{id}', 'operation_id': 'get-v1externalarm-profilesid', 'summary': 'Get an external arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1externalarm-profilesid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'protect_update_an_external_arm_profile', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/external/arm-profiles/{id}', 'operation_id': 'patch-v1externalarm-profilesid', 'summary': 'Update an external arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1externalarm-profilesid', 'body_has_secrets': False, 'body_schema': '#/components/schemas/externalArmProfilePatch', 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_delete_an_external_arm_profile', 'api': 'protect', 'method': 'DELETE', 'path': '/v1/external/arm-profiles/{id}', 'operation_id': 'delete-v1externalarm-profilesid', 'summary': 'Delete an external arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/delete-v1externalarm-profilesid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'protect_arm_an_external_arm_profile', 'api': 'protect', 'method': 'POST', 'path': '/v1/external/arm-profiles/{id}/actions/arm', 'operation_id': 'post-v1externalarm-profilesidactionsarm', 'summary': 'Arm an external arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1externalarm-profilesidactionsarm', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_disarm_an_external_arm_profile', 'api': 'protect', 'method': 'POST', 'path': '/v1/external/arm-profiles/{id}/actions/disarm', 'operation_id': 'post-v1externalarm-profilesidactionsdisarm', 'summary': 'Disarm an external arm profile', 'tag': 'Arm profile management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1externalarm-profilesidactionsdisarm', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
     {'name': 'protect_get_light_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/lights/{id}', 'operation_id': 'get-v1lightsid', 'summary': 'Get light details', 'tag': 'Light information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1lightsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
     {'name': 'protect_patch_light_settings', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/lights/{id}', 'operation_id': 'patch-v1lightsid', 'summary': 'Patch light settings', 'tag': 'Light information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1lightsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
     {'name': 'protect_get_all_lights', 'api': 'protect', 'method': 'GET', 'path': '/v1/lights', 'operation_id': 'get-v1lights', 'summary': 'Get all lights', 'tag': 'Light information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1lights', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
     {'name': 'protect_get_camera_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/cameras/{id}', 'operation_id': 'get-v1camerasid', 'summary': 'Get camera details', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1camerasid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
     {'name': 'protect_patch_camera_settings', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/cameras/{id}', 'operation_id': 'patch-v1camerasid', 'summary': 'Patch camera settings', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1camerasid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
     {'name': 'protect_get_all_cameras', 'api': 'protect', 'method': 'GET', 'path': '/v1/cameras', 'operation_id': 'get-v1cameras', 'summary': 'Get all cameras', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1cameras', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'protect_create_rtsps_streams_for_camera', 'api': 'protect', 'method': 'POST', 'path': '/v1/cameras/{id}/rtsps-stream', 'operation_id': 'post-v1camerasidrtspsstream', 'summary': 'Create RTSPS streams for camera', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1camerasidrtspsstream', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'protect_delete_camera_rtsps_stream', 'api': 'protect', 'method': 'DELETE', 'path': '/v1/cameras/{id}/rtsps-stream', 'operation_id': 'delete-v1camerasidrtspsstream', 'summary': 'Delete camera RTSPS stream', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/delete-v1camerasidrtspsstream', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': True},
-    {'name': 'protect_get_rtsps_streams_for_camera', 'api': 'protect', 'method': 'GET', 'path': '/v1/cameras/{id}/rtsps-stream', 'operation_id': 'get-v1camerasidrtspsstream', 'summary': 'Get RTSPS streams for camera', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1camerasidrtspsstream', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'protect_create_rtsps_streams_for_camera', 'api': 'protect', 'method': 'POST', 'path': '/v1/cameras/{id}/rtsps-stream', 'operation_id': 'post-v1camerasidrtsps-stream', 'summary': 'Create RTSPS streams for camera', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1camerasidrtsps-stream', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_delete_camera_rtsps_stream', 'api': 'protect', 'method': 'DELETE', 'path': '/v1/cameras/{id}/rtsps-stream', 'operation_id': 'delete-v1camerasidrtsps-stream', 'summary': 'Delete camera RTSPS stream', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/delete-v1camerasidrtsps-stream', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'protect_get_rtsps_streams_for_camera', 'api': 'protect', 'method': 'GET', 'path': '/v1/cameras/{id}/rtsps-stream', 'operation_id': 'get-v1camerasidrtsps-stream', 'summary': 'Get RTSPS streams for camera', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1camerasidrtsps-stream', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
     {'name': 'protect_get_camera_snapshot', 'api': 'protect', 'method': 'GET', 'path': '/v1/cameras/{id}/snapshot', 'operation_id': 'get-v1camerasidsnapshot', 'summary': 'Get camera snapshot', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1camerasidsnapshot', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'protect_permanently_disable_camera_microphone', 'api': 'protect', 'method': 'POST', 'path': '/v1/cameras/{id}/disable-mic-permanently', 'operation_id': 'post-v1camerasiddisablemicpermanently', 'summary': 'Permanently disable camera microphone', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1camerasiddisablemicpermanently', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': 'UNIFI_PROTECT_ALLOW_MIC_DISABLE', 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'protect_create_talkback_session_for_camera', 'api': 'protect', 'method': 'POST', 'path': '/v1/cameras/{id}/talkback-session', 'operation_id': 'post-v1camerasidtalkbacksession', 'summary': 'Create talkback session for camera', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1camerasidtalkbacksession', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_permanently_disable_camera_microphone', 'api': 'protect', 'method': 'POST', 'path': '/v1/cameras/{id}/disable-mic-permanently', 'operation_id': 'post-v1camerasiddisable-mic-permanently', 'summary': 'Permanently disable camera microphone', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1camerasiddisable-mic-permanently', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': 'UNIFI_PROTECT_ALLOW_MIC_DISABLE', 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_create_talkback_session_for_camera', 'api': 'protect', 'method': 'POST', 'path': '/v1/cameras/{id}/talkback-session', 'operation_id': 'post-v1camerasidtalkback-session', 'summary': 'Create talkback session for camera', 'tag': 'Camera information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1camerasidtalkback-session', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
     {'name': 'protect_get_sensor_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/sensors/{id}', 'operation_id': 'get-v1sensorsid', 'summary': 'Get sensor details', 'tag': 'Sensor information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1sensorsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
     {'name': 'protect_patch_sensor_settings', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/sensors/{id}', 'operation_id': 'patch-v1sensorsid', 'summary': 'Patch sensor settings', 'tag': 'Sensor information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1sensorsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
     {'name': 'protect_get_all_sensors', 'api': 'protect', 'method': 'GET', 'path': '/v1/sensors', 'operation_id': 'get-v1sensors', 'summary': 'Get all sensors', 'tag': 'Sensor information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1sensors', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
@@ -1557,7 +1666,7 @@ OPERATIONS: List[Dict[str, Any]] = [
     {'name': 'protect_get_all_sirens', 'api': 'protect', 'method': 'GET', 'path': '/v1/sirens', 'operation_id': 'get-v1sirens', 'summary': 'Get all sirens', 'tag': 'Siren information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1sirens', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
     {'name': 'protect_play_siren', 'api': 'protect', 'method': 'POST', 'path': '/v1/sirens/{id}/play', 'operation_id': 'post-v1sirensidplay', 'summary': 'Play siren', 'tag': 'Siren information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1sirensidplay', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
     {'name': 'protect_stop_siren', 'api': 'protect', 'method': 'POST', 'path': '/v1/sirens/{id}/stop', 'operation_id': 'post-v1sirensidstop', 'summary': 'Stop siren', 'tag': 'Siren information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1sirensidstop', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': False, 'idempotent': False},
-    {'name': 'protect_test_siren_sound', 'api': 'protect', 'method': 'POST', 'path': '/v1/sirens/{id}/test-sound', 'operation_id': 'post-v1sirensidtestsound', 'summary': 'Test siren sound', 'tag': 'Siren information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1sirensidtestsound', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_test_siren_sound', 'api': 'protect', 'method': 'POST', 'path': '/v1/sirens/{id}/test-sound', 'operation_id': 'post-v1sirensidtest-sound', 'summary': 'Test siren sound', 'tag': 'Siren information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1sirensidtest-sound', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
     {'name': 'protect_get_fob_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/fobs/{id}', 'operation_id': 'get-v1fobsid', 'summary': 'Get fob details', 'tag': 'Fob information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1fobsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
     {'name': 'protect_patch_fob_settings', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/fobs/{id}', 'operation_id': 'patch-v1fobsid', 'summary': 'Patch fob settings', 'tag': 'Fob information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1fobsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
     {'name': 'protect_get_all_fobs', 'api': 'protect', 'method': 'GET', 'path': '/v1/fobs', 'operation_id': 'get-v1fobs', 'summary': 'Get all fobs', 'tag': 'Fob information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1fobs', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
@@ -1568,18 +1677,18 @@ OPERATIONS: List[Dict[str, Any]] = [
     {'name': 'protect_get_speaker_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/speakers/{id}', 'operation_id': 'get-v1speakersid', 'summary': 'Get speaker details', 'tag': 'Speaker information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1speakersid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
     {'name': 'protect_patch_speaker_settings', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/speakers/{id}', 'operation_id': 'patch-v1speakersid', 'summary': 'Patch speaker settings', 'tag': 'Speaker information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1speakersid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
     {'name': 'protect_get_all_speakers', 'api': 'protect', 'method': 'GET', 'path': '/v1/speakers', 'operation_id': 'get-v1speakers', 'summary': 'Get all speakers', 'tag': 'Speaker information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1speakers', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'protect_test_speaker_sound', 'api': 'protect', 'method': 'POST', 'path': '/v1/speakers/{id}/test-sound', 'operation_id': 'post-v1speakersidtestsound', 'summary': 'Test speaker sound', 'tag': 'Speaker information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1speakersidtestsound', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'protect_stop_speaker_siren', 'api': 'protect', 'method': 'POST', 'path': '/v1/speakers/{id}/stop-siren', 'operation_id': 'post-v1speakersidstopsiren', 'summary': 'Stop speaker siren', 'tag': 'Speaker information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1speakersidstopsiren', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': False, 'idempotent': False},
+    {'name': 'protect_test_speaker_sound', 'api': 'protect', 'method': 'POST', 'path': '/v1/speakers/{id}/test-sound', 'operation_id': 'post-v1speakersidtest-sound', 'summary': 'Test speaker sound', 'tag': 'Speaker information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1speakersidtest-sound', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_stop_speaker_siren', 'api': 'protect', 'method': 'POST', 'path': '/v1/speakers/{id}/stop-siren', 'operation_id': 'post-v1speakersidstop-siren', 'summary': 'Stop speaker siren', 'tag': 'Speaker information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1speakersidstop-siren', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': False, 'idempotent': False},
     {'name': 'protect_get_bridge_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/bridges/{id}', 'operation_id': 'get-v1bridgesid', 'summary': 'Get bridge details', 'tag': 'Bridge information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1bridgesid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
     {'name': 'protect_patch_bridge_settings', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/bridges/{id}', 'operation_id': 'patch-v1bridgesid', 'summary': 'Patch bridge settings', 'tag': 'Bridge information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1bridgesid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
     {'name': 'protect_get_all_bridges', 'api': 'protect', 'method': 'GET', 'path': '/v1/bridges', 'operation_id': 'get-v1bridges', 'summary': 'Get all bridges', 'tag': 'Bridge information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1bridges', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'protect_get_link_station_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/link-stations/{id}', 'operation_id': 'get-v1linkstationsid', 'summary': 'Get link station details', 'tag': 'Link station information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1linkstationsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'protect_patch_link_station_settings', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/link-stations/{id}', 'operation_id': 'patch-v1linkstationsid', 'summary': 'Patch link station settings', 'tag': 'Link station information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1linkstationsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'protect_get_all_link_stations', 'api': 'protect', 'method': 'GET', 'path': '/v1/link-stations', 'operation_id': 'get-v1linkstations', 'summary': 'Get all link stations', 'tag': 'Link station information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1linkstations', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'protect_get_alarm_hub_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/alarm-hubs/{id}', 'operation_id': 'get-v1alarmhubsid', 'summary': 'Get alarm hub details', 'tag': 'Alarm hub information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1alarmhubsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'protect_patch_alarm_hub_settings', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/alarm-hubs/{id}', 'operation_id': 'patch-v1alarmhubsid', 'summary': 'Patch alarm hub settings', 'tag': 'Alarm hub information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1alarmhubsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
-    {'name': 'protect_get_all_alarm_hubs', 'api': 'protect', 'method': 'GET', 'path': '/v1/alarm-hubs', 'operation_id': 'get-v1alarmhubs', 'summary': 'Get all alarm hubs', 'tag': 'Alarm hub information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1alarmhubs', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'protect_trigger_alarm_hub_output', 'api': 'protect', 'method': 'POST', 'path': '/v1/alarm-hubs/{id}/outputs/{outputId}/trigger', 'operation_id': 'post-v1alarmhubsidoutputsoutputidtrigger', 'summary': 'Trigger alarm hub output', 'tag': 'Alarm hub information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1alarmhubsidoutputsoutputidtrigger', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_get_link_station_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/link-stations/{id}', 'operation_id': 'get-v1link-stationsid', 'summary': 'Get link station details', 'tag': 'Link station information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1link-stationsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'protect_patch_link_station_settings', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/link-stations/{id}', 'operation_id': 'patch-v1link-stationsid', 'summary': 'Patch link station settings', 'tag': 'Link station information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1link-stationsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_get_all_link_stations', 'api': 'protect', 'method': 'GET', 'path': '/v1/link-stations', 'operation_id': 'get-v1link-stations', 'summary': 'Get all link stations', 'tag': 'Link station information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1link-stations', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'protect_get_alarm_hub_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/alarm-hubs/{id}', 'operation_id': 'get-v1alarm-hubsid', 'summary': 'Get alarm hub details', 'tag': 'Alarm hub information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1alarm-hubsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'protect_patch_alarm_hub_settings', 'api': 'protect', 'method': 'PATCH', 'path': '/v1/alarm-hubs/{id}', 'operation_id': 'patch-v1alarm-hubsid', 'summary': 'Patch alarm hub settings', 'tag': 'Alarm hub information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/patch-v1alarm-hubsid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
+    {'name': 'protect_get_all_alarm_hubs', 'api': 'protect', 'method': 'GET', 'path': '/v1/alarm-hubs', 'operation_id': 'get-v1alarm-hubs', 'summary': 'Get all alarm hubs', 'tag': 'Alarm hub information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1alarm-hubs', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'protect_trigger_alarm_hub_output', 'api': 'protect', 'method': 'POST', 'path': '/v1/alarm-hubs/{id}/outputs/{outputId}/trigger', 'operation_id': 'post-v1alarm-hubsidoutputsoutputidtrigger', 'summary': 'Trigger alarm hub output', 'tag': 'Alarm hub information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1alarm-hubsidoutputsoutputidtrigger', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': False},
     {'name': 'protect_get_nvr_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/nvrs', 'operation_id': 'get-v1nvrs', 'summary': 'Get NVR details', 'tag': 'NVR information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1nvrs', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
     {'name': 'protect_upload_device_asset_file', 'api': 'protect', 'method': 'POST', 'path': '/v1/files/{fileType}', 'operation_id': 'post-v1filesfiletype', 'summary': 'Upload device asset file', 'tag': 'Device asset file management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1filesfiletype', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': False, 'idempotent': False},
     {'name': 'protect_get_device_asset_files', 'api': 'protect', 'method': 'GET', 'path': '/v1/files/{fileType}', 'operation_id': 'get-v1filesfiletype', 'summary': 'Get device asset files', 'tag': 'Device asset file management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1filesfiletype', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
@@ -1588,9 +1697,23 @@ OPERATIONS: List[Dict[str, Any]] = [
     {'name': 'protect_get_all_chimes', 'api': 'protect', 'method': 'GET', 'path': '/v1/chimes', 'operation_id': 'get-v1chimes', 'summary': 'Get all chimes', 'tag': 'Chime information & management', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1chimes', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
     {'name': 'protect_get_user_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/users/{id}', 'operation_id': 'get-v1usersid', 'summary': 'Get user details', 'tag': 'Protect User information', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1usersid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
     {'name': 'protect_get_all_users', 'api': 'protect', 'method': 'GET', 'path': '/v1/users', 'operation_id': 'get-v1users', 'summary': 'Get all users', 'tag': 'Protect User information', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1users', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'protect_get_identity_user_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/ulp-users/{id}', 'operation_id': 'get-v1ulpusersid', 'summary': 'Get identity user details', 'tag': 'UniFi Identity User information', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1ulpusersid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
-    {'name': 'protect_get_all_identity_users', 'api': 'protect', 'method': 'GET', 'path': '/v1/ulp-users', 'operation_id': 'get-v1ulpusers', 'summary': 'Get all identity users', 'tag': 'UniFi Identity User information', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1ulpusers', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'protect_get_identity_user_details', 'api': 'protect', 'method': 'GET', 'path': '/v1/ulp-users/{id}', 'operation_id': 'get-v1ulp-usersid', 'summary': 'Get identity user details', 'tag': 'UniFi Identity User information', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1ulp-usersid', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'protect_get_all_identity_users', 'api': 'protect', 'method': 'GET', 'path': '/v1/ulp-users', 'operation_id': 'get-v1ulp-users', 'summary': 'Get all identity users', 'tag': 'UniFi Identity User information', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/get-v1ulp-users', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
     {'name': 'protect_ingest_a_pos_transaction', 'api': 'protect', 'method': 'POST', 'path': '/v1/pos/cameras/{id}/transactions', 'operation_id': 'post-v1poscamerasidtransactions', 'summary': 'Ingest a POS transaction', 'tag': 'Point of sale event ingestion', 'spec': 'specs/protect-v7.4.114.openapi.json', 'docs': 'https://developer.ui.com/protect/v7.4.114/post-v1poscamerasidtransactions', 'body_has_secrets': False, 'body_schema': '#/components/schemas/posTransactionRequest', 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': False, 'idempotent': False},
+    {'name': 'innerspace_get_project_data_for_integration', 'api': 'innerspace', 'method': 'GET', 'path': '/v1/project', 'operation_id': 'get-v1project', 'summary': 'Get project data for integration', 'tag': '', 'spec': 'specs/innerspace-v1.3.23.openapi.json', 'docs': 'https://developer.ui.com/innerspace/v1.3.23/get-v1project', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'innerspace_list_floor_plans', 'api': 'innerspace', 'method': 'GET', 'path': '/v1/floor_plans', 'operation_id': 'get-v1floor_plans', 'summary': 'List floor plans', 'tag': '', 'spec': 'specs/innerspace-v1.3.23.openapi.json', 'docs': 'https://developer.ui.com/innerspace/v1.3.23/get-v1floor_plans', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'innerspace_list_access_points', 'api': 'innerspace', 'method': 'GET', 'path': '/v1/access_points', 'operation_id': 'get-v1access_points', 'summary': 'List access points', 'tag': '', 'spec': 'specs/innerspace-v1.3.23.openapi.json', 'docs': 'https://developer.ui.com/innerspace/v1.3.23/get-v1access_points', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'innerspace_list_switches', 'api': 'innerspace', 'method': 'GET', 'path': '/v1/switches', 'operation_id': 'get-v1switches', 'summary': 'List switches', 'tag': '', 'spec': 'specs/innerspace-v1.3.23.openapi.json', 'docs': 'https://developer.ui.com/innerspace/v1.3.23/get-v1switches', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'innerspace_list_unplaced_device_inventory', 'api': 'innerspace', 'method': 'GET', 'path': '/v1/inventory', 'operation_id': 'get-v1inventory', 'summary': 'List unplaced device inventory', 'tag': '', 'spec': 'specs/innerspace-v1.3.23.openapi.json', 'docs': 'https://developer.ui.com/innerspace/v1.3.23/get-v1inventory', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'innerspace_download_plan_asset_file', 'api': 'innerspace', 'method': 'GET', 'path': '/v1/assets/{planId}/{filename}', 'operation_id': 'get-v1assetsplanidfilename', 'summary': 'Download plan asset file', 'tag': '', 'spec': 'specs/innerspace-v1.3.23.openapi.json', 'docs': 'https://developer.ui.com/innerspace/v1.3.23/get-v1assetsplanidfilename', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'mobility_list_workspaces', 'api': 'mobility', 'method': 'GET', 'path': '/v1/mobility/workspaces', 'operation_id': 'listWorkspaces', 'summary': 'List workspaces', 'tag': 'Workspaces', 'spec': 'specs/mobility-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/mobility/v1.0.0/listworkspaces', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'mobility_list_workspace_admins', 'api': 'mobility', 'method': 'GET', 'path': '/v1/mobility/workspaces/{workspaceID}/admins', 'operation_id': 'listWorkspaceAdmins', 'summary': 'List workspace admins', 'tag': 'Workspaces', 'spec': 'specs/mobility-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/mobility/v1.0.0/listworkspaceadmins', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'mobility_list_devices', 'api': 'mobility', 'method': 'GET', 'path': '/v1/mobility/workspaces/{workspaceID}/devices', 'operation_id': 'listDevices', 'summary': 'List devices', 'tag': 'Devices', 'spec': 'specs/mobility-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/mobility/v1.0.0/listdevices', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'mobility_get_device_detail', 'api': 'mobility', 'method': 'GET', 'path': '/v1/mobility/workspaces/{workspaceID}/devices/{deviceID}', 'operation_id': 'getDevice', 'summary': 'Get device detail', 'tag': 'Devices', 'spec': 'specs/mobility-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/mobility/v1.0.0/getdevice', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'mobility_update_device_name', 'api': 'mobility', 'method': 'PUT', 'path': '/v1/mobility/workspaces/{workspaceID}/devices/{deviceID}', 'operation_id': 'updateDeviceName', 'summary': 'Update device name', 'tag': 'Device Configuration', 'spec': 'specs/mobility-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/mobility/v1.0.0/updatedevicename', 'body_has_secrets': False, 'body_schema': '#/components/schemas/UpdateDeviceNameReq', 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'mobility_list_device_clients', 'api': 'mobility', 'method': 'GET', 'path': '/v1/mobility/workspaces/{workspaceID}/devices/{deviceID}/clients', 'operation_id': 'listDeviceClients', 'summary': 'List device clients', 'tag': 'Clients', 'spec': 'specs/mobility-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/mobility/v1.0.0/listdeviceclients', 'body_has_secrets': False, 'body_schema': None, 'optional': True, 'opt_in': None, 'read_only': True, 'destructive': False, 'idempotent': True},
+    {'name': 'mobility_update_lan_dhcp_settings', 'api': 'mobility', 'method': 'PUT', 'path': '/v1/mobility/workspaces/{workspaceID}/devices/{deviceID}/network', 'operation_id': 'updateDeviceNetwork', 'summary': 'Update LAN / DHCP settings', 'tag': 'Device Configuration', 'spec': 'specs/mobility-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/mobility/v1.0.0/updatedevicenetwork', 'body_has_secrets': False, 'body_schema': '#/components/schemas/UpdateNetworkReq', 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': True},
+    {'name': 'mobility_update_wifi_settings', 'api': 'mobility', 'method': 'PUT', 'path': '/v1/mobility/workspaces/{workspaceID}/devices/{deviceID}/wireless', 'operation_id': 'updateDeviceWireless', 'summary': 'Update WiFi settings', 'tag': 'Device Configuration', 'spec': 'specs/mobility-v1.0.0.openapi.json', 'docs': 'https://developer.ui.com/mobility/v1.0.0/updatedevicewireless', 'body_has_secrets': True, 'body_schema': '#/components/schemas/UpdateWirelessReq', 'optional': True, 'opt_in': None, 'read_only': False, 'destructive': True, 'idempotent': True},
 ]
 
 FUNCTIONS = {op['name']: globals()[op['name']] for op in OPERATIONS}

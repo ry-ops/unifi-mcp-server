@@ -169,7 +169,7 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 - [x] Records each run in `setup-runs.json` (git-ignored); `undo_network_setup(run_id)` deletes exactly what that run made, newest first, leaves renamed objects alone, retries a failed lookup once and never treats an error as "already gone"
 - [x] Live test with `mcp-test-*` objects, created disabled: 2 zones, 2 networks, the allow policy, and WPA2/WPA3 and WPA3 Wi-Fi all accepted; undo removed all 7, nothing left. Found on the way: Network 11.1.61 answers 500 to creating a network in the Hotspot zone, so Guest gets a zone of its own; and a lookup right after a related delete can fail briefly, which the first undo took for "gone" (fixed, and the leftover test zone removed)
 
-### 12. 3.6.0: Protect API v7.4.114
+### ✅ 12. 3.6.0: Protect API v7.4.114
 - [x] Generator: operation IDs from method and path when the spec has none (`get-v1cameras`, which is also the developer.ui.com page name); the version from the file name when the spec says 0.0.0
 - [x] Client: a connector prefix for each application; a 404 from Protect checks `/v1/meta/info` and says when the console doesn't run Protect
 - [x] Binary responses: `protect_get_camera_snapshot` returns MCP image content
@@ -180,9 +180,11 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 - [x] Playbooks: `check_cameras`, `arm_protect`, `check_doorbell`. "What happened today" isn't possible: the API has no event history, only the live feed
 - [ ] Live test against a console running Protect. The test console has no Protect; only the "not running" path was checked live
 
-### 13. 3.7.0: InnerSpace and Mobility
-- [ ] InnerSpace v1.3.23: 6 read-only tools through the connector; floor-plan assets come back as images; a helper that puts offline APs from `get_site_status` on the floor plan
-- [ ] Mobility v1.0.0: 8 tools at `api.ui.com/v1/mobility`; document the `mobility` key scope and the 100 requests per minute limit; the 3 PUTs are destructive
+### ✅ 13. 3.7.0: InnerSpace and Mobility
+- [x] InnerSpace v1.3.23 (`UNIFI_APIS=innerspace`): 6 read-only tools through the connector; floor-plan assets come back as images; `innerspace_offline_aps` puts devices that aren't online on their floor plans by MAC
+- [x] Mobility v1.0.0 (`UNIFI_APIS=mobility`): 8 tools at `api.ui.com/v1/mobility`; the 3 PUTs are destructive and the Wi-Fi password is a secret field; a 403 names the missing key scope
+- [x] Generator: parameter `$ref`s; operation ids keep `-` and `_`, as developer.ui.com page names do
+- [ ] Live test with a key that has the InnerSpace and Mobility scopes. The test key gets 403 from both; the 403 message was checked live
 
 ### 14. Later
 - [ ] API key from the macOS Keychain or the MCP client instead of plain-text `secrets.env`

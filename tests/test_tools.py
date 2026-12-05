@@ -79,7 +79,7 @@ class CoverageTest(unittest.TestCase):
         expected = {o["name"] for o in unifi_tools.OPERATIONS if not o["optional"]} | {n for n, _ in generate_tools.HELPERS + generate_tools.WRITE_HELPERS}
         self.assertEqual(names, expected)
         commands = (ROOT / "docs/commands.md").read_text()
-        for name in {o["name"] for o in unifi_tools.OPERATIONS} | {n for n, _ in generate_tools.PROTECT_HELPERS}:
+        for name in {o["name"] for o in unifi_tools.OPERATIONS} | {n for h in generate_tools.OPTIONAL_HELPERS.values() for n, _ in h}:
             self.assertIn(f"`{name}`", commands, name)
 
 class RequestShapeTest(unittest.TestCase):
@@ -94,7 +94,7 @@ class RequestShapeTest(unittest.TestCase):
             self.assertEqual(method, op["method"], op["name"])
             self.assertEqual(kwargs["headers"]["X-API-KEY"], "test-key")
             prefix = (uc.CLOUD_BASE + f"/v1/connector/consoles/CONSOLE:1/proxy/{op['api']}/integration"
-                      if op["api"] in ("network", "protect") else uc.CLOUD_BASE)
+                      if op["api"] in ("network", "protect", "innerspace") else uc.CLOUD_BASE)
             pattern = re.escape(op["path"]).replace(r"\{siteId\}", re.escape(os.environ["UNIFI_SITE_ID"]))
             pattern = re.sub(r"\\\{\w+\\\}", r"[^/]+", pattern)
             self.assertRegex(url, "^" + re.escape(prefix) + pattern + "$", op["name"])
@@ -390,7 +390,7 @@ class RedactTest(unittest.TestCase):
     def test_spec_secret_fields(self):
         self.assertEqual(set(unifi_tools.SECRET_FIELDS), {"passphrase", "password"})
         self.assertEqual({o["name"] for o in unifi_tools.OPERATIONS if o["body_has_secrets"]},
-                         {"create_wifi_broadcast", "update_wifi_broadcast"})
+                         {"create_wifi_broadcast", "update_wifi_broadcast", "mobility_update_wifi_settings"})
 
     def test_results_hide_secrets_everywhere(self):
         with self.console([]):
@@ -951,7 +951,7 @@ class ProtectTest(unittest.TestCase):
 
     def test_protect_is_opt_in(self):
         off = self.run_server(UNIFI_APIS="")
-        self.assertFalse([n for n in off["names"] if n.startswith("protect_") or n == "collect_protect_events"])
+        self.assertFalse([n for n in off["names"] if n.startswith(("protect_", "innerspace_", "mobility_")) or n == "collect_protect_events"])
         on = self.run_server(UNIFI_APIS="protect", UNIFI_READ_ONLY="false")
         protect = {o["name"] for o in unifi_tools.OPERATIONS if o["api"] == "protect"}
         self.assertEqual(set(on["names"]) - set(off["names"]), (protect - {"protect_permanently_disable_camera_microphone"}) | {"collect_protect_events"})
@@ -1051,6 +1051,61 @@ class ProtectTest(unittest.TestCase):
         self.assertIn("keeps no history", out["note"])
         with self.assertRaisesRegex(uc.UniFiHTTPError, "needs model_keys"):
             protect_events.collect(feed="updates")
+
+class InnerSpaceMobilityTest(unittest.TestCase):
+    run_server = ProtectTest.run_server
+
+    def test_opt_in_and_hints(self):
+        off = self.run_server(UNIFI_APIS="")
+        on = self.run_server(UNIFI_APIS="innerspace,mobility", UNIFI_READ_ONLY="false")
+        want = {o["name"] for o in unifi_tools.OPERATIONS if o["api"] in ("innerspace", "mobility")} | {"innerspace_offline_aps"}
+        self.assertEqual(set(on["names"]) - set(off["names"]), want)
+        ro = self.run_server(UNIFI_APIS="mobility", UNIFI_READ_ONLY="true")
+        self.assertNotIn("mobility_update_wifi_settings", ro["names"])
+        self.assertIn("mobility_list_workspaces", ro["names"])
+        ops = {o["name"]: o for o in unifi_tools.OPERATIONS}
+        self.assertTrue(all(o["read_only"] for o in ops.values() if o["api"] == "innerspace"))
+        for name in ("mobility_update_wifi_settings", "mobility_update_lan_dhcp_settings", "mobility_update_device_name"):
+            self.assertTrue(ops[name]["destructive"], name)
+        self.assertTrue(ops["mobility_update_wifi_settings"]["body_has_secrets"])
+        self.assertEqual(ops["innerspace_list_floor_plans"]["docs"], f"https://developer.ui.com/innerspace/v{VERSIONS['innerspace']}/get-v1floor_plans")
+        self.assertEqual(ops["protect_get_link_station_details"]["docs"], f"https://developer.ui.com/protect/v{VERSIONS['protect']}/get-v1link-stationsid")
+        self.assertEqual(ops["mobility_list_devices"]["docs"], f"https://developer.ui.com/mobility/v{VERSIONS['mobility']}/listdevices")
+
+    def test_paths_and_parameter_refs(self):
+        with mock.patch.object(uc.SESSION, "request", return_value=FakeResponse()) as req:
+            unifi_tools.mobility_list_device_clients(workspace_id="ws-1", device_id="dev-2")
+            self.assertEqual(req.call_args.args[1], "https://api.ui.com/v1/mobility/workspaces/ws-1/devices/dev-2/clients")
+            img = unifi_tools.innerspace_download_plan_asset_file(plan_id="p-1", filename="plan.png")
+            self.assertTrue(req.call_args.args[1].endswith("/proxy/innerspace/integration/v1/assets/p-1/plan.png"))
+        self.assertIsInstance(img, Image)
+
+    def test_a_key_without_the_scope_says_so(self):
+        denied = FakeResponse()
+        denied.status_code, denied.reason, denied.url = 403, "Forbidden", "https://api.ui.com/v1/mobility/workspaces"
+        denied.text = '{"code":"forbidden","message":"insufficient permissions"}'
+        with mock.patch.object(uc.SESSION, "request", return_value=denied), \
+                self.assertRaisesRegex(uc.UniFiHTTPError, "can't use UniFi Mobility \\(403\\).*write:mobility"):
+            unifi_tools.mobility_list_workspaces()
+
+    def test_offline_aps_land_on_their_floor_plan(self):
+        def fake(method, url, **kw):
+            r = FakeResponse()
+            if url.endswith("/devices"):
+                r.text = json.dumps({"data": [{"name": "Laundry AP", "macAddress": "AA:BB:CC:00:00:01", "state": "OFFLINE", "model": "U7"},
+                                              {"name": "Office AP", "macAddress": "aa:bb:cc:00:00:02", "state": "ONLINE"},
+                                              {"name": "Garage switch", "macAddress": "aa:bb:cc:00:00:03", "state": "OFFLINE"}],
+                                     "count": 3, "totalCount": 3})
+            elif url.endswith("/v1/access_points"):
+                r.text = json.dumps({"access_points": [{"mac": "aa:bb:cc:00:00:01", "floor_plan_id": "p1", "x": 120, "y": 40, "height": 2.5, "model": "U7"},
+                                                       {"mac": "aa:bb:cc:00:00:02", "floor_plan_id": "p1", "x": 5, "y": 5}]})
+            elif url.endswith("/v1/floor_plans"):
+                r.text = json.dumps({"floor_plans": [{"id": "p1", "name": "Ground floor", "ppm": 40, "image_url": "/proxy/innerspace/integration/v1/assets/p1/plan.png"}]})
+            return r
+        with mock.patch.object(uc.SESSION, "request", side_effect=fake):
+            out = main.innerspace_offline_aps()
+        self.assertEqual([(a["name"], a["floor_plan"], a["x"], a["y"]) for a in out["offline_on_a_plan"]], [("Laundry AP", "Ground floor", 120, 40)])
+        self.assertEqual([d["name"] for d in out["offline_not_on_a_plan"]], ["Garage switch"])
 
 class DescriptionTest(unittest.TestCase):
     def test_filter_tables_move_to_describe_operation(self):

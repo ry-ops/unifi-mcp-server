@@ -2,7 +2,7 @@
   "$schema": "https://modelcontextprotocol.io/schemas/agent-card.schema.json",
   "name": "UniFi MCP Server",
   "description": "Cloud-only MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.61 operations, reached through the Site Manager cloud connector at api.ui.com, plus the 9 Site Manager API operations and 9 helpers (2 of them only in write mode).",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "url": "https://github.com/ry-ops/unifi-mcp-server",
   "protocol": {
     "type": "mcp",
@@ -273,6 +273,46 @@
         "Is any camera disconnected?",
         "Arm the Away profile."
       ]
+    },
+    {
+      "name": "floor_plans",
+      "description": "Optional, with UNIFI_APIS=innerspace: UniFi InnerSpace v1.3.23 floor plans (as images), where access points and switches are placed, unplaced inventory, and offline devices placed on their plans. Read-only. Needs a key with the InnerSpace scope.",
+      "category": "cameras-and-security",
+      "prompts": [],
+      "tools": [
+        "innerspace_offline_aps",
+        "innerspace_list_floor_plans",
+        "innerspace_list_access_points",
+        "innerspace_list_switches",
+        "innerspace_list_unplaced_device_inventory",
+        "innerspace_download_plan_asset_file",
+        "innerspace_get_project_data_for_integration"
+      ],
+      "resources": [],
+      "examples": [
+        "Where is the offline access point?",
+        "Show me the ground floor plan."
+      ]
+    },
+    {
+      "name": "mobility",
+      "description": "Optional, with UNIFI_APIS=mobility: UniFi Mobility v1.0.0 workspaces, routers, their admins and clients; renaming a router and replacing its LAN/DHCP or Wi-Fi settings need confirmation. Needs a key with the mobility scope (write:mobility for updates).",
+      "category": "cameras-and-security",
+      "prompts": [],
+      "tools": [
+        "mobility_list_workspaces",
+        "mobility_list_workspace_admins",
+        "mobility_list_devices",
+        "mobility_get_device_detail",
+        "mobility_list_device_clients",
+        "mobility_update_device_name",
+        "mobility_update_lan_dhcp_settings",
+        "mobility_update_wifi_settings"
+      ],
+      "resources": [],
+      "examples": [
+        "Which clients are on the travel router?"
+      ]
     }
   ],
   "authentication": {
@@ -397,7 +437,10 @@
       "protect_patch_link_station_settings",
       "protect_patch_alarm_hub_settings",
       "protect_trigger_alarm_hub_output",
-      "protect_patch_chime_settings"
+      "protect_patch_chime_settings",
+      "mobility_update_device_name",
+      "mobility_update_lan_dhcp_settings",
+      "mobility_update_wifi_settings"
     ],
     "forced_delete_guard": "delete_network and delete_wifi_broadcast with force=true return the impact and a confirm_force code; they delete only when the code is sent back",
     "secret_redaction": "Wi-Fi passphrases and Hotspot guest passwords come back as [REDACTED]; sending [REDACTED] in update_wifi_broadcast keeps the current value. UNIFI_SHOW_SECRETS=true turns it off.",

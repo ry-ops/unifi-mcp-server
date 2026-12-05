@@ -75,7 +75,7 @@ SHOW_SECRETS      = env_bool("UNIFI_SHOW_SECRETS", False)
 MAX_ITEMS         = env_int("UNIFI_MAX_ITEMS", 1000, 1, 100_000)
 
 # Extra UniFi applications to load tools for, beyond Network and Site Manager (3.6.0). Comma-separated.
-OPTIONAL_APIS     = ("protect",)
+OPTIONAL_APIS     = ("protect", "innerspace", "mobility")
 def env_apis(name: str = "UNIFI_APIS") -> frozenset:
     wanted = {a.strip().lower() for a in os.getenv(name, "").split(",") if a.strip()}
     unknown = wanted - set(OPTIONAL_APIS)
@@ -87,7 +87,9 @@ APIS              = env_apis()
 ALLOW_MIC_DISABLE = env_bool("UNIFI_PROTECT_ALLOW_MIC_DISABLE", False)
 
 NETWORK_PREFIX = "/proxy/network/integration"
-APP_PREFIX     = {"network": NETWORK_PREFIX, "protect": "/proxy/protect/integration"}
+APP_PREFIX     = {"network": NETWORK_PREFIX, "protect": "/proxy/protect/integration", "innerspace": "/proxy/innerspace/integration"}
+APP_INFO       = {"protect": "/v1/meta/info", "innerspace": "/v1/floor_plans"}  # a cheap call that shows the app is there
+APP_NAME       = {"protect": "UniFi Protect", "innerspace": "UniFi InnerSpace", "mobility": "UniFi Mobility"}
 
 # Retries: 429 for any method (the request wasn't processed); 502/503/504 and connection errors for GET only,
 # since a write may have reached the console before the gateway gave up.
@@ -130,6 +132,13 @@ def _explain(method: str, r: requests.Response) -> str:
     if r.status_code in (502, 503, 504) and "/v1/connector/" in (r.url or ""):
         return ("The cloud connector couldn't reach the console. It may be offline, rebooting, or have lost its "
                 "internet link; check it with cloud_list_hosts or at unifi.ui.com. " + base)
+    if r.status_code == 403:
+        url = r.url or ""
+        app = "innerspace" if "/proxy/innerspace/" in url else "mobility" if "/v1/mobility/" in url else None
+        if app:
+            return (f"The API key can't use {APP_NAME[app]} (403). Create a key at unifi.ui.com that includes the "
+                    f"{APP_NAME[app]} scope{' (write:mobility for the update tools)' if app == 'mobility' else ''}, "
+                    f"or remove {app} from UNIFI_APIS. " + base)
     return base
 
 def _request(method: str, url: str, params: Optional[Dict[str, Any]] = None, body: Any = None,
@@ -293,7 +302,7 @@ def app_present(app: str) -> bool:
     """Whether the console answers the application's API (a cheap info call, remembered)."""
     if app not in _APP_PRESENT:
         try:
-            _request("GET", app_base(app) + ("/v1/meta/info" if app == "protect" else "/v1/info"))
+            _request("GET", app_base(app) + APP_INFO[app])
             _APP_PRESENT[app] = True
         except UniFiHTTPError as e:
             if not re.search(r"-> 404\b", str(e)):
@@ -301,20 +310,23 @@ def app_present(app: str) -> bool:
             _APP_PRESENT[app] = False
     return _APP_PRESENT[app]
 
-def protect_call(method: str, path: str, path_params: Optional[Dict[str, Any]] = None,
-                 query: Optional[Dict[str, Any]] = None, body: Any = None, binary: bool = False,
-                 upload: Optional[Dict[str, Any]] = None) -> Any:
-    """A Protect API call. binary returns (bytes, content type); upload is {name, data, mime} sent as multipart."""
-    url = app_base("protect") + build_path(path, path_params or {})
+def app_call(app: str, method: str, path: str, path_params: Optional[Dict[str, Any]] = None,
+             query: Optional[Dict[str, Any]] = None, body: Any = None, binary: bool = False,
+             upload: Optional[Dict[str, Any]] = None) -> Any:
+    """A Protect or InnerSpace call. binary returns (bytes, content type); upload is {name, data, mime}, sent as multipart."""
+    url = app_base(app) + build_path(path, path_params or {})
     files = {"file": (upload["name"], upload["data"], upload["mime"])} if upload else None
     try:
         return _request(method, url, query, body, binary=binary, files=files)
     except UniFiHTTPError as e:
-        if re.search(r"-> 404\b", str(e)) and path != "/v1/meta/info" and not app_present("protect"):
-            raise UniFiHTTPError("UniFi Protect isn't running on this console, or the cloud connector can't reach it "
-                                 "(GET /v1/meta/info answers 404). Install or start Protect, or remove protect from "
+        if re.search(r"-> 404\b", str(e)) and path != APP_INFO[app] and not app_present(app):
+            raise UniFiHTTPError(f"{APP_NAME[app]} isn't running on this console, or the cloud connector can't reach it "
+                                 f"(GET {APP_INFO[app]} answers 404). Install or start it, or remove {app} from "
                                  "UNIFI_APIS.") from None
         raise
+
+def protect_call(*args: Any, **kwargs: Any) -> Any:
+    return app_call("protect", *args, **kwargs)
 
 def paginate(path: str, site_id: Optional[str] = None, filter: Optional[str] = None) -> List[Dict[str, Any]]:
     """Every item of a Network list endpoint, for the helpers that summarize a whole site (no cap)."""

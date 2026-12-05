@@ -33,7 +33,7 @@ def collect(seconds: int = 10, feed: str = "events", model_keys: Optional[List[s
     if not uc.UNIFI_API_KEY:
         raise uc.UniFiHTTPError("UNIFI_API_KEY is not set. Create one at unifi.ui.com and put it in secrets.env.")
     if not uc.app_present("protect"):
-        raise uc.UniFiHTTPError("UniFi Protect isn't running on this console, or the cloud connector can't reach it "
+        raise uc.UniFiHTTPError(f"{uc.APP_NAME['protect']} isn't running on this console, or the cloud connector can't reach it "
                                 "(GET /v1/meta/info answers 404).")
     url = "wss://" + uc.app_base("protect").removeprefix("https://") + path
     messages: List[Any] = []
