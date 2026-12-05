@@ -2,7 +2,7 @@
 # plan_network_setup: turns a tiered review into a plan. Read-only: it builds the plan and changes nothing.
 #
 # The plan only ever CREATES (decided December 5, 2026). It adds new, compliant segments next to the existing network
-# (a Guest network for Essentials, an IoT zone for Recommended, a Cameras zone for Hardened) and never moves an
+# (a Guest zone and network for Essentials, an IoT zone for Recommended, a Cameras zone for Hardened) and never moves an
 # existing network between zones, never edits or deletes anything, and never touches the WAN or the network the
 # console and access points use. Existing devices keep connecting exactly as before; people move devices to the new
 # segments when they're ready. Every other gap the review found is listed under manual, with the tool that would make
@@ -156,28 +156,22 @@ def plan(site_id: Optional[str] = None, tier: str = "recommended", exceptions: O
             zone = zone_by_id.get(found.get("zoneId"), {})
             sharing = [n for n in nets if n.get("zoneId") == found.get("zoneId") and n["id"] != found["id"]]
             skipped.append({"segment": name, "reason": f"network {found.get('name')!r} already covers it"})
-            wanted = "Hotspot" if name == "Guest" else None
-            if (wanted and zone.get("name") != wanted) or (not wanted and sharing):
+            if sharing:
                 extra_manual.append({"id": f"setup.segment:{name}", "change": f"Move network {found.get('name')!r} out of zone "
-                                     f"{zone.get('name')!r} into {'the Hotspot zone' if wanted else 'a zone of its own'}.",
+                                     f"{zone.get('name')!r} into a zone of its own.",
                                      "tool": "update_firewall_zone",
                                      "why_not_automatic": "moving an existing network changes what its devices can reach"})
             continue
         vlan = free_vlan(vlan_pref)
         subnet = free_subnet(vlan)
         ref = name.lower()
-        if name == "Guest":
-            hotspot = by_name.get("Hotspot")
-            if not hotspot:
-                skipped.append({"segment": name, "reason": "this site has no Hotspot zone"})
-                continue
-            zone_value = hotspot["id"]
-        else:
-            zname = unique(name, zone_names)
-            zone_names.add(zname)
-            add("create_custom_firewall_zone", f"{ref}-zone", {"name": zname, "networkIds": []},
-                f"A zone of its own for {name}: traffic to and from other zones is blocked unless a policy allows it.")
-            zone_value = f"$ref:{ref}-zone.id"
+        # Every segment gets a zone of its own. (The API can't create a network in the Hotspot zone: Network 11.1.61
+        # answers 500. A new custom zone blocks traffic to and from the other zones by default, which isolates guests too.)
+        zname = unique(name, zone_names)
+        zone_names.add(zname)
+        add("create_custom_firewall_zone", f"{ref}-zone", {"name": zname, "networkIds": []},
+            f"A zone of its own for {name}: traffic to and from other zones is blocked unless a policy allows it.")
+        zone_value = f"$ref:{ref}-zone.id"
         net_name = unique(name, {n.get("name") for n in nets})
         add("create_network", f"{ref}-network", _network(net_name, vlan, subnet, zone_value, internet=name != "Cameras"),
             f"VLAN {vlan}, {subnet}, isolated, DHCP guarding on" + (", no internet access" if name == "Cameras" else "") + ".")

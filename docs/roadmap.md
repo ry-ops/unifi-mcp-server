@@ -165,9 +165,9 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 - [x] Says what the API can't do and the user must do in the UniFi app: port VLANs and profiles for wired devices, DHCP reservations, IDS/IPS, management VLAN
 
 ### 11. 3.5.0: apply a setup plan
-- [ ] `apply_network_setup`: runs a plan only with the `confirm` code built from it (like the force and blast-radius guards); creates in a safe order (zones, then networks, then policies, then Wi-Fi, created disabled where possible); stops at the first error
-- [ ] Records the IDs it created, and can remove them again
-- [ ] Live test on a spare site or with `mcp-test-*` objects, created disabled
+- [x] `apply_network_setup`: runs a plan only with its `plan_code`, rebuilt from the live site first; creates in order (zones, networks, policies, Wi-Fi created off); fills `$ref`s; generates Wi-Fi passphrases server-side and never returns them (also scrubbed from error text); stops at the first error with the run id
+- [x] Records each run in `setup-runs.json` (git-ignored); `undo_network_setup(run_id)` deletes exactly what that run made, newest first, leaves renamed objects alone, retries a failed lookup once and never treats an error as "already gone"
+- [x] Live test with `mcp-test-*` objects, created disabled: 2 zones, 2 networks, the allow policy, and WPA2/WPA3 and WPA3 Wi-Fi all accepted; undo removed all 7, nothing left. Found on the way: Network 11.1.61 answers 500 to creating a network in the Hotspot zone, so Guest gets a zone of its own; and a lookup right after a related delete can fail briefly, which the first undo took for "gone" (fixed, and the leftover test zone removed)
 
 ### 12. 3.6.0: Protect API v7.4.114
 - [ ] Generator: fallback operation ID from method and path when `operationId` is missing; per-API docs-link format

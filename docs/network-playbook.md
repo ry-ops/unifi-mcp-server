@@ -84,13 +84,24 @@ Rules: `wifi.open`, `wifi.wpa2-only`, `wifi.pmf-off`, `wifi.transition-mode`, `w
 
 | Tier | Segment it adds, if the site doesn't have one |
 |---|---|
-| Essentials | **Guest**: a network in the Hotspot zone, isolated, plus a Guest Wi-Fi with client isolation |
+| Essentials | **Guest**: its own zone and an isolated network, plus a Guest Wi-Fi with client isolation |
 | Recommended | **IoT**: its own zone and network, a policy so Internal can reach IoT (IoT can't start connections into Internal), and an IoT Wi-Fi |
 | Hardened | **Cameras**: its own zone and a network with no internet access (Protect works locally); Wi-Fi is WPA3 |
 
 Each new network gets a free VLAN and /24, isolation and DHCP guarding. Wi-Fi is created **turned off**, and its passphrase is generated when the plan is applied and only shown in the UniFi app. A network whose name already matches a segment (guest, IoT, camera or security) counts as that segment; if it shares a zone with other networks, moving it is listed as a manual step. Accept `setup.segment:Guest` (or `IoT`, `Cameras`) in `UNIFI_AUDIT_ACCEPT` to leave a segment out.
 
-Everything else the review found is under `manual`, with the tool that would make the change and why it isn't automatic (it edits something existing, or older devices might not rejoin). Port VLANs for wired devices, DHCP reservations, IDS/IPS and the management VLAN aren't in the API at all. The plan returns a `plan_code`; applying a plan comes in the next release.
+Everything else the review found is under `manual`, with the tool that would make the change and why it isn't automatic (it edits something existing, or older devices might not rejoin). Port VLANs for wired devices, DHCP reservations, IDS/IPS and the management VLAN aren't in the API at all. The plan returns a `plan_code`.
+
+### Applying a plan
+
+With `UNIFI_READ_ONLY=false`, `apply_network_setup` runs a plan:
+
+1. `plan_network_setup` with a tier; show the user the steps.
+2. If they agree, `apply_network_setup` with the same tier and the `plan_code`. The plan is rebuilt from the live site first; if anything changed, the code no longer matches and nothing is created, and you get the new plan to show instead.
+3. Steps run in order (zones, networks, policies, Wi-Fi). Each Wi-Fi passphrase is generated on the server and never returned; read it in the UniFi app. Wi-Fi is created **turned off**: turn it on when you're ready to move devices.
+4. The result has a `run_id`. `undo_network_setup` with that `run_id` deletes exactly what the run created, newest first, and leaves alone anything renamed since. If a step fails, the run stops there and the error gives the `run_id` to undo what was made.
+
+Runs are recorded in `setup-runs.json` next to `main.py` (git-ignored), so undo works across restarts.
 
 ## Filter cheat sheet
 

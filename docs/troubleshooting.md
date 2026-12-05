@@ -81,6 +81,15 @@ Every request is retried up to 3 times, waiting as long as `Retry-After` says (a
 ### "Not done. Restarting ... takes down ..." or "Port ... is powering a device"
 Since 3.2.0, restarting the gateway or a device other devices uplink through, and power-cycling a powered PoE port on a switch other devices uplink through, need confirming. The message lists what would go offline (and, for a port, the devices it could be powering: the API reports each device's uplink but not which port it's on) and gives a `confirm_impact` code. Show the list to the user; if they agree, call again with the same arguments plus that code. If the topology changes in between, you get a fresh code. "Couldn't read the device topology" means the check itself failed, so nothing was sent.
 
+### "Not applied: plan_code doesn't match"
+The site changed since `plan_network_setup` ran (a network or VLAN appeared, a name got taken), or the tier differs. The error lists the current plan and its code; show it to the user before applying.
+
+### "Stopped at step N of M"
+`apply_network_setup` stops at the first error and lists what it created. Fix the cause, or call `undo_network_setup` with the `run_id` in the message to remove what was made. Network 11.1.61 answers 500 to creating a network in the Hotspot zone, which is why setup gives Guest a zone of its own.
+
+### undo_network_setup says "run undo again"
+The console couldn't answer a lookup or a delete (it sometimes fails briefly right after a related delete). Nothing was assumed: call `undo_network_setup` again with the same `run_id`.
+
 ### "force=true needs the list of what uses network ..."
 The console couldn't return the network's references. On Network 11.1.61 `get_network_references` answers 500 for some networks (seen on the default network and one VLAN). The guard won't force a delete it can't check. Delete without `force` to let the console check references itself, or remove what uses the network first.
 
