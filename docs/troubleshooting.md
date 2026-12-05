@@ -75,6 +75,12 @@ Every request is retried up to 3 times, waiting as long as `Retry-After` says (a
 ### A list says `truncated`
 `all_pages=true` stops at `UNIFI_MAX_ITEMS` (1,000 by default) so one call can't flood the AI's context. `totalCount` is still the real total. Add a `filter`, call again with the `offset` in the note (Site Manager tools hand back a `nextToken`), or raise `UNIFI_MAX_ITEMS`. `get_site_status` and `search_site` aren't capped, since they return a summary or only the matches.
 
+### "Not deleted. force=true would delete ..."
+`delete_network` and `delete_wifi_broadcast` don't delete on the first `force=true` call. The error lists what still uses the object and gives a `confirm_force` code. Show the list to the user; if they agree, call again with the same arguments plus that code. If the references change in between, the code stops matching and you get a fresh list.
+
+### "force=true needs the list of what uses network ..."
+The console couldn't return the network's references. On Network 11.1.61 `get_network_references` answers 500 for some networks (seen on the default network and one VLAN). The guard won't force a delete it can't check. Delete without `force` to let the console check references itself, or remove what uses the network first.
+
 ## MCP client problems
 
 ### "Server disconnected" right after start
@@ -90,7 +96,7 @@ The server writes its logs to **stderr** and nothing to stdout, because stdout c
 It reads `secrets.env` from the folder `main.py` is in, wherever the client starts it. Environment variables set by the client win over the file.
 
 ### A tool you expected is missing
-- `UNIFI_READ_ONLY=true` hides the 36 tools that can change things.
+- **Read-only is the default since 3.0.0.** The 36 tools that can change things are only registered with `UNIFI_READ_ONLY=false`. `unifi_health` says which mode the server is in. Restart the server after changing it.
 - Tools from before 2.0 (`block_client`, `kick_client`, `locate_device`, `list_hosts`, `wlan_set_enabled_legacy`, Protect and Access tools) were removed. They called the local console or endpoints that aren't in the Network API. See the table below for replacements.
 
 | Old tool | Use instead |

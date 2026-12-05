@@ -37,6 +37,17 @@ class UniFiHTTPError(RuntimeError):
 class UniFiConfigError(RuntimeError):
     pass
 
+def env_bool(name: str, default: bool) -> bool:
+    """true/false (also 1/0, yes/no, on/off). Anything else stops startup rather than guessing."""
+    raw = os.getenv(name, "").strip().lower()
+    if not raw:
+        return default
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    if raw in ("0", "false", "no", "off"):
+        return False
+    raise UniFiConfigError(f"{name} must be true or false, got {raw!r}")
+
 def env_int(name: str, default: int, low: int, high: int) -> int:
     """A whole-number setting, checked at startup so a typo fails with a clear message."""
     raw = os.getenv(name, "").strip()
@@ -55,7 +66,8 @@ CLOUD_BASE        = "https://api.ui.com"
 UNIFI_API_KEY     = os.getenv("UNIFI_API_KEY", "")
 UNIFI_CONSOLE_ID  = os.getenv("UNIFI_CONSOLE_ID", "").strip()
 UNIFI_SITE_ID     = os.getenv("UNIFI_SITE_ID", "").strip()
-READ_ONLY         = os.getenv("UNIFI_READ_ONLY", "false").lower() in ("1", "true", "yes")
+# Read-only unless the user turns writes on (3.0.0): a missing setting must never mean "may change the network"
+READ_ONLY         = env_bool("UNIFI_READ_ONLY", True)
 REQUEST_TIMEOUT_S = env_int("UNIFI_TIMEOUT_S", 30, 1, 600)
 # all_pages stops after this many items, so one call can't flood the AI's context
 MAX_ITEMS         = env_int("UNIFI_MAX_ITEMS", 1000, 1, 100_000)

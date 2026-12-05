@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" aria-labelledby="t d">
   <title id="t">Read-only mode</title>
-  <desc id="d">93 tool tiles: 57 that only read, 9 that create or adopt, and 27 that delete, replace or restart. When UNIFI_READ_ONLY switches to true, the 36 tiles that can change the network fade out and the count drops from 93 tools to 57.</desc>
+  <desc id="d">93 tool tiles: 57 that only read, 4 that create something harmless, and 32 that can disrupt the network (delete, replace, restart, or a risky create). When UNIFI_READ_ONLY is true, the default, the 36 tiles that can change the network fade out and the count drops from 93 tools to 57.</desc>
   <defs><linearGradient id="title" x1="0" x2="1"><stop offset="0" stop-color="#1f7cff"/><stop offset=".6" stop-color="#3ec7ff"/><stop offset="1" stop-color="#b58cff"/></linearGradient></defs>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; fill: #e6ebf5; }
@@ -73,7 +73,7 @@
   <rect x="301" y="128" width="22" height="22" rx="5" fill="#1f7cff"/>
   <rect x="329" y="128" width="22" height="22" rx="5" fill="#1f7cff"/>
   <rect x="357" y="128" width="22" height="22" rx="5" fill="#1f7cff"/>
-  <rect class="w0" x="385" y="128" width="22" height="22" rx="5" fill="#ffb02e"/>
+  <rect class="w0" x="385" y="128" width="22" height="22" rx="5" fill="#ff5c8a"/>
   <rect x="413" y="128" width="22" height="22" rx="5" fill="#1f7cff"/>
   <rect class="w1" x="441" y="128" width="22" height="22" rx="5" fill="#ff5c8a"/>
   <rect class="w2" x="469" y="128" width="22" height="22" rx="5" fill="#ff5c8a"/>
@@ -84,7 +84,7 @@
   <rect class="w4" x="609" y="128" width="22" height="22" rx="5" fill="#ff5c8a"/>
   <rect x="637" y="128" width="22" height="22" rx="5" fill="#1f7cff"/>
   <rect x="665" y="128" width="22" height="22" rx="5" fill="#1f7cff"/>
-  <rect class="w5" x="693" y="128" width="22" height="22" rx="5" fill="#ffb02e"/>
+  <rect class="w5" x="693" y="128" width="22" height="22" rx="5" fill="#ff5c8a"/>
   <rect class="w6" x="721" y="128" width="22" height="22" rx="5" fill="#ff5c8a"/>
   <rect x="749" y="128" width="22" height="22" rx="5" fill="#1f7cff"/>
   <rect class="w7" x="777" y="128" width="22" height="22" rx="5" fill="#ff5c8a"/>
@@ -96,7 +96,7 @@
   <rect x="77" y="156" width="22" height="22" rx="5" fill="#1f7cff"/>
   <rect class="w11" x="105" y="156" width="22" height="22" rx="5" fill="#ff5c8a"/>
   <rect x="133" y="156" width="22" height="22" rx="5" fill="#1f7cff"/>
-  <rect class="w12" x="161" y="156" width="22" height="22" rx="5" fill="#ffb02e"/>
+  <rect class="w12" x="161" y="156" width="22" height="22" rx="5" fill="#ff5c8a"/>
   <rect x="189" y="156" width="22" height="22" rx="5" fill="#1f7cff"/>
   <rect class="w13" x="217" y="156" width="22" height="22" rx="5" fill="#ff5c8a"/>
   <rect class="w14" x="245" y="156" width="22" height="22" rx="5" fill="#ff5c8a"/>
@@ -120,7 +120,7 @@
   <rect class="w26" x="749" y="156" width="22" height="22" rx="5" fill="#ff5c8a"/>
   <rect x="777" y="156" width="22" height="22" rx="5" fill="#1f7cff"/>
   <rect x="805" y="156" width="22" height="22" rx="5" fill="#1f7cff"/>
-  <rect class="w27" x="833" y="156" width="22" height="22" rx="5" fill="#ffb02e"/>
+  <rect class="w27" x="833" y="156" width="22" height="22" rx="5" fill="#ff5c8a"/>
   <rect class="w28" x="861" y="156" width="22" height="22" rx="5" fill="#ff5c8a"/>
   <rect x="889" y="156" width="22" height="22" rx="5" fill="#1f7cff"/>
   <rect class="w29" x="49" y="184" width="22" height="22" rx="5" fill="#ff5c8a"/>
@@ -141,7 +141,7 @@
   <rect x="469" y="184" width="22" height="22" rx="5" fill="#1f7cff"/>
   <rect x="497" y="184" width="22" height="22" rx="5" fill="#1f7cff"/>
   <rect x="525" y="184" width="22" height="22" rx="5" fill="#1f7cff"/>
-  <rect class="w33" x="553" y="184" width="22" height="22" rx="5" fill="#ffb02e"/>
+  <rect class="w33" x="553" y="184" width="22" height="22" rx="5" fill="#ff5c8a"/>
   <rect class="w34" x="581" y="184" width="22" height="22" rx="5" fill="#ff5c8a"/>
   <rect x="609" y="184" width="22" height="22" rx="5" fill="#1f7cff"/>
   <rect class="w35" x="637" y="184" width="22" height="22" rx="5" fill="#ff5c8a"/>
@@ -159,6 +159,6 @@
   <text class="nread" x="80" y="262" font-size="30" font-weight="800" style="fill:#3ddc84;opacity:0">57 tools</text>
   <text x="240" y="262" font-size="14" class="muted">registered with your MCP client</text>
   <rect x="80" y="282" width="14" height="14" rx="3" fill="#1f7cff"/><text x="102" y="294" font-size="13">57 only read</text>
-  <rect x="222" y="282" width="14" height="14" rx="3" fill="#ffb02e"/><text x="244" y="294" font-size="13">9 create or adopt</text>
-  <rect x="396" y="282" width="14" height="14" rx="3" fill="#ff5c8a"/><text x="418" y="294" font-size="13">27 delete, replace or restart</text>
+  <rect x="222" y="282" width="14" height="14" rx="3" fill="#ffb02e"/><text x="244" y="294" font-size="13">4 harmless creates</text>
+  <rect x="396" y="282" width="14" height="14" rx="3" fill="#ff5c8a"/><text x="418" y="294" font-size="13">32 delete, replace, restart or risky create</text>
 </svg>

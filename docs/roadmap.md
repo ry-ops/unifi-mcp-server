@@ -109,9 +109,10 @@ Work happens in this order. Each step is its own pull request and release, so it
 - [x] CI: `astral-sh/setup-uv` pinned to the v10.4.2 commit SHA
 
 ### 4. 3.0.0: safe defaults (breaking)
-- [ ] `UNIFI_READ_ONLY` defaults to `true`; write tools need an explicit `false`.
-- [ ] Mark risky creates as destructive: `create_firewall_policy`, `create_acl_rule`, `create_network`, `create_wifi_broadcast`, `adopt_devices`. A new block rule or network can cause an outage as easily as a delete.
-- [ ] Guard `force` on deletes: check `get_network_references` first, and refuse `force` unless the caller confirms what will be orphaned. Since v11.1.61, references can include `WAN`.
+- [x] `UNIFI_READ_ONLY` defaults to `true`; write tools need an explicit `false`. Values other than true/false (and 1/0, yes/no, on/off) stop startup.
+- [x] Mark risky creates as destructive: `create_firewall_policy`, `create_acl_rule`, `create_network`, `create_wifi_broadcast`, `adopt_devices`. A new block rule or network can cause an outage as easily as a delete.
+- [x] Guard `force` on deletes: `delete_network` lists what uses the network (including `WAN`) and `delete_wifi_broadcast` shows the broadcast; both delete only when the returned `confirm_force` code comes back, and the code changes if the references do. If references can't be read, force is refused.
+- [ ] Report to Ubiquiti: `get_network_references` answers 500 for some networks (the default network and one VLAN on a UDM Pro, Network 11.1.61)
 
 ### 5. Live-console review (no code)
 - [ ] Read-only review of a real console's settings against the audit checks below, including the ones the API can't see. The results decide which checks step 6 includes first.
