@@ -19,8 +19,8 @@ site raises the bar.
 - `site/og.png` is the social card. It shows tool counts but no version, so it only changes when
   the counts do. `python3 site/build.py --og` redraws it (needs `rsvg-convert`), and
   `tests/test_site.py` fails when its stamp in `site/og.json` no longer matches the registry.
-- `.github/workflows/pages.yml` runs the site tests and builds on pull requests, and builds and
-  deploys on pushes to `main`. `tests.yml` runs the site tests too, with the rest of the suite.
+- `.github/workflows/pages.yml` runs the site tests and builds on pull requests (download the
+  `github-pages` artifact to look), and builds and deploys on pushes to `main`. `tests.yml` runs the site tests too, with the rest of the suite.
 - Look locally: `python3 site/build.py /tmp/site && python3 -m http.server -d /tmp/site`.
 
 ## Design rules (ry-ops.dev style)
