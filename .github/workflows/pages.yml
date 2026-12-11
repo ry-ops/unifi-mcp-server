@@ -1,0 +1,76 @@
+name: Pages
+
+# Builds the project site from README.md, docs/, specs/ and the tool registry with site/build.py
+# (stdlib only), checks it with tests/test_site.py, and deploys it to GitHub Pages from main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - README.md
+      - pyproject.toml
+      - docs/**
+      - site/**
+      - specs/**
+      - scripts/**
+      - unifi_mcp/**
+      - main.py
+      - tests/test_site.py
+      - .github/workflows/pages.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - README.md
+      - pyproject.toml
+      - docs/**
+      - site/**
+      - specs/**
+      - scripts/**
+      - unifi_mcp/**
+      - main.py
+      - tests/test_site.py
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Site tests
+        run: python3 -m unittest tests.test_site -v
+
+      - name: Build the site
+        run: python3 site/build.py _site
+
+      - name: Configure Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Upload the site (on pull requests, download the github-pages artifact to look)
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

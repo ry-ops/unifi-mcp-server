@@ -17,3 +17,6 @@ secrets.env
 
 # Records of apply_network_setup runs (ids it created, for undo_network_setup)
 setup-runs.json
+
+# Project site built by site/build.py
+_site/
