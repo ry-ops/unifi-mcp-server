@@ -103,6 +103,13 @@ Each new site meets every line, or says in its pull request why a line doesn't a
 - [ ] Fast: no framework, CSS inlined, one small deferred script, self-hosted fonts, no
       external requests before first paint except fonts from the same origin.
 - [ ] Desktop and phone screenshots in the pull request.
+- [ ] **The footer's about text names Ryan and reads for people who don't write code.** It opens
+      "Hi, I'm Ryan", says ry-ops is the name I make things under, says in plain words what the
+      project does (and, where someone else makes the product it works with, that they don't make
+      this one), and points to ry-ops.dev. No jargon: not "push to main", "drift", "repository",
+      "README", "registry", "fork" or "in the open"; "rebuilds itself every time I make a change"
+      says the same thing. Say "free" only where the project has an open licence. A test checks the
+      name, ry-ops.dev and the banned words. (Carried over from m5stack-lab/Liner.)
 
 ## What this site added over proxmox-mcp-server
 
