@@ -193,6 +193,17 @@ class SiteTest(unittest.TestCase):
         self.assertTrue(llms.startswith(f"# {build.NAME}\n\n> "))
         self.assertNotIn("&amp;", llms)
 
+    def test_footer_about_is_plain(self):
+        """The footer's about text names Ryan and reads for people who don't write code."""
+        about = (self.out / "index.html").read_text().split('<div class="me">', 1)[1].split("</div>", 1)[0]
+        text = html.unescape(re.sub(r"<[^>]+>", "", about))
+        self.assertIn("Hi, I'm Ryan", text)
+        self.assertIn("ry-ops.dev", text)
+        self.assertIn("free for anyone to use under the MIT license", text)
+        self.assertIn("doesn't make unifi-mcp-server", text)
+        for word in ("push", "main", "drift", "repository", "repo", "README", "firmware", "commit", "deploy", "in the open", "registry", "fork"):
+            self.assertNotRegex(text, rf"\b{re.escape(word)}\b", f"footer about uses jargon: {word!r}")
+
     def test_copy_says_i(self):
         text = html.unescape(re.sub(r"<[^>]+>", " ", (self.out / "index.html").read_text()))
         quoted = re.sub(r'"[^"]*"', "", text)

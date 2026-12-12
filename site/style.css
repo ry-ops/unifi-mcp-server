@@ -309,7 +309,7 @@ footer ul{list-style:none;margin:0;padding:0}
 footer li{margin:0 0 8px}
 footer a{text-decoration:none}footer a:hover{text-decoration:underline}
 footer .legal{margin-top:36px;padding-top:18px;border-top:1px solid var(--rule);font-size:13px}
-@media (max-width:800px){footer .cols{grid-template-columns:1fr 1fr}}
+@media (max-width:800px){footer .cols{grid-template-columns:1fr 1fr}footer .me{grid-column:1/-1}}
 
 /* tools page */
 .filters{position:sticky;top:60px;z-index:5;background:var(--bg);padding:14px 0;border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
