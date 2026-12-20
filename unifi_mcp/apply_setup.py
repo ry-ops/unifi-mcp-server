@@ -18,12 +18,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from unifi_mcp import client as uc
+from unifi_mcp import paths
 from unifi_mcp import tools as t
 from unifi_mcp.guards import UniFiGuardError, _code
 from unifi_mcp.redact import redact_text
 from unifi_mcp.setup_plan import GENERATED, plan, plan_code
 
-RUNS = Path(__file__).resolve().parent.parent / "setup-runs.json"
+RUNS = paths.state_file("setup-runs.json")
 REF = re.compile(r"\$ref:([\w-]+)\.id")
 
 # Looked up by name when called, so the generated functions are always the current ones.
@@ -41,6 +42,7 @@ def _runs() -> Dict[str, Any]:
 
 
 def _save(runs: Dict[str, Any]) -> None:
+    RUNS.parent.mkdir(parents=True, exist_ok=True)
     RUNS.write_text(json.dumps(runs, indent=2) + "\n")
 
 

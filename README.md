@@ -5,19 +5,22 @@
 <p align="center">
   <img src="https://img.shields.io/badge/tools-101-1f7cff" alt="101 tools">
   <img src="https://img.shields.io/badge/Network%20API-79%2F79%20calls-3ec7ff" alt="All 79 Network API calls">
-  <img src="https://img.shields.io/badge/playbooks-5-b58cff" alt="5 prompt playbooks">
+  <img src="https://img.shields.io/badge/playbooks-8-b58cff" alt="8 prompt playbooks">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.12+-3ddc84" alt="Python 3.12+"></a>
   <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-FastMCP-ff8a5c" alt="MCP"></a>
   <a href="https://github.com/ry-ops/unifi-mcp-server/releases"><img src="https://img.shields.io/github/v/release/ry-ops/unifi-mcp-server?color=1f7cff" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b96ad" alt="MIT"></a>
 </p>
 
-<p align="center"><b>Ask your UniFi network anything.</b> An MCP server that gives Claude, or any MCP client, the whole UniFi Network API, every one of its 79 calls, through UniFi's cloud at <code>api.ui.com</code>. One API key from unifi.ui.com, no VPN, no console IP.</p>
+<p align="center"><b>Ask your UniFi network anything.</b> An MCP server that gives Claude, or any MCP client, the whole UniFi Network API, every one of its 79 calls, through UniFi's cloud at <code>api.ui.com</code>. One API key from unifi.ui.com, no VPN, no console IP.<br>Every tool is <b>generated from UniFi's official API specs</b>, a <b>weekly check</b> catches new API versions, and it's <b>read-only out of the box</b>.</p>
+
+<p align="center"><code>uvx unifi-cloud-mcp</code> · or in Claude Code: <code>/plugin marketplace add ry-ops/unifi-mcp-server</code></p>
 
 <p align="center">
   <a href="#what">What it does</a> ·
   <a href="#toolbox">Toolbox</a> ·
   <a href="#setup">Setup</a> ·
+  <a href="#profiles">Profiles</a> ·
   <a href="#safety">Safety</a> ·
   <a href="#updating">New API versions</a> ·
   <a href="#layout">Layout</a> ·
@@ -27,10 +30,13 @@
 
 ---
 
+<!-- mcp-name: io.github.ry-ops/unifi-mcp-server -->
+
 <a id="what"></a>
 
 ## ✨ What it does
 
+- 🧬 **Generated from UniFi's official specs.** Each API tool is built from the OpenAPI specs UniFi publishes on developer.ui.com, so names, parameters and request bodies match the API exactly, and a new API version is a regenerate, not a rewrite. A weekly job checks developer.ui.com and opens an issue when UniFi ships a new version or changes a spec in place.
 - 🌐 **Covers the whole Network API.** One tool for each of the 79 operations in the UniFi Network API v11.1.61: devices, clients, networks, Wi-Fi, firewall zones and policies, ACL rules, DNS policies, traffic matching lists, hotspot vouchers and guests, switching, VPN and WAN.
 - ☁️ **Works from anywhere.** Every call goes to `api.ui.com` with your API key and reaches the console through UniFi's cloud connector. The server finds your console and site by itself, and `unifi_health` says what your key can reach and when it expires.
 - 🛰️ **Sees your whole account.** 10 Site Manager tools list your consoles, sites and devices, ISP metrics, and SD-WAN configs.
@@ -41,6 +47,8 @@
 - 🧯 **Guards the risky calls.** Wi-Fi passwords never reach the AI, forced deletes show what they'd orphan, and restarts or power-cycles that would take other devices down show the impact and wait for a confirm code.
 - 📹 **UniFi Protect too, if you want it.** `UNIFI_APIS=protect` adds a tool for each Protect API call: cameras, snapshots the AI can look at, lights, sensors, sirens, relays, chimes and arm profiles, plus `collect_protect_events` to listen to the live event feed. `UNIFI_APIS=innerspace` adds InnerSpace floor plans and `innerspace_offline_aps`, which puts offline access points on them; `UNIFI_APIS=mobility` adds UniFi Mobility routers.
 - 🛡️ **Read-only until you say otherwise.** Out of the box, only the tools that read are registered. Every tool is marked read-only, write or destructive, and `UNIFI_READ_ONLY=false` turns on the ones that can change your network.
+- 🎚️ **Lean, mean or aNgRy.** Pick how many tools your AI carries: `lean` keeps the essentials in about 27 KB of context, `mean` (the default) has every Network and Site Manager call, `angry` adds Protect, InnerSpace and Mobility. See [Profiles](#profiles).
+- 📒 **Playbooks that chain the tools.** Rather than a tool for every question, playbooks walk the AI through existing tools: troubleshoot a client, find physical problems, check the API key, restart a device safely, change the firewall, run guest access, audit the network. In Claude Code they install as skills.
 
 **Ask things like:**
 
@@ -53,6 +61,7 @@
 > *"Audit my network's security. Does it meet Recommended?"*
 > *"Which access point has the most clients?"*
 > *"Is any cable on my switches running at 100 Mbps?"*
+> *"Why is the living room TV buffering?"*
 
 <a id="toolbox"></a>
 
@@ -64,7 +73,7 @@
 
 <!-- tools:start (generated by scripts/generate_tools.py; don't edit by hand) -->
 
-**101 tools:** 12 helpers, 79 Network API tools in 13 groups, and 10 Site Manager tools. 63 only read, 4 create something harmless, and 34 can disrupt the network. Plus 3 resources and 5 prompt playbooks.
+**101 tools:** 12 helpers, 79 Network API tools in 13 groups, and 10 Site Manager tools. 63 only read, 4 create something harmless, and 34 can disrupt the network. Plus 3 resources and 8 prompt playbooks.
 
 | Group | Tools |
 |---|---|
@@ -90,9 +99,12 @@
 - `unifi://sites/{site_id}/devices`: every adopted device on a site
 - `unifi://sites/{site_id}/clients`: every connected client on a site
 
-**Prompt playbooks** (5):
+**Prompt playbooks** (8):
 
 - `check_unifi_health`: unifi_health, then get_site_status, then a short summary
+- `troubleshoot_client`: find the client, its AP or switch, that device's load and port, and the likely cause
+- `find_physical_problems`: offline devices, slow cables, power-limited PoE, busy and idle APs
+- `check_api_key`: what the key can reach, when it expires, which scopes are missing
 - `restart_device`: find the device, confirm, restart
 - `change_firewall_safely`: read, schema, confirm, act, check
 - `guest_access`: authorize guests, vouchers, list and end Hotspot access
@@ -158,7 +170,7 @@ The full list, with each tool's HTTP call and whether it changes anything, is in
 
 ## 🚀 Setup
 
-You need **Python 3.12+** with [`uv`](https://github.com/astral-sh/uv), and a UniFi console with remote management turned on and linked to your UniFi account.
+You need [`uv`](https://github.com/astral-sh/uv) (it brings Python 3.12+ itself), and a UniFi console with remote management turned on and linked to your UniFi account.
 
 **1. Secure the account, then get an API key.**
 
@@ -167,7 +179,11 @@ You need **Python 3.12+** with [`uv`](https://github.com/astral-sh/uv), and a Un
 - **Treat the key like the account's password.** A personal key reaches every console the account owns, and an organization key every console in the organization. Assume it can make any change the API allows: `UNIFI_READ_ONLY` limits what this server does, not what the key can do.
 - **To rotate it:** create a new key, put it in `secrets.env`, restart the server and run `unifi_health`, then delete the old key at unifi.ui.com. Do the same right away if the key may have leaked.
 
-**2. Install**
+**2. Install.** Pick one:
+
+- **Claude Code plugin:** `/plugin marketplace add ry-ops/unifi-mcp-server`, then `/plugin install unifi-cloud@ry-ops`. It asks for the key (kept in Claude Code's credential store) or a command that prints it, a profile and read-only mode, and installs the playbooks as skills. Skip to step 4.
+- **From PyPI:** nothing to install ahead of time; your MCP client runs `uvx unifi-cloud-mcp` (step 5). Settings go in `~/.config/unifi-mcp/secrets.env` or the client's environment.
+- **From a checkout,** to hack on it:
 
 ```bash
 git clone https://github.com/ry-ops/unifi-mcp-server && cd unifi-mcp-server
@@ -175,7 +191,7 @@ uv sync
 cp secrets.env.example secrets.env
 ```
 
-**3. Configure.** Put your key in `secrets.env`, which is git-ignored. Environment variables work too, and win over the file. Running it on more than one machine? Keep the key in your password manager and set `UNIFI_API_KEY_COMMAND` to the command that prints it, e.g. `op read op://Homelab/unifi-mcp/credential` or `bw get password unifi-mcp`: the key then lives in one place, and rotating it is one edit. Or make one key per machine, named after it, so a lost laptop costs one key. On macOS you can also keep the key in the Keychain: run `security add-generic-password -s unifi-mcp-server -a UNIFI_API_KEY -w` (it asks for the key) and leave `UNIFI_API_KEY` unset. The first found wins: `UNIFI_API_KEY`, then `UNIFI_API_KEY_COMMAND`, then the Keychain.
+**3. Configure.** Put your key in `secrets.env` (git-ignored in a checkout; `~/.config/unifi-mcp/secrets.env` otherwise, or a file named by `UNIFI_ENV_FILE`). Environment variables work too, and win over the file. Running it on more than one machine? Keep the key in your password manager and set `UNIFI_API_KEY_COMMAND` to the command that prints it, e.g. `op read op://Homelab/unifi-mcp/credential` or `bw get password unifi-mcp`: the key then lives in one place, and rotating it is one edit. Or make one key per machine, named after it, so a lost laptop costs one key. On macOS you can also keep the key in the Keychain: run `security add-generic-password -s unifi-mcp-server -a UNIFI_API_KEY -w` (it asks for the key) and leave `UNIFI_API_KEY` unset. The first found wins: `UNIFI_API_KEY`, then `UNIFI_API_KEY_COMMAND`, then the Keychain.
 
 ```bash
 UNIFI_API_KEY=your_api_key
@@ -184,6 +200,7 @@ UNIFI_API_KEY=your_api_key
 UNIFI_CONSOLE_ID=   # only needed if your account has more than one console
 UNIFI_SITE_ID=      # only needed if the console has several sites and none is "default"
 UNIFI_READ_ONLY=true  # the default; false turns on tools that change the network
+UNIFI_PROFILE=mean    # lean, mean or angry: how many tools (see Profiles)
 UNIFI_TIMEOUT_S=30  # seconds, 1-600
 UNIFI_MAX_ITEMS=1000  # most items all_pages returns
 UNIFI_SHOW_SECRETS=false  # true shows Wi-Fi passphrases and guest passwords to the AI
@@ -192,30 +209,61 @@ UNIFI_APIS=           # extra apps, comma-separated: protect, innerspace (floor 
 UNIFI_PROTECT_ALLOW_MIC_DISABLE=false  # true registers the one tool that disables a camera mic for good
 ```
 
-**4. Check it**
+**4. Check it.** Ask your AI to run `unifi_health`, or open the MCP Inspector:
 
 ```bash
-uv run mcp dev main.py   # MCP Inspector: run unifi_health
+npx @modelcontextprotocol/inspector uvx unifi-cloud-mcp   # in a checkout: uv run mcp dev main.py
 ```
 
-**5. Connect your MCP client.** For Claude Code:
+**5. Connect your MCP client.** For Claude Code without the plugin:
 
 ```bash
-claude mcp add unifi -- uv run --directory /absolute/path/to/unifi-mcp-server python main.py
+claude mcp add unifi -- uvx unifi-cloud-mcp
 ```
 
-For Claude Desktop, add this to `claude_desktop_config.json`:
+For Claude Desktop, Cursor and other clients, add this to the MCP config (`claude_desktop_config.json` for Claude Desktop):
 
 ```json
 {
   "mcpServers": {
     "unifi": {
-      "command": "uv",
-      "args": ["run", "--directory", "/absolute/path/to/unifi-mcp-server", "python", "main.py"]
+      "command": "uvx",
+      "args": ["unifi-cloud-mcp"],
+      "env": { "UNIFI_PROFILE": "mean" }
     }
   }
 }
 ```
+
+From a checkout, run `uv run --directory /absolute/path/to/unifi-mcp-server python main.py` instead. Configs that already run `main.py` keep working.
+
+<a id="profiles"></a>
+
+## 🎚️ Profiles: lean, mean or aNgRy
+
+Every tool's name, description and schema sits in your AI's context on every turn, so fewer tools leave more room for your network's data. `UNIFI_PROFILE` picks how many (case doesn't matter, so `aNgRy` works):
+
+| Profile | What's in it | Read-only | With writes |
+|---|---|---|---|
+| `lean` | The essentials: health, site status, search, devices, clients, networks, Wi-Fi, firewall, ports, ISP metrics, key access, the audit | 26 tools · 27 KB | 30 tools · 32 KB |
+| `mean` (default) | Every Network and Site Manager API call, plus the helpers | 63 tools · 65 KB | 101 tools · 110 KB |
+| `angry` | Everything: Protect, InnerSpace and Mobility too | 114 tools · 97 KB | 196 tools · 185 KB |
+
+Writes stay off in every profile until `UNIFI_READ_ONLY=false`. A playbook only loads when the profile has every tool it uses. Need a call that `lean` leaves out? `list_operations` and `describe_operation` still cover all of them, so the AI can tell you which profile adds it.
+
+### From another machine: HTTP with a token
+
+By default the server talks to one MCP client over stdio. To share one server with clients on other machines, serve it over Streamable HTTP:
+
+```bash
+UNIFI_MCP_TRANSPORT=http UNIFI_MCP_AUTH_TOKEN="$(openssl rand -hex 32)" uvx unifi-cloud-mcp
+# MCP at http://127.0.0.1:8765/mcp; clients send: Authorization: Bearer <token>
+```
+
+- **A token is required**, 32 characters or more; without one the server won't start. It's checked on every request.
+- **It listens on 127.0.0.1** unless `UNIFI_MCP_HOST` says otherwise (`UNIFI_MCP_PORT` sets the port). It's plain HTTP: to reach it from elsewhere, use a private network such as Tailscale or WireGuard, or a TLS reverse proxy, never the open internet.
+- **Host headers are checked** against localhost and the listening address; add names with `UNIFI_MCP_ALLOWED_HOSTS`, e.g. `unifi.tailnet.ts.net:*`.
+- **Anyone with the token can use every loaded tool,** so keep read-only on unless you need writes, and rotate the token like a password.
 
 <a id="safety"></a>
 
@@ -264,13 +312,16 @@ CI runs the same tests and checks that the generated files match the specs. A we
 
 | Path | What's in it |
 |---|---|
-| `main.py` | The MCP server: registers the tools, helpers, resources and playbooks |
+| `unifi_mcp/server.py` | The MCP server: registers the tools, helpers, resources and playbooks, by profile (`main.py` runs it from a checkout) |
+| `unifi_mcp/http_transport.py`, `paths.py` | The token-protected HTTP transport; where specs, `secrets.env` and state files live |
 | `unifi_mcp/audit.py`, `setup_plan.py`, `apply_setup.py` | The tiered review, the create-only setup plan, and applying or undoing it |
 | `unifi_mcp/media.py`, `protect_events.py` | Snapshots and floor plans as images, uploads, and Protect's live event feed |
 | `unifi_mcp/guards.py`, `redact.py` | Confirm codes for forced deletes, restarts and power-cycles; secrets kept out of results |
 | `unifi_mcp/client.py` | HTTP client for `api.ui.com`: auth, console and site discovery, pagination, path checks |
 | `unifi_mcp/tools.py` | One function per API operation, **generated**; don't edit by hand |
 | `specs/` | The OpenAPI specs the tools are generated from |
+| `plugin/`, `.claude-plugin/` | The Claude Code plugin and its marketplace; `plugin/skills/` is **generated** from the playbooks by `scripts/generate_skills.py` |
+| `server.json` | The MCP Registry entry |
 | `scripts/generate_tools.py` | Generates `unifi_mcp/tools.py`, `docs/commands.md`, `docs/safety.svg` and the README's tool list and counts from `specs/` |
 | `tests/` | Offline tests, no network or key needed |
 | `docs/` | Command reference, playbook, troubleshooting, roadmap, agent card, README images, social preview |
@@ -325,7 +376,7 @@ There's more in [docs/troubleshooting.md](docs/troubleshooting.md) and [docs/net
 
 ## 🗺️ Roadmap
 
-What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. **3.0.0** makes read-only the default, marks risky creates destructive, and guards forced deletes. **3.0.1** keeps Wi-Fi passphrases and guest passwords out of tool results. **3.1.0** adds `audit_network`, a read-only security review. **3.2.0** makes restarts and power-cycles show what they'd take down first, and scans dependencies for CVEs in CI. **3.3.0** reviews against three tiers: Essentials, Recommended and Hardened ([what each requires](docs/network-playbook.md#review-tiers)), and lets you accept findings on purpose. **3.4.0** adds `plan_network_setup`: a read-only, create-only plan for the segments a tier needs. **3.5.0** adds `apply_network_setup` and `undo_network_setup`. **3.6.0** adds UniFi Protect, opt-in with `UNIFI_APIS=protect`. **3.7.0** adds InnerSpace floor plans and UniFi Mobility, opt-in the same way. **3.8.0** adds `preview_change`, the API key from the macOS Keychain, and a weekly check for new UniFi API versions. **3.9.0** moves Protect to v7.4.119, adds `cloud_get_api_key_access` (Site Manager `whoami`), `clients_by_device` and `port_report`, shows the key's access and expiry in `unifi_health`, fetches the key from any password manager with `UNIFI_API_KEY_COMMAND`, and catches specs UniFi changes without a new version. **3.9.1** stops `port_report` from flagging a link as a bad cable when a UniFi device behind the switch tops out at that speed.
+What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. **3.0.0** makes read-only the default, marks risky creates destructive, and guards forced deletes. **3.0.1** keeps Wi-Fi passphrases and guest passwords out of tool results. **3.1.0** adds `audit_network`, a read-only security review. **3.2.0** makes restarts and power-cycles show what they'd take down first, and scans dependencies for CVEs in CI. **3.3.0** reviews against three tiers: Essentials, Recommended and Hardened ([what each requires](docs/network-playbook.md#review-tiers)), and lets you accept findings on purpose. **3.4.0** adds `plan_network_setup`: a read-only, create-only plan for the segments a tier needs. **3.5.0** adds `apply_network_setup` and `undo_network_setup`. **3.6.0** adds UniFi Protect, opt-in with `UNIFI_APIS=protect`. **3.7.0** adds InnerSpace floor plans and UniFi Mobility, opt-in the same way. **3.8.0** adds `preview_change`, the API key from the macOS Keychain, and a weekly check for new UniFi API versions. **3.9.0** moves Protect to v7.4.119, adds `cloud_get_api_key_access` (Site Manager `whoami`), `clients_by_device` and `port_report`, shows the key's access and expiry in `unifi_health`, fetches the key from any password manager with `UNIFI_API_KEY_COMMAND`, and catches specs UniFi changes without a new version. **3.9.1** stops `port_report` from flagging a link as a bad cable when a UniFi device behind the switch tops out at that speed. **3.10.0** publishes the server to PyPI as `unifi-cloud-mcp` and as a Claude Code plugin, adds lean, mean and aNgRy profiles, three new playbooks (troubleshoot a client, find physical problems, check the API key), and an HTTP transport behind a token.
 
 > **Upgrading to 3.0.0:** if you use tools that change your network, set `UNIFI_READ_ONLY=false` in `secrets.env` or your MCP client's environment. Without it the server now starts read-only. Release notes are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
 

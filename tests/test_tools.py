@@ -1347,6 +1347,137 @@ class ExpectedSlowLinkTest(unittest.TestCase):
         self.assertEqual([f["port"] for f in out["slow_copper_links"]], [12])
         self.assertNotIn("maybe_expected", out["slow_copper_links"][0])
 
+def loaded(env: dict) -> dict:
+    """Tool and prompt names the server registers with these settings (a fresh process: settings are read at import)."""
+    code = ("import asyncio, json, main; t = asyncio.run(main.mcp.list_tools()); p = asyncio.run(main.mcp.list_prompts()); "
+            "print(json.dumps({'tools': sorted(x.name for x in t), 'prompts': sorted(x.name for x in p)}))")
+    base = {k: v for k, v in os.environ.items() if not k.startswith("UNIFI_")}
+    r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True,
+                       env={**base, "UNIFI_API_KEY": "test", "UNIFI_KEYCHAIN": "false",
+                            "UNIFI_ENV_FILE": os.devnull, **env})
+    if r.returncode:
+        raise AssertionError(r.stderr[-800:])
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+class ProfileTest(unittest.TestCase):
+    def test_lean_mean_angry(self):
+        lean, mean = loaded({"UNIFI_PROFILE": "lean"}), loaded({})
+        angry = loaded({"UNIFI_PROFILE": "aNgRy"})
+        self.assertLessEqual(set(lean["tools"]), set(mean["tools"]))
+        self.assertLess(len(lean["tools"]), 30)
+        self.assertTrue(set(main.HELPER_NAMES) - {"apply_network_setup", "undo_network_setup", "collect_protect_events",
+                                                  "innerspace_offline_aps"} <= set(lean["tools"]))
+        self.assertTrue(any(n.startswith("protect_") for n in angry["tools"]))
+        self.assertTrue(any(n.startswith("innerspace_") for n in angry["tools"]))
+        self.assertFalse(any(n.startswith("protect_") for n in mean["tools"]))
+        # Writes stay off in every profile until UNIFI_READ_ONLY=false
+        for out in (lean, mean, angry):
+            self.assertNotIn("execute_adopted_device_action", out["tools"])
+        self.assertIn("execute_adopted_device_action", loaded({"UNIFI_PROFILE": "lean", "UNIFI_READ_ONLY": "false"})["tools"])
+
+    def test_playbooks_load_only_with_their_tools(self):
+        self.assertEqual(set(loaded({"UNIFI_PROFILE": "lean"})["prompts"]),
+                         set(main.PROMPTS) - {"change_firewall_safely", "guest_access"})
+        self.assertEqual(len(loaded({})["prompts"]), len(main.PROMPTS))
+        self.assertIn("arm_protect", loaded({"UNIFI_PROFILE": "angry"})["prompts"])
+
+    def test_every_lean_tool_and_playbook_tool_exists(self):
+        names = {o["name"] for o in unifi_tools.OPERATIONS}
+        self.assertLessEqual(main.LEAN, names)
+        for name, fn in {**main.PROMPTS, **main.PROTECT_PROMPTS}.items():
+            self.assertTrue(main.prompt_tools(fn), f"{name} names no tool")
+        helpers = {n for n, _ in generate_tools.HELPERS + generate_tools.WRITE_HELPERS}
+        helpers |= {n for v in generate_tools.OPTIONAL_HELPERS.values() for n, _ in v}
+        self.assertEqual(main.HELPER_NAMES, helpers)
+
+    def test_unknown_profile_stops_startup(self):
+        with self.assertRaisesRegex(AssertionError, "UNIFI_PROFILE must be one of"):
+            loaded({"UNIFI_PROFILE": "furious"})
+
+class BlankSettingTest(unittest.TestCase):
+    def test_blank_and_placeholder_settings_dont_hide_secrets_env(self):
+        tmp = Path(tempfile.mkdtemp()) / "secrets.env"
+        tmp.write_text("UNIFI_API_KEY=from-file\nUNIFI_PROFILE=lean\n")
+        tmp.write_text("UNIFI_API_KEY=from-file\nUNIFI_PROFILE=lean\nUNIFI_READ_ONLY=false\n")
+        env = {"UNIFI_API_KEY": "", "UNIFI_PROFILE": "${user_config.profile}", "UNIFI_SITE_ID": "kept",
+               "UNIFI_READ_ONLY": "", "OTHER": ""}
+        with mock.patch.dict(os.environ, env, clear=False):
+            uc.clear_blank_settings()
+            uc.load_env_file(tmp)
+            self.assertEqual(os.environ["UNIFI_API_KEY"], "from-file")
+            self.assertEqual(os.environ["UNIFI_PROFILE"], "lean")
+            self.assertEqual(os.environ["UNIFI_SITE_ID"], "kept")
+            self.assertEqual(os.environ["UNIFI_READ_ONLY"], "")  # empty still blocks the file: no writes by accident
+            self.assertEqual(os.environ["OTHER"], "")
+
+class PluginTest(unittest.TestCase):
+    def test_skills_match_the_playbooks(self):
+        r = subprocess.run([sys.executable, str(ROOT / "scripts/generate_skills.py"), "--check"], cwd=ROOT,
+                           capture_output=True, text=True, env={**os.environ, "UNIFI_KEYCHAIN": "false"})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr[-500:])
+
+    def test_manifests(self):
+        market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
+        plugin = json.loads((ROOT / "plugin/.claude-plugin/plugin.json").read_text())
+        servers = json.loads((ROOT / "plugin/.mcp.json").read_text())["mcpServers"]
+        entry = market["plugins"][0]
+        self.assertEqual((entry["name"], entry["source"]), (plugin["name"], "./plugin"))
+        version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M).group(1)
+        self.assertEqual(plugin["version"], version)
+        self.assertNotIn("version", entry)  # one place only
+        self.assertEqual(plugin["userConfig"]["profile"]["options"], list(uc.PROFILES))
+        self.assertTrue(plugin["userConfig"]["unifi_api_key"]["sensitive"])
+        unifi = servers["unifi"]
+        self.assertEqual(unifi["command"], "uvx")
+        self.assertTrue(unifi["args"][0].startswith("unifi-cloud-mcp"))
+        for name, value in unifi["env"].items():  # each setting comes from the install prompt
+            self.assertRegex(value, r"^\$\{user_config\.[a-z_]+\}$", name)
+            self.assertIn(value[len("${user_config."):-1], plugin["userConfig"])
+
+    def test_registry_entry(self):
+        server = json.loads((ROOT / "server.json").read_text())
+        version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M).group(1)
+        self.assertEqual(server["version"], version)
+        self.assertLessEqual(len(server["description"]), 100)
+        pkg = server["packages"][0]
+        self.assertEqual((pkg["registryType"], pkg["identifier"], pkg["version"]), ("pypi", "unifi-cloud-mcp", version))
+        self.assertIn(f"mcp-name: {server['name']}", (ROOT / "README.md").read_text())
+
+class HttpTransportTest(unittest.TestCase):
+    TOKEN = "t" * 40
+
+    def test_needs_a_long_token(self):
+        from unifi_mcp import http_transport as ht
+        for token in ("", "short", " " * 40):
+            with mock.patch.dict(os.environ, {"UNIFI_MCP_AUTH_TOKEN": token}):
+                with self.assertRaisesRegex(uc.UniFiConfigError, "needs UNIFI_MCP_AUTH_TOKEN"):
+                    ht.settings()
+        with mock.patch.dict(os.environ, {"UNIFI_MCP_AUTH_TOKEN": self.TOKEN, "UNIFI_MCP_HOST": "",
+                                          "UNIFI_MCP_ALLOWED_HOSTS": "box.tailnet.ts.net:*"}):
+            s = ht.settings()
+        self.assertEqual((s["host"], s["port"]), ("127.0.0.1", ht.DEFAULT_PORT))
+        self.assertIn("box.tailnet.ts.net:*", s["allowed_hosts"])
+        with mock.patch.dict(os.environ, {"UNIFI_MCP_TRANSPORT": "carrier-pigeon"}):
+            with self.assertRaises(uc.UniFiConfigError):
+                ht.transport()
+
+    def test_bearer_token_checked_on_every_request(self):
+        from unifi_mcp import http_transport as ht
+        seen = []
+        async def app(scope, receive, send):
+            seen.append(scope["path"])
+        def call(headers):
+            sent = []
+            async def send(msg):
+                sent.append(msg)
+            asyncio.run(ht.BearerAuth(app, self.TOKEN)({"type": "http", "path": "/mcp", "headers": headers}, None, send))
+            return sent[0]["status"] if sent else 200
+        self.assertEqual(call([]), 401)
+        self.assertEqual(call([(b"authorization", b"Bearer wrong")]), 401)
+        self.assertEqual(call([(b"authorization", b"Basic " + self.TOKEN.encode())]), 401)
+        self.assertEqual(call([(b"authorization", b"Bearer " + self.TOKEN.encode())]), 200)
+        self.assertEqual(seen, ["/mcp"])
+
 class DescriptionTest(unittest.TestCase):
     def test_filter_tables_move_to_describe_operation(self):
         for op in unifi_tools.OPERATIONS:

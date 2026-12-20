@@ -1,0 +1,57 @@
+{
+  "name": "unifi-cloud",
+  "version": "3.10.0",
+  "displayName": "UniFi (cloud)",
+  "description": "UniFi network tools through UniFi's cloud at api.ui.com: no VPN, no console IP. Every official API call as a tool, generated from UniFi's specs and kept current, read-only by default, plus playbooks as skills.",
+  "author": {
+    "name": "ry-ops",
+    "url": "https://github.com/ry-ops"
+  },
+  "homepage": "https://ry-ops.github.io/unifi-mcp-server/",
+  "repository": "https://github.com/ry-ops/unifi-mcp-server",
+  "license": "MIT",
+  "keywords": [
+    "unifi",
+    "ubiquiti",
+    "network",
+    "homelab",
+    "mcp",
+    "unifi-protect"
+  ],
+  "userConfig": {
+    "unifi_api_key": {
+      "type": "string",
+      "title": "UniFi API key",
+      "description": "From unifi.ui.com > Settings > API Keys, made with the account that owns the console. Stored in Claude Code's credential store. Leave blank to use the command below, ~/.config/unifi-mcp/secrets.env or the macOS Keychain.",
+      "sensitive": true,
+      "required": false
+    },
+    "unifi_api_key_command": {
+      "type": "string",
+      "title": "Or: a command that prints the key",
+      "description": "Fetch the key from your password manager at startup, e.g. op read op://Homelab/unifi-mcp/credential. Runs without a shell; the first line it prints is the key.",
+      "required": false
+    },
+    "profile": {
+      "type": "string",
+      "title": "How many tools? lean, mean or aNgRy",
+      "description": "lean: the essentials (26 tools, about 27 KB of context). mean: every Network and Site Manager tool (63, 65 KB). angry: everything, Protect, InnerSpace and Mobility included (114, 97 KB). Counts are read-only; writes add more. Writes stay off in all three until you turn read-only off.",
+      "options": [
+        "lean",
+        "mean",
+        "angry"
+      ],
+      "default": "mean"
+    },
+    "read_only": {
+      "type": "string",
+      "title": "Read-only",
+      "description": "true (recommended): only tools that can't change your network are loaded. false: restarts, firewall changes, vouchers and other writes are available, and you confirm each in Claude Code.",
+      "options": [
+        "true",
+        "false"
+      ],
+      "default": "true"
+    }
+  }
+}
