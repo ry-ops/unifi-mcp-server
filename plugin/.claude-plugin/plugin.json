@@ -1,6 +1,6 @@
 {
   "name": "unifi-cloud",
-  "version": "3.11.0",
+  "version": "3.11.1",
   "displayName": "UniFi (cloud)",
   "description": "UniFi network tools through UniFi's cloud at api.ui.com (no VPN, no console IP) or straight to the console on your LAN. Every official API call as a tool, generated from UniFi's specs and kept current, read-only by default, plus playbooks as skills. Try it first with the demo network.",
   "author": {
