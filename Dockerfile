@@ -18,7 +18,7 @@ COPY specs ./specs
 COPY main.py CHANGELOG.md secrets.env.example ./
 # Installed as a package (not editable): the specs ship inside it, the way PyPI's wheel has them
 RUN uv sync --frozen --no-dev --no-editable \
- && /app/.venv/bin/python -c "from unifi_mcp import paths; assert paths.CHECKOUT is None; print('specs at', paths.PACKAGE)"
+ && cd / && /app/.venv/bin/python -I -c "from unifi_mcp import paths; assert paths.CHECKOUT is None; print('specs at', paths.PACKAGE)"
 
 FROM python:3.13-slim-bookworm
 LABEL org.opencontainers.image.source="https://github.com/ry-ops/unifi-mcp-server" \
