@@ -191,6 +191,7 @@ You need [`uv`](https://github.com/astral-sh/uv) (it brings Python 3.12+ itself)
 
 - **Claude Code plugin:** `/plugin marketplace add ry-ops/unifi-mcp-server`, then `/plugin install unifi-cloud@ry-ops`. It asks for the key (kept in Claude Code's credential store) or a command that prints it, a profile and read-only mode, and installs the playbooks as skills. Skip to step 4.
 - **From PyPI:** nothing to install ahead of time; your MCP client runs `uvx unifi-cloud-mcp` (step 5). Settings go in `~/.config/unifi-mcp/secrets.env` or the client's environment.
+- **Container:** `docker run -i --rm -e UNIFI_API_KEY ghcr.io/ry-ops/unifi-mcp-server` (amd64 and arm64, from 3.11.0). For a cluster, [`deploy/kubernetes`](deploy/kubernetes/README.md) runs it over HTTP with a token, read-only and non-root.
 - **From a checkout,** to hack on it:
 
 ```bash
@@ -348,6 +349,7 @@ CI runs the same tests and checks that the generated files match the specs. A we
 | `specs/` | The OpenAPI specs the tools are generated from |
 | `plugin/`, `.claude-plugin/` | The Claude Code plugin and its marketplace; `plugin/skills/` is **generated** from the playbooks by `scripts/generate_skills.py` |
 | `server.json` | The MCP Registry entry |
+| `Dockerfile`, `deploy/kubernetes/` | The container image (`ghcr.io/ry-ops/unifi-mcp-server`) and manifests to run it in a cluster |
 | `scripts/generate_tools.py` | Generates `unifi_mcp/tools.py`, `docs/commands.md`, `docs/safety.svg` and the README's tool list and counts from `specs/` |
 | `tests/` | Offline tests, no network or key needed |
 | `docs/` | Command reference, playbook, troubleshooting, roadmap, agent card, README images, social preview |
