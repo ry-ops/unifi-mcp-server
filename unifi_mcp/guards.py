@@ -50,7 +50,7 @@ def network_impact(network_id: str, site_id: Optional[str]) -> Dict[str, Any]:
     return {"network": {"id": network_id, "name": net.get("name"), "vlanId": net.get("vlanId")}, "referenced_by": used}
 
 def delete_network(
-    network_id: Annotated[str, Field(description="networkId (uuid)")],
+    network_id: Annotated[str, Field(description="Network ID; from list_networks.")],
     site_id: Annotated[Optional[str], Field(description="Site ID; empty = default site.")] = None,
     force: Annotated[Optional[bool], Field(description="Delete even if other objects still reference it; needs confirm_force.")] = False,
     confirm_force: Annotated[Optional[str], Field(description=CONFIRM_HELP)] = None,
@@ -78,7 +78,7 @@ def wifi_impact(wifi_broadcast_id: str, site_id: Optional[str]) -> Dict[str, Any
     }
 
 def delete_wifi_broadcast(
-    wifi_broadcast_id: Annotated[str, Field(description="wifiBroadcastId (uuid)")],
+    wifi_broadcast_id: Annotated[str, Field(description="Wi-Fi broadcast ID; from list_wifi_broadcasts.")],
     site_id: Annotated[Optional[str], Field(description="Site ID; empty = default site.")] = None,
     force: Annotated[Optional[bool], Field(description="Delete even if other objects still reference it; needs confirm_force.")] = False,
     confirm_force: Annotated[Optional[str], Field(description=CONFIRM_HELP)] = None,
@@ -160,7 +160,7 @@ def restart_impact(device_id: str, site_id: Optional[str]) -> Dict[str, Any]:
     return {"device": _brief(topo, [device_id])[0], "is_gateway": gateway, "devices_behind_it": _brief(topo, behind)}
 
 def execute_adopted_device_action(
-    device_id: Annotated[str, Field(description="deviceId (uuid)")],
+    device_id: Annotated[str, Field(description="Device ID; from list_adopted_devices.")],
     body: Annotated[Dict[str, Any], Field(description="JSON request body, e.g. {\"action\": \"RESTART\"}.")],
     site_id: Annotated[Optional[str], Field(description="Site ID; empty = default site.")] = None,
     confirm_impact: Annotated[Optional[str], Field(description=IMPACT_HELP)] = None,
@@ -203,7 +203,7 @@ def port_impact(device_id: str, port_idx: int, site_id: Optional[str]) -> Dict[s
 
 def execute_port_action(
     port_idx: Annotated[int, Field(description="portIdx (int32)")],
-    device_id: Annotated[str, Field(description="deviceId (uuid)")],
+    device_id: Annotated[str, Field(description="Device ID; from list_adopted_devices.")],
     body: Annotated[Dict[str, Any], Field(description="JSON request body, e.g. {\"action\": \"POWER_CYCLE\"}.")],
     site_id: Annotated[Optional[str], Field(description="Site ID; empty = default site.")] = None,
     confirm_impact: Annotated[Optional[str], Field(description=IMPACT_HELP)] = None,

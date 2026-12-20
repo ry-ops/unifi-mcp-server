@@ -1443,6 +1443,43 @@ class PluginTest(unittest.TestCase):
         self.assertEqual((pkg["registryType"], pkg["identifier"], pkg["version"]), ("pypi", "unifi-cloud-mcp", version))
         self.assertIn(f"mcp-name: {server['name']}", (ROOT / "README.md").read_text())
 
+class ToolDescriptionTest(unittest.TestCase):
+    """Descriptions tell the AI where an ID comes from and what a call returns (scored by Glama's TDQS)."""
+    def tools(self):
+        return {t.name: t for t in asyncio.run(main.mcp.list_tools())}
+
+    def test_id_arguments_name_their_list_call(self):
+        tools = self.tools()
+        self.assertEqual(tools["get_switch_stack"].inputSchema["properties"]["switch_stack_id"]["description"],
+                         "Switch stack ID; from list_switch_stacks.")
+        self.assertIn("from list_firewall_zones",
+                      tools["get_user_defined_firewall_policy_ordering"].inputSchema["properties"]["source_firewall_zone_id"]["description"])
+        bare = [(t.name, arg) for t in tools.values() for arg, prop in t.inputSchema.get("properties", {}).items()
+                if re.fullmatch(r"\w+Id \(uuid\)", prop.get("description", ""))]
+        self.assertEqual(bare, [], "an ID argument says only its name; add it to ID_SOURCES")
+
+    def test_named_sources_are_real_tools(self):
+        names = {o["name"] for o in unifi_tools.OPERATIONS}
+        for op in unifi_tools.OPERATIONS:
+            for source in re.findall(r"from ([a-z_]+)\.", inspect.getsource(unifi_tools.FUNCTIONS[op["name"]]).split('"""')[0]):
+                self.assertIn(source, names, op["name"])
+        self.assertTrue(set(generate_tools.USE_INSTEAD) <= names)
+
+    def test_gets_say_what_they_return(self):
+        tools = self.tools()
+        self.assertIn("Returns deviceId, id, lags", tools["get_switch_stack"].description)
+        self.assertIn("One item in full: get_switch_stack.", tools["list_switch_stacks"].description)
+        self.assertIn("search_site", tools["list_connected_clients"].description)
+
+    def test_schemas_carry_no_titles(self):
+        def titles(node, in_props=False):
+            if isinstance(node, list):
+                return sum(titles(n) for n in node)
+            if not isinstance(node, dict):
+                return 0
+            return sum((k == "title" and isinstance(v, str) and not in_props) + titles(v, k == "properties") for k, v in node.items())
+        self.assertEqual(sum(titles(t.inputSchema) for t in self.tools().values()), 0)
+
 class HttpTransportTest(unittest.TestCase):
     TOKEN = "t" * 40
 
@@ -1499,8 +1536,9 @@ class DescriptionTest(unittest.TestCase):
         size = len(json.dumps([t.model_dump(mode="json") for t in tools]))
         # A ratchet: 123 KB before 2.3.1, 104 KB after. Raise it only for new tools, not longer text.
         # 3.9.0: +1 KB for cloud_get_api_key_access (Site Manager GET /v1/whoami), +1.4 KB for
-        # clients_by_device and port_report.
-        self.assertLess(size, 113_000, "tool descriptions grew; the AI reads every byte on every turn")
+        # clients_by_device and port_report. 3.11.0: schema titles dropped (-9 KB), which paid for each ID
+        # argument naming its list call and each GET naming the fields it returns.
+        self.assertLess(size, 109_500, "tool descriptions grew; the AI reads every byte on every turn")
 
 class DocsTest(unittest.TestCase):
     """Counts and versions in the README and agent card follow the generated tools."""

@@ -35,7 +35,7 @@
     "profile": {
       "type": "string",
       "title": "How many tools? lean, mean or aNgRy",
-      "description": "lean: the essentials (26 tools, about 27 KB of context). mean: every Network and Site Manager tool (63, 65 KB). angry: everything, Protect, InnerSpace and Mobility included (114, 97 KB). Counts are read-only; writes add more. Writes stay off in all three until you turn read-only off.",
+      "description": "lean: the essentials (26 tools, about 27 KB of context). mean: every Network and Site Manager tool (63, 66 KB). angry: everything, Protect, InnerSpace and Mobility included (114, 99 KB). Counts are read-only; writes add more. Writes stay off in all three until you turn read-only off.",
       "options": [
         "lean",
         "mean",

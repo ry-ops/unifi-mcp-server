@@ -246,8 +246,8 @@ Every tool's name, description and schema sits in your AI's context on every tur
 | Profile | What's in it | Read-only | With writes |
 |---|---|---|---|
 | `lean` | The essentials: health, site status, search, devices, clients, networks, Wi-Fi, firewall, ports, ISP metrics, key access, the audit | 26 tools · 27 KB | 30 tools · 32 KB |
-| `mean` (default) | Every Network and Site Manager API call, plus the helpers | 63 tools · 65 KB | 101 tools · 110 KB |
-| `angry` | Everything: Protect, InnerSpace and Mobility too | 114 tools · 97 KB | 196 tools · 185 KB |
+| `mean` (default) | Every Network and Site Manager API call, plus the helpers | 63 tools · 66 KB | 101 tools · 109 KB |
+| `angry` | Everything: Protect, InnerSpace and Mobility too | 114 tools · 99 KB | 196 tools · 183 KB |
 
 Writes stay off in every profile until `UNIFI_READ_ONLY=false`. A playbook only loads when the profile has every tool it uses. Need a call that `lean` leaves out? `list_operations` and `describe_operation` still cover all of them, so the AI can tell you which profile adds it.
 

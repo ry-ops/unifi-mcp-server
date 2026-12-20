@@ -550,6 +550,21 @@ write_helper_count = register_write_helpers()
 optional_helper_count = register_optional()
 prompt_count = register_prompts()
 
+def _strip_titles(node: Any, in_props: bool = False) -> Any:
+    """Drop the "title" pydantic puts on every schema node: it repeats the argument name, and the AI reads
+    every byte of every tool on every turn. Property names called "title" are kept."""
+    if isinstance(node, list):
+        return [_strip_titles(n) for n in node]
+    if not isinstance(node, dict):
+        return node
+    if in_props:
+        return {k: _strip_titles(v) for k, v in node.items()}
+    return {k: _strip_titles(v, k in ("properties", "$defs", "definitions", "patternProperties"))
+            for k, v in node.items() if not (k == "title" and isinstance(v, str))}
+
+for _tool in mcp._tool_manager.list_tools():
+    _tool.parameters = _strip_titles(_tool.parameters)
+
 def main() -> None:
     uc.log(f"UniFi MCP (cloud) -> {uc.CLOUD_BASE}; {api_tool_count} API tools"
            + (f" including {', '.join(uc.APP_NAME[a] for a in sorted(uc.APIS))}" if uc.APIS else "")

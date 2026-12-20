@@ -271,6 +271,61 @@ def operations():
                     continue
                 yield api, spec, spec_file, docs, prefix, path, method.upper(), op
 
+def response_schema(spec: dict, op: dict):
+    for code in ("200", "201"):
+        schema = (((op.get("responses") or {}).get(code) or {}).get("content", {}).get("application/json") or {}).get("schema")
+        if schema:
+            return resolve(spec, schema)
+    return None
+
+RETURNS_FIELDS = 8  # field names per Returns line; every tool's description is read on every turn
+
+def field_list(spec: dict, schema: dict) -> str:
+    schema = resolve(spec, schema)
+    if schema.get("type") == "array":
+        return field_list(spec, schema.get("items", {}))
+    names = list(props_of(spec, schema)[0])
+    if not names and schema.get("discriminator"):
+        return "one of " + ", ".join(schema["discriminator"].get("mapping", {}))
+    return ", ".join(names[:RETURNS_FIELDS]) + (", ..." if len(names) > RETURNS_FIELDS else "")
+
+def returns_line(spec: dict, op: dict) -> str:
+    """One line naming the fields a call returns, from the spec's 200/201 response."""
+    schema = response_schema(spec, op)
+    if not schema:
+        return ""
+    props = props_of(spec, schema)[0]
+    if "data" in props and resolve(spec, props["data"]).get("type") == "array":
+        fields = field_list(spec, props["data"])
+        return f"Returns a page; each item has {fields}." if fields else ""
+    if schema.get("type") == "array":
+        fields = field_list(spec, schema)
+        return f"Returns a list; each item has {fields}." if fields else ""
+    fields = field_list(spec, schema)
+    return f"Returns {fields}." if fields else ""
+
+HUMAN_WORDS = {"acl": "ACL", "dns": "DNS", "wifi": "Wi-Fi", "mc": "MC", "lag": "LAG", "vpn": "VPN"}
+
+def human(param: str) -> str:
+    """switchStackId -> Switch stack, aclRuleId -> ACL rule"""
+    base = re.sub(r"Ids?$", "", param.replace("[]", ""))
+    words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", base).lower().split()
+    words = [HUMAN_WORDS.get(w, w) for w in words]
+    return (words[0][:1].upper() + words[0][1:] + " " + " ".join(words[1:])).strip() if words else ""
+
+# When to pick a tool over a similar one; tools the AI tends to confuse. One short line each.
+USE_INSTEAD = {
+    "cloud_list_devices": "Devices of every console, from the cloud. For one site's devices with the IDs the Network tools take: list_adopted_devices.",
+    "list_adopted_devices": "For states, offline devices and firmware in one call: get_site_status. To find one by name, MAC or IP: search_site.",
+    "list_connected_clients": "To find one by name, MAC or IP: search_site. Clients per AP or switch: clients_by_device.",
+    "cloud_list_sites": "Sites of every console, from the cloud. The site IDs the Network tools take: list_local_sites.",
+    "list_local_sites": "Site IDs for the Network tools; empty site_id means the default site.",
+    "cloud_query_isp_metrics": "For every site over a standard window, cloud_get_isp_metrics is simpler.",
+}
+
+# ID arguments whose list call isn't one level up the path
+ID_SOURCES = {"sourceFirewallZoneId": "list_firewall_zones", "destinationFirewallZoneId": "list_firewall_zones"}
+
 def hints(method: str, op_id: str) -> dict:
     read_only = method == "GET" or op_id in READ_ONLY_POSTS
     destructive = method in ("PUT", "PATCH", "DELETE") or op_id in DESTRUCTIVE_POSTS or op_id in PROTECT_DESTRUCTIVE
@@ -294,6 +349,7 @@ def render() -> str:
     secrets = set()
     for entry in SPECS:
         secrets |= secret_fields(json.loads((ROOT / entry["file"]).read_text()))
+    gets = {(a, pth): pre + tool_name(o["summary"]) for a, _, _, _, pre, pth, m, o in operations() if m == "GET"}
     for api, spec, spec_file, docs, prefix, path, method, op in operations():
         op_id = op_id_of(method, path, op)
         name = prefix + tool_name(op["summary"])
@@ -314,6 +370,18 @@ def render() -> str:
             help_text = PARAM_HELP.get(pname) or (p.get("description") or "").strip() or f"{pname} ({schema.get('format') or schema.get('type', 'string')})"
             if pname == "limit" and "maximum" in schema:
                 help_text = f"Page size (max {schema['maximum']})."
+            if (p["in"] == "path" or pname in ID_SOURCES) and pname != "siteId":
+                # Say where the ID comes from: the list call one level up, e.g. switchStackId <- list_switch_stacks
+                source = ID_SOURCES.get(pname) or (gets.get((api, path[:path.index("{" + pname + "}") - 1])) if "{" + pname + "}" in path else None)
+                if source and source != name:
+                    generic = help_text == f"{pname} ({schema.get('format') or schema.get('type', 'string')})"
+                    if pname == "id":  # Protect's bare {id}: name it after the list it comes from
+                        thing = re.sub(r"^(protect_|innerspace_|mobility_|cloud_)?(get_all_|get_|list_)", "", source)
+                        label = human(snake(thing).replace("_", " ").title().replace(" ", "")).rstrip("s") + " ID"
+                    else:
+                        label = human(pname) + " ID"
+                    help_text = re.sub(r"\s*Obtain from API call:.*$", "", help_text)
+                    help_text = (label if generic else help_text.rstrip(".")) + f"; from {source}."
             ann = f"Annotated[{ptype}, Field(description={help_text!r})]"
             (path_args if p["in"] == "path" else query_args).append((pname, arg))
             if p.get("required") and pname != "siteId":
@@ -347,6 +415,15 @@ def render() -> str:
         doc = [op["summary"].rstrip(".") + "."]
         if op.get("description"):
             doc.append(clean(op["description"]))
+        if method == "GET":
+            line = returns_line(spec, op)
+            if line:
+                doc.append(line)
+            detail = next((n for (a, pth), n in gets.items() if a == api and re.fullmatch(re.escape(path) + r"/\{[^/]+\}", pth)), None)
+            if detail and paged:
+                doc.append(f"One item in full: {detail}.")
+        if name in USE_INSTEAD:
+            doc.append(USE_INSTEAD[name])
         doc.append(f"{method} {path}")
         if body_schema is not None:
             doc.append("Body fields (* = required):")
