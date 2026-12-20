@@ -267,7 +267,7 @@ def port_report(
     device: Annotated[Optional[str], Field(description="Part of a device name, MAC, IP or ID; also lists its down ports.")] = None,
     site_id: Annotated[Optional[str], Field(description="Site ID; empty = default site.")] = None,
 ) -> Dict[str, Any]:
-    """Switch and gateway ports: up/down counts per device, copper links slower than rated (bad cable), PoE that is power-limited."""
+    """Switch and gateway ports: up/down counts, copper links slower than rated (bad cable) unless a UniFi device behind the switch tops out at that speed, power-limited PoE."""
     return inventory.port_report(site_id, device)
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))

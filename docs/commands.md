@@ -12,7 +12,7 @@
 | `get_site_status` | Device states, offline devices, pending firmware and clients by type, in one call. |
 | `search_site` | Find clients and devices by part of a name, MAC or IP. |
 | `clients_by_device` | Clients grouped by the access point or switch they connect through, busiest first. |
-| `port_report` | Port states per switch, copper links slower than rated (a bad cable), power-limited PoE. |
+| `port_report` | Port states per switch, copper links slower than rated (a bad cable) unless a UniFi device behind it tops out there, power-limited PoE. |
 | `audit_network` | Read-only security review against a tier (Essentials, Recommended, Hardened): the tier met, gaps with fixes, what it couldn't check. |
 | `plan_network_setup` | Read-only plan for a tier: new segments to create (never moves, edits or deletes) and the other gaps as manual steps. |
 | `preview_change` | Diff a planned update_* or patch_* body against the object as it is now; sends nothing. |
