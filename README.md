@@ -11,6 +11,7 @@
   <a href="https://github.com/ry-ops/unifi-mcp-server/releases"><img src="https://img.shields.io/github/v/release/ry-ops/unifi-mcp-server?color=1f7cff" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b96ad" alt="MIT"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/ry-ops/unifi-mcp-server"><img src="https://api.scorecard.dev/projects/github.com/ry-ops/unifi-mcp-server/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://glama.ai/mcp/servers/ry-ops/unifi-mcp-server"><img src="https://glama.ai/mcp/servers/ry-ops/unifi-mcp-server/badges/score.svg" alt="unifi-mcp-server on Glama" height="20"></a>
 </p>
 
 <p align="center"><b>Ask your UniFi network anything.</b> An MCP server that gives Claude, or any MCP client, the whole UniFi Network API, every one of its 79 calls, through UniFi's cloud at <code>api.ui.com</code> (one API key, no VPN, no console IP) or <b>straight to the console on your LAN</b>.<br>Every tool is <b>generated from UniFi's official API specs</b>, a <b>weekly check</b> catches new API versions, it's <b>read-only out of the box</b>, and a <b>demo network</b> lets you try it without a UniFi account.</p>
@@ -187,6 +188,8 @@ The full list, with each tool's HTTP call and whether it changes anything, is in
 You need [`uv`](https://github.com/astral-sh/uv) (it brings Python 3.12+ itself), and a UniFi console with remote management turned on and linked to your UniFi account.
 
 > **Just looking?** `UNIFI_DEMO=true uvx unifi-cloud-mcp` runs against a made-up home network: no UniFi account, no API key, nothing sent anywhere, and nothing can be changed. It has a few problems planted for the tools to find: an offline access point, a firmware update waiting, a damaged cable, power-limited PoE, Wi-Fi without PMF, a camera network with internet access.
+>
+> **Or try it in your browser.** The [Glama listing](https://glama.ai/mcp/servers/ry-ops/unifi-mcp-server) runs the same demo network: browse every tool, check the server's quality score, and call the tools online with [MCP Inspector](https://glama.ai/mcp/inspector).
 
 **1. Secure the account, then get an API key.**
 
