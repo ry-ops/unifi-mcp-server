@@ -4,6 +4,9 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+- The server now tells MCP clients its own version when they connect (it reported the MCP library's, 1.30.0) and links its website. `unifi_health` shows the version too.
+
 ## [3.11.0] - 2026-12-20
 
 ### Added

@@ -8,8 +8,9 @@
 
 from typing import Annotated, Any, Dict, List, Literal, Optional
 from datetime import datetime, timezone
+from importlib.metadata import PackageNotFoundError, version as _pkg_version
 from pathlib import Path
-import inspect, json, re
+import inspect, json, re, tomllib
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
@@ -37,7 +38,23 @@ INSTRUCTIONS = """UniFi network tools, reaching the console """ + {
 - Confirm with the user before anything that deletes, replaces, restarts or blocks. Restarts and power-cycles that would take other devices down return a confirm_impact code first (or the client asks the user itself); show the user the impact before sending it. Changing the gateway's WAN, the network the console and access points use, or restarting the gateway can cut the connector mid-change with no rollback; suggest doing those on site.
 - The API can't reach: IGMP, STP and port modes, BPDU guard, loop protection, port profiles, port VLANs, port forwarding, static or policy routes, UPnP, IDS/IPS, SafeOps, DHCP reservations, the management VLAN, client block or kick, firmware upgrades, backups, admins. Say so instead of trying; the user can change these in the UniFi app."""
 
-mcp = FastMCP("unifi", instructions=INSTRUCTIONS)
+
+
+def server_version() -> str:
+    """This package's version. MCP clients see it in the handshake; without it the MCP library reports its own."""
+    try:
+        return _pkg_version("unifi-cloud-mcp")
+    except PackageNotFoundError:  # a checkout run without installing
+        pyproject = Path(__file__).resolve().parent.parent / "pyproject.toml"
+        try:
+            return tomllib.loads(pyproject.read_text())["project"]["version"]
+        except (OSError, KeyError, tomllib.TOMLDecodeError):
+            return "unknown"
+
+
+VERSION = server_version()
+mcp = FastMCP("unifi", instructions=INSTRUCTIONS, website_url="https://ry-ops.github.io/unifi-mcp-server/")
+mcp._mcp_server.version = VERSION
 
 # ========= Generated API tools =========
 OPT_INS = {"UNIFI_PROTECT_ALLOW_MIC_DISABLE": lambda: uc.ALLOW_MIC_DISABLE}
@@ -199,7 +216,7 @@ def key_access(now: Optional[datetime] = None) -> Dict[str, Any]:
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
 def unifi_health() -> Dict[str, Any]:
     """Check the API key (type, expiry, what it can reach), the console, the Network application and the default site."""
-    out: Dict[str, Any] = {"mode": uc.MODE, "read_only": uc.READ_ONLY, "profile": uc.PROFILE}
+    out: Dict[str, Any] = {"version": VERSION, "mode": uc.MODE, "read_only": uc.READ_ONLY, "profile": uc.PROFILE}
     if uc.LOCAL:
         out["console_url"] = uc.LOCAL_URL
         out["tls"] = ("pinned certificate" if uc.LOCAL_CERT_SHA256 else "CA bundle" if uc.LOCAL_CA_BUNDLE

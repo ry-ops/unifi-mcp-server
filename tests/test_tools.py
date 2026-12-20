@@ -755,6 +755,12 @@ class McpFeaturesTest(unittest.TestCase):
                 return await session.call_tool(name, args, progress_callback=progress)
         return asyncio.run(run())
 
+    def test_handshake_reports_this_package_version(self):
+        import tomllib
+        want = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+        self.assertEqual(main.mcp._mcp_server.create_initialization_options().server_version, want)
+        self.assertEqual(main.VERSION, want)
+
     def answer(self, action, confirm=True):
         from mcp import types
         asked = []
