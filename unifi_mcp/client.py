@@ -116,17 +116,21 @@ def command_key() -> str:
 
 # ========= Configuration =========
 CLOUD_BASE        = "https://api.ui.com"
+# A made-up home network answers every call (unifi_mcp/demo.py): no key, no traffic, always read-only (3.11.0)
+DEMO              = env_bool("UNIFI_DEMO", False)
 # The key, first found wins: UNIFI_API_KEY (environment, then secrets.env), UNIFI_API_KEY_COMMAND, the macOS Keychain
-_ENV_KEY          = os.getenv("UNIFI_API_KEY", "").strip()
-_CMD_KEY          = "" if _ENV_KEY else command_key()
-UNIFI_API_KEY     = _ENV_KEY or _CMD_KEY or keychain_key()
+_ENV_KEY          = "" if DEMO else os.getenv("UNIFI_API_KEY", "").strip()
+_CMD_KEY          = "" if DEMO or _ENV_KEY else command_key()
+UNIFI_API_KEY     = "" if DEMO else _ENV_KEY or _CMD_KEY or keychain_key()
 # Where the key came from, so a 401 can say which one to replace (never the key itself)
-KEY_SOURCE        = ("UNIFI_API_KEY (environment or secrets.env)" if _ENV_KEY else "UNIFI_API_KEY_COMMAND" if _CMD_KEY
+KEY_SOURCE        = ("demo (UNIFI_DEMO=true; no key used)" if DEMO else
+                     "UNIFI_API_KEY (environment or secrets.env)" if _ENV_KEY else "UNIFI_API_KEY_COMMAND" if _CMD_KEY
                      else "macOS Keychain" if UNIFI_API_KEY else "none")
-UNIFI_CONSOLE_ID  = os.getenv("UNIFI_CONSOLE_ID", "").strip()
-UNIFI_SITE_ID     = os.getenv("UNIFI_SITE_ID", "").strip()
+# The demo has its own console and site, so pinned ones from a real setup are ignored
+UNIFI_CONSOLE_ID  = "" if DEMO else os.getenv("UNIFI_CONSOLE_ID", "").strip()
+UNIFI_SITE_ID     = "" if DEMO else os.getenv("UNIFI_SITE_ID", "").strip()
 # Read-only unless the user turns writes on (3.0.0): a missing setting must never mean "may change the network"
-READ_ONLY         = env_bool("UNIFI_READ_ONLY", True)
+READ_ONLY         = env_bool("UNIFI_READ_ONLY", True) or DEMO
 REQUEST_TIMEOUT_S = env_int("UNIFI_TIMEOUT_S", 30, 1, 600)
 # Tool results hide Wi-Fi passphrases and guest passwords unless this is true (3.0.1)
 SHOW_SECRETS      = env_bool("UNIFI_SHOW_SECRETS", False)
@@ -213,8 +217,18 @@ def _explain(method: str, r: requests.Response) -> str:
                     f"or remove {app} from UNIFI_APIS. " + base)
     return base
 
+def _demo_request(method: str, url: str, params: Dict[str, Any], binary: bool) -> Any:
+    from unifi_mcp import demo
+    status, result = demo.respond(method, url[len(CLOUD_BASE):], params, binary)
+    if status >= 400:
+        reason = {404: "Not Found", 405: "Method Not Allowed"}.get(status, "Error")
+        raise UniFiHTTPError(f"{method} {url} -> {status} {reason}; body: {result} (UNIFI_DEMO=true: a made-up network)")
+    return result
+
 def _request(method: str, url: str, params: Optional[Dict[str, Any]] = None, body: Any = None,
              binary: bool = False, files: Optional[Dict[str, Any]] = None) -> Any:
+    if DEMO:
+        return _demo_request(method, url, {k: v for k, v in (params or {}).items() if v is not None}, binary)
     if not UNIFI_API_KEY:
         raise UniFiHTTPError("UNIFI_API_KEY is not set. Create one at unifi.ui.com and put it in secrets.env.")
     if not url.startswith(CLOUD_BASE + "/"):

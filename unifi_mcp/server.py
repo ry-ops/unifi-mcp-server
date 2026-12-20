@@ -194,10 +194,13 @@ def key_access(now: Optional[datetime] = None) -> Dict[str, Any]:
 def unifi_health() -> Dict[str, Any]:
     """Check the API key (type, expiry, what it can reach), the console, the Network application and the default site."""
     out: Dict[str, Any] = {"cloud_base": uc.CLOUD_BASE, "read_only": uc.READ_ONLY, "profile": uc.PROFILE}
+    if uc.DEMO:
+        out["demo"] = ("UNIFI_DEMO=true: every answer comes from a made-up home network, not your UniFi account. "
+                       "Nothing is sent anywhere and nothing can be changed. Unset UNIFI_DEMO and add an API key for your own network.")
     if uc.PROFILE == "lean":
         out["profile_note"] = ("UNIFI_PROFILE=lean loads the essential tools only. If a tool you need is missing, "
                                "set UNIFI_PROFILE=mean (every Network and Site Manager tool) or angry (every API) and restart.")
-    if uc.READ_ONLY:
+    if uc.READ_ONLY and not uc.DEMO:
         out["read_only_note"] = ("Read-only mode (the default): tools that change the network aren't registered. "
                                  "Set UNIFI_READ_ONLY=false and restart the server to allow changes.")
     access = key_access()
