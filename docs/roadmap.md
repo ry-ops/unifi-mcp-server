@@ -189,7 +189,7 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 ### 14. Later
 - [x] API key from the macOS Keychain (`security add-generic-password -s unifi-mcp-server -a UNIFI_API_KEY -w`) when `secrets.env` and the environment don't set one (3.8.0); the MCP client's own environment already works
 - [ ] Typed request bodies for the most-used writes (firewall policy, network, Wi-Fi) instead of a free-form `body`
-- [ ] Optional local mode (direct to the console) using the same generated tools and a different base URL; the only route to settings the cloud API lacks
+- [x] Optional local mode (direct to the console) using the same generated tools and a different base URL (3.11.0, `UNIFI_LOCAL_URL`)
 - [x] Change previews: `preview_change` diffs a planned `update_*` or `patch_*` body against the object as it is now, including the fields a PUT would drop; secrets show only as changed (3.8.0)
 - [ ] Multi-console mode: pick the console per call instead of per server
 - [ ] Scheduled health summaries
@@ -228,7 +228,7 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 - [x] OpenSSF Scorecard, weekly and on every push to main, with a README badge and findings in the Security tab
 - [ ] Secret-scanning validity checks and non-provider patterns: GitHub leaves them off for this repo (they come with GitHub Secret Protection); secret scanning and push protection stay on
 - [ ] Typed results (`outputSchema`): not now. Clients validate results against it, UniFi's answers don't always match its own specs, and it would add tens of KB to every profile. The "Returns" lines carry the field names instead
-- [ ] "What changed since last week": needs saved snapshots, so a new tool rather than a playbook; waiting on a decision
+- [ ] "What changed since last week": skipped. It needs saved snapshots, so a new tool rather than a playbook; `whats_new` covers today's arrivals
 - [ ] Listed on Smithery, mcp.so, Docker's MCP catalog and awesome-mcp-servers
 
 ## ✅ 2.2.0: Network API v11.0.97 (done)

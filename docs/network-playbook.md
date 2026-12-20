@@ -117,10 +117,22 @@ The fields each list tool can filter on are in its description.
 
 ## Prompt playbooks built into the server
 
+Each is an MCP prompt; the Claude Code plugin also installs it as a skill, like `/unifi-cloud:monthly-review`. Which ones load depends on the [profile](../README.md#profiles).
+
 | Playbook | What it walks the AI through |
 |---|---|
 | `check_unifi_health` | `unifi_health`, then `get_site_status`, then a short summary |
-| `restart_device` | find, confirm, `execute_adopted_device_action` |
+| `troubleshoot_client` | find the client, its access point or switch, that device's load and port, and the likely cause |
+| `find_physical_problems` | offline devices, slow cables, power-limited PoE, busy and idle access points (`port_report`, `clients_by_device`) |
+| `check_api_key` | what the key can reach, when it expires, which scopes are missing (cloud mode) |
+| `report_internet_outages` | ISP metrics grouped into incidents: downtime, loss and latency, as a timeline you can send your ISP |
+| `whats_new` | devices waiting for adoption, newly adopted devices, clients that joined today |
+| `monthly_review` | firmware, audit gaps, stale firewall rules, VPNs, vouchers, key expiry and outages, in one report |
+| `restart_device` | find the device, confirm, `execute_adopted_device_action` |
 | `change_firewall_safely` | the five firewall steps above |
 | `guest_access` | find the guest, authorize, or use vouchers for many guests; list Hotspot guests and end their access |
 | `audit_network` | takes a `tier`; says which tier the site meets, explains the gaps tier by tier, says what couldn't be checked, changes nothing unless asked |
+
+With `UNIFI_APIS=protect`: `check_cameras`, `troubleshoot_camera` (an offline camera: its switch port, PoE power, cable, access point, a snapshot), `arm_protect` and `check_doorbell`.
+
+All of them work against the demo network too (`UNIFI_DEMO=true`), which has a problem planted for most of them to find.

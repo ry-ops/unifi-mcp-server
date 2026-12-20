@@ -1,6 +1,6 @@
 # 🔧 UniFi MCP Server: troubleshooting
 
-Since version 2.0 the server is **cloud-only**: every request goes to `https://api.ui.com` with one API key, and Network API calls reach your console through UniFi's cloud connector. There's no console IP, port, TLS setting or username/password any more.
+By default every request goes to `https://api.ui.com` with one API key, and Network API calls reach your console through UniFi's cloud connector: no console IP, port or username/password. Since 3.11.0, local mode (`UNIFI_LOCAL_URL`) talks to the console on your LAN instead, and demo mode (`UNIFI_DEMO=true`) answers from a made-up network; each has its own entries below. `unifi_health` says which mode is on.
 
 ## Start here
 

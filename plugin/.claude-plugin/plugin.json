@@ -2,7 +2,7 @@
   "name": "unifi-cloud",
   "version": "3.11.0",
   "displayName": "UniFi (cloud)",
-  "description": "UniFi network tools through UniFi's cloud at api.ui.com: no VPN, no console IP. Every official API call as a tool, generated from UniFi's specs and kept current, read-only by default, plus playbooks as skills.",
+  "description": "UniFi network tools through UniFi's cloud at api.ui.com (no VPN, no console IP) or straight to the console on your LAN. Every official API call as a tool, generated from UniFi's specs and kept current, read-only by default, plus playbooks as skills. Try it first with the demo network.",
   "author": {
     "name": "ry-ops",
     "url": "https://github.com/ry-ops"
@@ -52,6 +52,28 @@
         "false"
       ],
       "default": "true"
+    },
+    "local_url": {
+      "type": "string",
+      "title": "Optional: local mode, the console's address",
+      "description": "e.g. https://192.168.1.1. Talks to the console on your LAN instead of api.ui.com; needs a key made on the console (UniFi Network > Settings > Control Plane > Integrations) and the pin below. Leave blank for the cloud.",
+      "required": false
+    },
+    "local_cert_fingerprint": {
+      "type": "string",
+      "title": "Local mode: the console's certificate fingerprint (SHA-256)",
+      "description": "Pins the console's self-signed certificate. Read it with: openssl s_client -connect 192.168.1.1:443 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256",
+      "required": false
+    },
+    "demo": {
+      "type": "string",
+      "title": "Demo network",
+      "description": "true: answer from a made-up home network instead of yours, with no key and nothing sent anywhere. For trying it out.",
+      "options": [
+        "false",
+        "true"
+      ],
+      "default": "false"
     }
   }
 }

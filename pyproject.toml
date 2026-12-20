@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 # The PyPI name. The GitHub repo stays ry-ops/unifi-mcp-server; `unifi-mcp-server` on PyPI is another project.
 name = "unifi-cloud-mcp"
 version = "3.11.0"
-description = "MCP server for UniFi: every Network, Site Manager, Protect, InnerSpace and Mobility API call as a tool for AI agents, through api.ui.com. Read-only by default."
+description = "MCP server for UniFi: every Network, Site Manager, Protect, InnerSpace and Mobility API call as a tool for AI agents, through api.ui.com or straight to the console. Read-only by default; a demo network to try it."
 dynamic = ["readme"]
 requires-python = ">=3.12"
 license = "MIT"

@@ -1,8 +1,8 @@
 {
   "$schema": "https://modelcontextprotocol.io/schemas/agent-card.schema.json",
   "name": "UniFi MCP Server",
-  "description": "Cloud-only MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.61 operations, reached through the Site Manager cloud connector at api.ui.com, plus the 9 Site Manager API operations and 10 helpers (2 of them only in write mode). Protect, InnerSpace and Mobility tools are opt-in with UNIFI_APIS.",
-  "version": "3.9.1",
+  "description": "MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.61 operations, through UniFi's cloud connector at api.ui.com or (local mode) straight to the console on the LAN, plus the 10 Site Manager API operations and helpers for site status, search, ports, clients per device, security audits and change previews. Protect, InnerSpace and Mobility tools are opt-in. Read-only by default; a demo mode answers from a made-up network.",
+  "version": "3.11.0",
   "url": "https://github.com/ry-ops/unifi-mcp-server",
   "protocol": {
     "type": "mcp",
@@ -13,7 +13,9 @@
     "tasks": false,
     "resources": true,
     "tools": true,
-    "prompts": true
+    "prompts": true,
+    "elicitation": true,
+    "progress": true
   },
   "skills": [
     {
@@ -21,7 +23,9 @@
       "description": "Check the API key, console and Network application, and summarize device states, offline devices, pending firmware and clients.",
       "category": "monitoring",
       "prompts": [
-        "check_unifi_health"
+        "check_unifi_health",
+        "find_physical_problems",
+        "monthly_review"
       ],
       "tools": [
         "unifi_health",
@@ -42,7 +46,8 @@
       "description": "List, inspect, adopt, remove, restart devices and power-cycle PoE ports.",
       "category": "device_management",
       "prompts": [
-        "restart_device"
+        "restart_device",
+        "whats_new"
       ],
       "tools": [
         "list_devices_pending_adoption",
@@ -67,6 +72,8 @@
       "description": "List connected clients, find one by name, MAC or IP, and authorize or unauthorize guest access.",
       "category": "client_management",
       "prompts": [
+        "troubleshoot_client",
+        "whats_new",
         "guest_access"
       ],
       "tools": [
@@ -113,7 +120,8 @@
       "category": "security",
       "prompts": [
         "audit_network",
-        "change_firewall_safely"
+        "change_firewall_safely",
+        "monthly_review"
       ],
       "tools": [
         "audit_network",
@@ -216,7 +224,10 @@
       "name": "cloud_account",
       "description": "Consoles, sites and devices across the UniFi account, ISP metrics and SD-WAN configs from Site Manager.",
       "category": "cloud",
-      "prompts": [],
+      "prompts": [
+        "report_internet_outages",
+        "check_api_key"
+      ],
       "tools": [
         "cloud_list_devices",
         "cloud_list_hosts",
@@ -251,10 +262,11 @@
     },
     {
       "name": "protect",
-      "description": "Optional, with UNIFI_APIS=protect: UniFi Protect v7.4.114 cameras, snapshots (as images), lights, sensors, sirens, relays, chimes, arm profiles, live views, and a few seconds of the live event feed. Arming, sirens, relays, PTZ, stream and talkback access need confirmation; permanently disabling a microphone also needs UNIFI_PROTECT_ALLOW_MIC_DISABLE=true.",
+      "description": "Optional, with UNIFI_APIS=protect: UniFi Protect v7.4.119 cameras, snapshots (as images), lights, sensors, sirens, relays, chimes, arm profiles, live views, and a few seconds of the live event feed. Arming, sirens, relays, PTZ, stream and talkback access need confirmation; permanently disabling a microphone also needs UNIFI_PROTECT_ALLOW_MIC_DISABLE=true.",
       "category": "cameras-and-security",
       "prompts": [
         "check_cameras",
+        "troubleshoot_camera",
         "arm_protect",
         "check_doorbell"
       ],
@@ -322,45 +334,58 @@
       {
         "type": "api_key",
         "name": "unifi_cloud",
-        "description": "API key from unifi.ui.com, sent as X-API-KEY to api.ui.com; covers Site Manager and, through the cloud connector, the Network API on the account's consoles.",
+        "description": "API key from unifi.ui.com, sent as X-API-KEY to api.ui.com; covers Site Manager and, through the cloud connector, the Network API on the account's consoles. Can come from the environment, a password-manager command (UNIFI_API_KEY_COMMAND) or the macOS Keychain.",
         "env_vars": [
           "UNIFI_API_KEY",
+          "UNIFI_API_KEY_COMMAND",
           "UNIFI_CONSOLE_ID",
           "UNIFI_SITE_ID"
         ]
+      },
+      {
+        "type": "api_key",
+        "name": "unifi_local",
+        "description": "Local mode: a key made on the console (UniFi Network > Settings > Control Plane > Integrations), sent to the console's own address; its certificate is pinned by SHA-256 or trusted through a CA bundle.",
+        "env_vars": [
+          "UNIFI_LOCAL_URL",
+          "UNIFI_API_KEY",
+          "UNIFI_LOCAL_CERT_SHA256",
+          "UNIFI_LOCAL_CA_BUNDLE"
+        ]
       }
-    ]
+    ],
+    "demo": "UNIFI_DEMO=true needs no key: every answer comes from a made-up network, read-only."
   },
   "requirements": {
-    "runtime": "python>=3.12",
+    "runtime": "python>=3.12 (uvx unifi-cloud-mcp), or the ghcr.io/ry-ops/unifi-mcp-server container",
     "dependencies": [
-      "mcp[cli]>=1.23.0",
+      "mcp[cli]>=1.30.0,<2",
       "requests>=2.33.0"
     ],
     "services": [
-      "UniFi console with the Network application, linked to unifi.ui.com with remote management on"
+      "A UniFi console with the Network application: linked to unifi.ui.com with remote management on (cloud mode), or reachable on the LAN (local mode)"
     ]
   },
   "integration": {
-    "setup": "Add to your MCP client with uv run --directory <path> python main.py",
+    "setup": "uvx unifi-cloud-mcp in any MCP client; in Claude Code, /plugin marketplace add ry-ops/unifi-mcp-server then /plugin install unifi-cloud@ry-ops; or the container; or HTTP with a bearer token (UNIFI_MCP_TRANSPORT=http)",
     "config_example": {
       "mcpServers": {
         "unifi": {
-          "command": "uv",
+          "command": "uvx",
           "args": [
-            "run",
-            "--directory",
-            "/path/to/unifi-mcp-server",
-            "python",
-            "main.py"
-          ]
+            "unifi-cloud-mcp"
+          ],
+          "env": {
+            "UNIFI_API_KEY": "<key>"
+          }
         }
       }
     }
   },
   "safety": {
     "allowed_hosts": [
-      "api.ui.com"
+      "api.ui.com",
+      "the console at UNIFI_LOCAL_URL (local mode only; then nothing else)"
     ],
     "path_parameter_validation": true,
     "read_only_mode": "UNIFI_READ_ONLY=true (the default since 3.0.0); set false to register tools that change the network",
@@ -446,7 +471,8 @@
     "forced_delete_guard": "delete_network and delete_wifi_broadcast with force=true return the impact and a confirm_force code; they delete only when the code is sent back",
     "secret_redaction": "Wi-Fi passphrases and Hotspot guest passwords come back as [REDACTED]; sending [REDACTED] in update_wifi_broadcast keeps the current value. UNIFI_SHOW_SECRETS=true turns it off.",
     "blast_radius_guard": "execute_adopted_device_action (RESTART of the gateway or a device others uplink through) and execute_port_action (POWER_CYCLE of a powered port on a switch others uplink through) refuse on the first call with the devices that would go offline and a confirm_impact code.",
-    "setup_plan_guard": "apply_network_setup runs only with the plan_code of the plan as it is now; it only creates, Wi-Fi off, passphrases generated server-side and never returned; undo_network_setup deletes exactly what one recorded run created."
+    "setup_plan_guard": "apply_network_setup runs only with the plan_code of the plan as it is now; it only creates, Wi-Fi off, passphrases generated server-side and never returned; undo_network_setup deletes exactly what one recorded run created.",
+    "confirmation_channel": "Forced deletes, restarts and power-cycles that would take other devices down ask the user through MCP elicitation when the client supports it, otherwise return a confirm code to send back."
   },
   "metadata": {
     "license": "MIT",
@@ -457,6 +483,9 @@
     "api_specs": [
       "https://developer.ui.com/network/v11.1.61/openapi.json",
       "https://developer.ui.com/site-manager/v1.0.0/openapi.json"
-    ]
+    ],
+    "package": "https://pypi.org/project/unifi-cloud-mcp/",
+    "container": "ghcr.io/ry-ops/unifi-mcp-server",
+    "site": "https://ry-ops.github.io/unifi-mcp-server/"
   }
 }
