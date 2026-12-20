@@ -1359,6 +1359,79 @@ def loaded(env: dict) -> dict:
         raise AssertionError(r.stderr[-800:])
     return json.loads(r.stdout.strip().splitlines()[-1])
 
+DEMO_RUN = """
+import asyncio, json, requests
+def no_network(*a, **k):
+    raise AssertionError("demo mode made a network request")
+requests.Session.request = no_network
+import main
+async def run():
+    out = {"tools": sorted(t.name for t in await main.mcp.list_tools())}
+    for name, args in CALLS:
+        try:
+            r = await main.mcp.call_tool(name, args)
+            if isinstance(r, tuple):  # helpers with a typed result
+                out[name] = r[1].get("result", r[1])
+            else:  # generated tools: one text block, a block per item of a list, or an image
+                parts = [json.loads(c.text) if c.type == "text" else c.type for c in r]
+                out[name] = parts[0] if len(parts) == 1 and isinstance(parts[0], dict) else parts
+        except Exception as e:
+            out[name] = {"error": str(e)}
+    return out
+print(json.dumps(asyncio.run(run()), default=str))
+"""
+
+def demo(calls: list, env: dict = None) -> dict:
+    """Run tools against UNIFI_DEMO in a fresh process, with every real HTTP request failing the test."""
+    base = {k: v for k, v in os.environ.items() if not k.startswith("UNIFI_")}
+    r = subprocess.run([sys.executable, "-c", f"CALLS = {calls!r}" + DEMO_RUN], cwd=ROOT, capture_output=True, text=True,
+                       env={**base, "UNIFI_DEMO": "true", "UNIFI_KEYCHAIN": "false", "UNIFI_ENV_FILE": os.devnull,
+                            "UNIFI_CONSOLE_ID": "REAL:1", "UNIFI_SITE_ID": "real-site", **(env or {})})
+    if r.returncode:
+        raise AssertionError(r.stderr[-1500:])
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+class DemoTest(unittest.TestCase):
+    """UNIFI_DEMO=true: a made-up network, no key, no traffic, never writes."""
+    def test_helpers_find_the_planted_problems(self):
+        out = demo([("unifi_health", {}), ("get_site_status", {}), ("port_report", {}), ("clients_by_device", {}),
+                    ("audit_network", {}), ("search_site", {"query": "nas"})])
+        self.assertTrue(out["unifi_health"]["ok"])
+        self.assertIn("made-up", out["unifi_health"]["demo"])
+        status = out["get_site_status"]["devices"]
+        self.assertEqual([d["name"] for d in status["not_online"]], ["AP Garage"])
+        self.assertEqual([d["name"] for d in status["firmware_updatable"]], ["AP Living Room"])
+        ports = out["port_report"]
+        self.assertEqual([(s["device"], s["port"]) for s in ports["slow_copper_links"]], [("Rack Switch", 7)])
+        self.assertEqual([(s["device"], s["port"]) for s in ports["expected_slow_links"]], [("Rack Switch", 12)])
+        self.assertEqual([p["port"] for p in ports["poe_limited"]], [8])
+        self.assertEqual(out["clients_by_device"]["access_points_without_clients"][0]["name"], "AP Garage")
+        self.assertNotEqual(out["audit_network"]["meets"], "hardened")
+        self.assertEqual([c["name"] for c in out["search_site"]["clients"]], ["NAS"])
+
+    def test_read_only_even_when_writes_are_asked_for(self):
+        out = demo([("list_wifi_broadcasts", {}), ("cloud_get_isp_metrics", {"type": "1h"}),
+                    ("list_acl_rules", {}), ("get_network_details", {"network_id": "nope"})],
+                   {"UNIFI_READ_ONLY": "false", "UNIFI_PROFILE": "angry"})
+        self.assertFalse([t for t in out["tools"] if t.startswith(("create_", "update_", "delete_"))])
+        self.assertNotIn("execute_adopted_device_action", out["tools"])
+        self.assertTrue(all(w["securityConfiguration"]["passphrase"] == redact.PLACEHOLDER for w in out["list_wifi_broadcasts"]["data"]))
+        self.assertEqual(len(out["cloud_get_isp_metrics"]["data"][0]["periods"]), 24)
+        self.assertEqual(out["list_acl_rules"]["data"], [])  # a list the demo has nothing for: empty, like a fresh site
+        self.assertIn("Not in the demo network", out["get_network_details"]["error"])
+
+    def test_writes_are_refused_at_the_transport(self):
+        from unifi_mcp import demo as demo_mod
+        status, text = demo_mod.respond("DELETE", "/v1/connector/consoles/x/proxy/network/integration/v1/sites/s/networks/n")
+        self.assertEqual(status, 405)
+        self.assertIn("read-only", text)
+
+    def test_protect_in_demo(self):
+        out = demo([("protect_get_all_cameras", {}), ("protect_get_camera_snapshot", {"id": "00000009-0000-4000-8000-000000000001"})],
+                   {"UNIFI_PROFILE": "angry"})
+        self.assertEqual([c["name"] for c in out["protect_get_all_cameras"]], ["Driveway", "Front Door"])
+        self.assertEqual(out["protect_get_camera_snapshot"], ["image"])
+
 class ProfileTest(unittest.TestCase):
     def test_lean_mean_angry(self):
         lean, mean = loaded({"UNIFI_PROFILE": "lean"}), loaded({})

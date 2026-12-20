@@ -48,6 +48,7 @@
 - 📹 **UniFi Protect too, if you want it.** `UNIFI_APIS=protect` adds a tool for each Protect API call: cameras, snapshots the AI can look at, lights, sensors, sirens, relays, chimes and arm profiles, plus `collect_protect_events` to listen to the live event feed. `UNIFI_APIS=innerspace` adds InnerSpace floor plans and `innerspace_offline_aps`, which puts offline access points on them; `UNIFI_APIS=mobility` adds UniFi Mobility routers.
 - 🛡️ **Read-only until you say otherwise.** Out of the box, only the tools that read are registered. Every tool is marked read-only, write or destructive, and `UNIFI_READ_ONLY=false` turns on the ones that can change your network.
 - 🎚️ **Lean, mean or aNgRy.** Pick how many tools your AI carries: `lean` keeps the essentials in about 27 KB of context, `mean` (the default) has every Network and Site Manager call, `angry` adds Protect, InnerSpace and Mobility. See [Profiles](#profiles).
+- 🧪 **Try it without UniFi.** Set `UNIFI_DEMO=true` and it answers from a made-up home network: no account, no API key, nothing sent anywhere, nothing changed. The demo has problems planted for the tools to find.
 - 📒 **Playbooks that chain the tools.** Rather than a tool for every question, playbooks walk the AI through existing tools: troubleshoot a client, find physical problems, check the API key, restart a device safely, change the firewall, run guest access, audit the network. In Claude Code they install as skills.
 
 **Ask things like:**
@@ -171,6 +172,8 @@ The full list, with each tool's HTTP call and whether it changes anything, is in
 ## 🚀 Setup
 
 You need [`uv`](https://github.com/astral-sh/uv) (it brings Python 3.12+ itself), and a UniFi console with remote management turned on and linked to your UniFi account.
+
+> **Just looking?** `UNIFI_DEMO=true uvx unifi-cloud-mcp` runs against a made-up home network: no UniFi account, no API key, nothing sent anywhere, and nothing can be changed. It has a few problems planted for the tools to find: an offline access point, a firmware update waiting, a damaged cable, power-limited PoE, Wi-Fi without PMF, a camera network with internet access.
 
 **1. Secure the account, then get an API key.**
 
@@ -318,6 +321,7 @@ CI runs the same tests and checks that the generated files match the specs. A we
 | `unifi_mcp/media.py`, `protect_events.py` | Snapshots and floor plans as images, uploads, and Protect's live event feed |
 | `unifi_mcp/guards.py`, `redact.py` | Confirm codes for forced deletes, restarts and power-cycles; secrets kept out of results |
 | `unifi_mcp/client.py` | HTTP client for `api.ui.com`: auth, console and site discovery, pagination, path checks |
+| `unifi_mcp/demo.py` | The made-up network `UNIFI_DEMO=true` answers from |
 | `unifi_mcp/tools.py` | One function per API operation, **generated**; don't edit by hand |
 | `specs/` | The OpenAPI specs the tools are generated from |
 | `plugin/`, `.claude-plugin/` | The Claude Code plugin and its marketplace; `plugin/skills/` is **generated** from the playbooks by `scripts/generate_skills.py` |

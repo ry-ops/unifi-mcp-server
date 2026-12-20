@@ -4,6 +4,9 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+- **Demo mode.** `UNIFI_DEMO=true` answers every call from a made-up home network (`unifi_mcp/demo.py`): no account, no key, no traffic, always read-only. It has problems planted for the helpers to find, so `get_site_status`, `port_report`, `audit_network` and the playbooks show what they do. Glama's sandbox, screenshots and contributors without UniFi gear can use it.
+
 ### Changed
 - **Tool descriptions say more in fewer bytes.** Every ID argument names the call that lists it (`switch_stack_id`: "Switch stack ID; from list_switch_stacks"), every GET names the fields it returns, list calls name their one-item call, and tools that are easy to confuse say when to use the other. Pydantic's per-argument `title` is dropped from the schemas, so every profile is smaller than before (mean, read-only: 66 KB).
 
