@@ -4,6 +4,9 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+- **Tool descriptions say more in fewer bytes.** Every ID argument names the call that lists it (`switch_stack_id`: "Switch stack ID; from list_switch_stacks"), every GET names the fields it returns, list calls name their one-item call, and tools that are easy to confuse say when to use the other. Pydantic's per-argument `title` is dropped from the schemas, so every profile is smaller than before (mean, read-only: 66 KB).
+
 ## [3.10.0] - 2026-12-20
 
 ### Added
