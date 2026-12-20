@@ -164,7 +164,7 @@ def hero_wide(title_id: str = "hw-t", desc_id: str = "hw-d") -> str:
     o.append(_note(282, lanes[2] + 38, NOTES[2], "okf", "a-n3"))
     o.append(
         '<text x="480" y="512" text-anchor="middle" class="mono dim" style="font-size:11px">'
-        "one API key · requests only go to api.ui.com · Wi-Fi passphrases come back as [REDACTED]</text>"
+        "one API key · api.ui.com, or only your console in local mode · passphrases come back [REDACTED]</text>"
     )
     return _svg(W, H, "wide", title_id, desc_id, "".join(o))
 
@@ -208,6 +208,70 @@ def _svg(w: int, h: int, cls: str, title_id: str, desc_id: str, body: str, title
         f'xmlns="http://www.w3.org/2000/svg"><title id="{title_id}">{escape(title)}</title>'
         f'<desc id="{desc_id}">{escape(desc)}</desc>{body}</svg>'
     )
+
+
+# --- the hero's side picture ---------------------------------------------------------------------
+
+HERO_SIDE_ASKS = [  # (route index, question): the same three scenes as the README's hero
+    (0, "Is anything on my network offline?"),
+    (1, "Find physical problems on my network."),
+    (2, "Audit my network. Does it meet Recommended?"),
+]
+
+
+def hero_side(tools: list[str], total: int, playbooks: int, versions: list[tuple[str, str]]) -> str:
+    """Beside the headline: a question, the server with its tools streaming past, three ways in, and the API
+    versions the tools are built from. A 9-second loop lights one way in at a time; the still frame (reduced
+    motion, the pause button) shows the first."""
+    W, H = 480, 540
+    o = [_dots(W, H, "hs-dots")]
+    # the question, cycling
+    o.append('<rect class="bubble" x="16" y="16" width="448" height="56" rx="16"/>')
+    o.append('<text x="36" y="50" class="mono dim" style="font-size:11px">you ›</text>')
+    for i, (_, q) in enumerate(HERO_SIDE_ASKS):
+        o.append(f'<text class="hs-q hs-q{i}" x="82" y="50" style="font-size:15.5px">{escape(q)}</text>')
+    o.append('<path class="wire hs-flow" d="M136 72V128"/>')
+    # the server, with real tool names scrolling through a window
+    o.append('<rect class="card hs-core" x="20" y="128" width="232" height="262" rx="18"/>')
+    o.append('<text x="136" y="160" text-anchor="middle" class="mono" style="font-size:13px;font-weight:600">unifi-mcp-server</text>')
+    o.append(f'<text x="136" y="186" text-anchor="middle" style="font-size:22px;font-weight:650">{total} tools</text>')
+    o.append('<path class="hair" d="M40 202H232"/>')
+    o.append('<clipPath id="hs-clip"><rect x="32" y="210" width="208" height="128"/></clipPath>')
+    row, n = 18, len(tools)
+    lines = "".join(f'<text x="44" y="{224 + k * row}" class="mono" style="font-size:11.5px">{escape(t)}</text>'
+                    for k, t in enumerate(tools + tools))
+    o.append(f'<g clip-path="url(#hs-clip)"><g class="hs-scroll" style="--hs-h:-{n * row}px">{lines}</g></g>')
+    o.append('<rect class="hs-fade" x="32" y="210" width="208" height="128"/>')
+    o.append('<path class="hair" d="M40 346H232"/>')
+    o.append(f'<text x="136" y="368" text-anchor="middle" class="mono dim" style="font-size:11px">{playbooks} playbooks · read-only default</text>')
+    # three ways in
+    o.append('<text x="292" y="120" class="mono dim" style="font-size:10.5px;letter-spacing:.08em">THREE WAYS IN</text>')
+    ways = [(170, "api.ui.com", "UniFi's cloud connector", "cloud"),
+            (258, "your LAN", "console cert pinned", "lan"),
+            (346, "demo network", "no key · nothing sent", "demo")]
+    for i, (y, name, sub, kind) in enumerate(ways):
+        d = f"M252 259C276 259 270 {y} 292 {y}"
+        o.append(f'<path class="hair" d="{d}"/><path class="hs-w hs-w{i}" d="{d}"/>')
+        o.append(f'<rect class="hs-n hs-n{i}{" demo" if kind == "demo" else ""}" x="292" y="{y - 30}" width="172" height="60" rx="12"/>')
+        o.append(f'<text x="308" y="{y - 5}" class="mono" style="font-size:13.5px;font-weight:600">{escape(name)}</text>')
+        o.append(f'<text x="308" y="{y + 15}" class="dim" style="font-size:12px">{escape(sub)}</text>')
+        o.append(f'<circle class="hs-led hs-l{i}" cx="448" cy="{y - 10}" r="4"/>')
+    # the versions every tool is built from
+    o.append('<path class="hair" d="M20 418H460"/>')
+    o.append('<text x="20" y="444" class="mono dim" style="font-size:10.5px;letter-spacing:.08em">BUILT ON UNIFI\'S CURRENT APIS · CHECKED WEEKLY</text>')
+    x, y = 20, 458
+    for name, v in versions:
+        label = f"{name} v{v}"
+        w = len(label) * 11 * MONO_ADV + 18
+        if x + w > 462:
+            x, y = 20, y + 32
+        o.append(f'<g class="hs-ver"><rect x="{x:g}" y="{y}" width="{w:g}" height="24" rx="12"/>'
+                 f'<text x="{x + 9:g}" y="{y + 16}" class="mono" style="font-size:11px">{escape(label)}</text></g>')
+        x += w + 8
+    alt = (f"You ask a question; unifi-mcp-server answers with its {total} tools, reaching the console through UniFi's "
+           "cloud at api.ui.com, straight over your LAN with the console's certificate pinned, or a made-up demo "
+           "network. Every tool is built from UniFi's current API specs: " + ", ".join(f"{a} v{b}" for a, b in versions) + ".")
+    return _svg(W, H, "side", "hs-t", "hs-d", "".join(o), "One server, three ways in", alt)
 
 
 # --- the route a call takes ----------------------------------------------------------------------
@@ -338,7 +402,7 @@ def social_card(stats: list[tuple[int, str]]) -> str:
         '<rect width="1200" height="8" fill="var(--accent)"/>'
         f'<g transform="translate(1088 42) scale(.3)"><path fill="var(--ink)" d="{RYOPS_PATH}"/></g>'
         '<text x="1070" y="80" text-anchor="end" class="mono" style="font-size:18px;letter-spacing:.4px">ry-ops.dev</text>'
-        '<text x="64" y="80" class="mono dim" style="font-size:18px;letter-spacing:1.4px">000 / RY-OPS / OPEN SOURCE / MIT</text>'
+        '<text x="64" y="80" class="mono dim" style="font-size:18px;letter-spacing:1.4px">RY-OPS / OPEN SOURCE / MIT</text>'
         '<text x="61" y="156" style="font-size:72px;font-weight:700;letter-spacing:-2.4px">unifi-mcp-server</text>'
         '<text x="64" y="206" class="dim" style="font-size:30px;font-weight:500">Ask your UniFi network anything.</text>'
         '<path d="M64 250H470" style="stroke:var(--ink);stroke-width:1"/>'
@@ -349,7 +413,7 @@ def social_card(stats: list[tuple[int, str]]) -> str:
         body += f'<text x="182" y="{y - 8}" class="dim" style="font-size:23px">{escape(what)}</text>'
         body += f'<path d="M64 {y + 22}H470" class="hair"/>'
     body += (
-        '<text x="64" y="590" class="mono" style="font-size:15px">one API key · no VPN · read-only by default</text>'
+        '<text x="64" y="590" class="mono" style="font-size:15px">cloud, LAN or demo · read-only by default</text>'
         '<g transform="translate(500 236) scale(.69)">'
         '<rect x="0" y="0" width="960" height="540" rx="24" style="fill:var(--panel);stroke:var(--rule)"/>'
         f"{inner}</g>"

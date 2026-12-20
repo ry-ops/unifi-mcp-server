@@ -77,6 +77,29 @@ def section(md: str, heading: str) -> str:
     return m.group(1)
 
 
+def renumber(page: str) -> str:
+    """Number the landing page's sections 001, 002, ... in the order they appear."""
+    n = iter(range(1, 100))
+    return re.sub(r'<span class="run"><b>\d{3}</b>', lambda m: f'<span class="run"><b>{next(n):03d}</b>', page)
+
+
+def playbook_chains() -> dict[str, list[str]]:
+    """The tools each playbook's text names, in order, read from server.py's source (the Pages build can't import it)."""
+    tree = ast.parse((ROOT / "unifi_mcp" / "server.py").read_text())
+    names = {r["name"] for r in REGISTRY} | {n for n, _ in G.HELPERS + G.WRITE_HELPERS}
+    names |= {n for hs in G.OPTIONAL_HELPERS.values() for n, _ in hs}
+    texts = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef):
+            texts[node.name] = " ".join(c.value for c in ast.walk(node) if isinstance(c, ast.Constant) and isinstance(c.value, str))
+    out = {}
+    for name, _ in G.PROMPTS + [p for ps in G.OPTIONAL_PROMPTS.values() for p in ps]:
+        text = texts.get(name) or texts.get(name + "_prompt", "")
+        chain = [t for t in dict.fromkeys(re.findall(r"[a-z][a-z0-9_]+", text)) if t in names and t != name]
+        out[name] = chain or ([name] if name in names else [])
+    return out
+
+
 def summary(readme: str) -> tuple[str, str]:
     """The README's opening: the bold sentence, and the sentences after it (as Markdown)."""
     m = re.search(r'<p align="center"><b>(Ask your UniFi network anything\.)</b>\s*(.+?)</p>', readme, re.S)
@@ -87,6 +110,7 @@ def summary(readme: str) -> tuple[str, str]:
 def html_md(s: str) -> str:
     """The few HTML tags the README uses inline, as Markdown."""
     s = re.sub(r"<code>(.*?)</code>", r"`\1`", s)
+    s = re.sub(r"<br\s*/?>", " ", s)
     return re.sub(r"<b>(.*?)</b>", r"**\1**", s)
 
 
@@ -835,13 +859,46 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
         f"{c['read']} that only read out of the box, {allc} with Protect, InnerSpace and Mobility."
     )
 
-    return f"""{head(title=TITLE, desc=desc, url=SITE, depth=0, graph=graph, og_alt=og_alt)}
+    chains = playbook_chains()
+    writes = {r["name"] for r in REGISTRY if not r["read_only"]} | {n for n, _ in G.WRITE_HELPERS}
+    protect = {n for n, _ in G.OPTIONAL_PROMPTS.get("protect", [])}
+
+    def play_li(name: str, what: str) -> str:
+        chain = chains.get(name, [])
+        tags = []
+        if name in protect:
+            tags.append('<span class="tag">Protect</span>')
+        if any(t in writes for t in chain):
+            tags.append('<span class="tag w">asks before changes</span>')
+        steps = "".join(f'<li style="--i:{k}"><code>{html.escape(t)}</code></li>' for k, t in enumerate(chain))
+        return (f'<li class="play"><h3><code>{html.escape(name)}</code></h3>{"".join(tags)}<p>{inline(what)}</p>'
+                f'<ol class="chain" aria-label="Tools it chains">{steps}</ol></li>')
+
+    plays = "".join(play_li(n, d) for n, d in G.PROMPTS + [x for ps in G.OPTIONAL_PROMPTS.values() for x in ps])
+    n_plays = len(G.PROMPTS) + sum(len(v) for v in G.OPTIONAL_PROMPTS.values())
+    anywhere = [
+        ("Try it, no account", "UNIFI_DEMO=true uvx unifi-cloud-mcp", "A made-up home network with planted problems. No key, nothing sent anywhere."),
+        ("Any MCP client", "uvx unifi-cloud-mcp", "Straight from PyPI; your client starts it. Claude Desktop, Cursor and others."),
+        ("Claude Code plugin", "/plugin install unifi-cloud@ry-ops", "Asks for the key, keeps it in the credential store, and installs the playbooks as skills."),
+        ("Container", "docker run -i --rm -e UNIFI_API_KEY ghcr.io/ry-ops/unifi-mcp-server", "amd64 and arm64, signed build provenance."),
+        ("On your LAN", "UNIFI_LOCAL_URL=https://192.168.1.1 uvx unifi-cloud-mcp", "Talks to the console directly with its certificate pinned. No cloud in the path."),
+        ("Shared over HTTP", "UNIFI_MCP_TRANSPORT=http UNIFI_MCP_AUTH_TOKEN=… uvx unifi-cloud-mcp", "One server for clients on other machines, behind a bearer token. Kubernetes manifests included."),
+    ]
+    run_lis = "".join(f'<li><h3>{html.escape(t)}</h3><pre><code>{html.escape(cmd)}</code></pre><p>{html.escape(d)}</p></li>' for t, cmd, d in anywhere)
+    run_lis += f'<li class="glama"><h3>Or in your browser</h3><p>The <a href="https://glama.ai/mcp/servers/ry-ops/unifi-mcp-server">Glama listing</a> runs the demo network: call any tool online, no install.</p></li>'
+
+    side_tools = [n for n, _ in G.HELPERS if len(n) <= 24] + [r["name"] for r in REGISTRY if not r["optional"] and r["read_only"] and len(r["name"]) <= 24][:22]
+    hero_side_art = art.hero_side(side_tools, c["total"], len(G.PROMPTS) + sum(len(v) for v in G.OPTIONAL_PROMPTS.values()),
+                                  [(e["title"].removesuffix(" API").removeprefix("UniFi "), G.spec_version(e)) for e in G.SPECS])
+    return renumber(f"""{head(title=TITLE, desc=desc, url=SITE, depth=0, graph=graph, og_alt=og_alt)}
 {header(0)}
 <main id="main">
 
 <section class="hero" aria-labelledby="top-h">
 <div class="wrap">
-<span class="run"><b>000</b> / <a href="{BRAND_URL}">ry-ops</a> / {NAME} / v{ver}</span>
+<div class="herogrid">
+<div class="herotext">
+<span class="run"><a href="{BRAND_URL}">ry-ops</a> / {NAME} / v{ver}</span>
 <h1 id="top-h">Ask your UniFi network <em>anything.</em></h1>
 <p class="lede">{inline(rest)}</p>
 <ul class="cta">
@@ -849,6 +906,9 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
 <li><a class="btn" href="{REPO}">{STAR}Star on GitHub<span class="n" data-stars="{SLUG}"></span></a></li>
 <li><a class="btn" href="tools/">Browse all {allc} tools</a></li>
 </ul>
+</div>
+<figure class="heroside">{hero_side_art}</figure>
+</div>
 <figure class="heroart">
 {art.hero_wide()}
 {art.hero_narrow()}
@@ -881,6 +941,15 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
 <figure class="routeart">{art.route(stops, c["network_version"])}</figure>
 <h3 class="sub" id="what">What does it do?</h3>
 <ul class="cards three" data-reveal>{whats}</ul>
+</div>
+</section>
+
+<section class="band" id="playbooks" aria-labelledby="playbooks-h">
+<div class="wrap">
+<span class="run"><b>000</b> / Playbooks</span>
+<h2 id="playbooks-h">{n_plays} playbooks that chain the tools for you</h2>
+<p class="intro">Ask in a sentence and a playbook runs the checks a network engineer would, in order, and reads the answers together. Each card shows the tools it reaches for. They come as MCP prompts in any client and as skills in the Claude Code plugin; the ones that change things stop and ask first.</p>
+<ul class="plays" data-reveal>{plays}</ul>
 </div>
 </section>
 
@@ -945,11 +1014,22 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
 <div class="wrap">
 <span class="run"><b>007</b> / Keeping up with UniFi</span>
 <h2 id="updating-h">What happens when UniFi ships a new API version?</h2>
+<div class="current"><p><b>Current today.</b> {inline(dict(what)["On UniFi's current APIs"])}</p>
+<ul class="vers">{"".join(f'<li><span>{html.escape(e["title"].removesuffix(" API").removeprefix("UniFi "))}</span><b>v{G.spec_version(e)}</b></li>' for e in G.SPECS)}</ul></div>
 <p class="intro">{inline(up_intro)}</p>
 <ol class="mini">{up_lis}</ol>
 <p class="intro">{inline(up_ci)}</p>
 <h3 class="sub" id="releases">What changed in each release?</h3>
 <ol class="timeline" aria-label="Releases, oldest first">{rel_lis}</ol>
+</div>
+</section>
+
+<section class="band" id="anywhere" aria-labelledby="anywhere-h">
+<div class="wrap">
+<span class="run"><b>000</b> / Run it anywhere</span>
+<h2 id="anywhere-h">Running in thirty seconds, wherever you work</h2>
+<p class="intro">One package, the same tools and the same safety rules in every way you run it.</p>
+<ul class="anywhere" data-reveal>{run_lis}</ul>
 </div>
 </section>
 
@@ -974,7 +1054,7 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
 </section>
 
 </main>
-{footer(ver, 0)}"""
+{footer(ver, 0)}""")
 
 
 def setup_intro_md(readme: str) -> str:

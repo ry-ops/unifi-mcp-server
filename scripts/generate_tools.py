@@ -569,6 +569,142 @@ def render_safety_svg(registry: list) -> str:
     ]
     return "\n".join(out)
 
+# ========= docs/hero.svg =========
+# The README's first picture. Three scenes on a loop, one per way the server reaches a network (UniFi's cloud,
+# the console on the LAN, the demo network); the answers are what the demo network really returns. The counts and
+# API versions come from the registry and SPECS, so the picture can't fall behind the build.
+HERO_SVG = ROOT / "docs" / "hero.svg"
+HERO_SCENES = [  # (route, question, tag, tools, answer lines)
+    ("cloud", "Is anything on my network offline?", "you ask", ["get_site_status"],
+     ["AP Garage (U6 Mesh) is offline.", "1 firmware update waiting: AP Living Room."]),
+    ("local", "Find physical problems on my network.", "playbook · find_physical_problems",
+     ["get_site_status", "port_report", "clients_by_device"],
+     ["Rack Switch port 7 linked at 10 Mbps: check the cable.", "Port 8 can't give its device all the PoE it asks for."]),
+    ("demo", "Audit my network. Does it meet Recommended?", "you ask", ["audit_network"],
+     ["Not yet: 2 gaps to Essentials, 5 more to Recommended.", "First fix: DHCP guarding on IoT, Guest and Cameras."]),
+]
+
+def _esc(s: str) -> str:
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+def render_hero_svg(registry: list) -> str:
+    c = counts(registry)
+    playbooks = len(PROMPTS) + sum(len(p) for p in OPTIONAL_PROMPTS.values())
+    versions = [(e["title"].removesuffix(" API").removeprefix("UniFi "), spec_version(e)) for e in SPECS]
+    period, n = 13.5, len(HERO_SCENES)
+    span = 100 / n
+
+    def scene_kf(name: str, i: int, on: str, off: str) -> str:
+        a, b = i * span, (i + 1) * span
+        return (f"    @keyframes {name} {{ 0%,{max(a - .01, 0):.2f}% {{ {off} }} {a + 2:.2f}%,{b - 3:.2f}% {{ {on} }} "
+                f"{b - 1:.2f}%,100% {{ {off} }} }} .{name} {{ animation: {name} {period}s infinite; }}")
+
+    desc = (f"You ask your AI about your UniFi network and the UniFi MCP Server answers with its tools: {c['total']} by "
+            f"default, all {c['network']} UniFi Network API calls among them, and {playbooks} playbooks. It reaches the "
+            "console through UniFi's cloud at api.ui.com, straight over the LAN with the console's certificate pinned, "
+            "or answers from a made-up demo network. Three examples, answered by the demo network: an offline access "
+            "point, a 10 Mbps cable found by the find_physical_problems playbook, and a security audit. Built on "
+            "UniFi's current APIs: " + ", ".join(f"{t} v{v}" for t, v in versions) + ".")
+    o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-labelledby="t d">',
+         "  <title id=\"t\">UniFi MCP Server: ask your UniFi network anything</title>",
+         f'  <desc id="d">{_esc(desc)}</desc>',
+         '  <defs><linearGradient id="title" x1="0" x2="1"><stop offset="0" stop-color="#1f7cff"/><stop offset=".6" stop-color="#3ec7ff"/>'
+         '<stop offset="1" stop-color="#b58cff"/></linearGradient>'
+         '<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/>'
+         '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>',
+         "  <style>",
+         '    text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; fill: #e6ebf5; }',
+         "    .muted { fill: #8b96ad; } .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }",
+         "    .flow { stroke-dasharray: 6 8; animation: flow 1.1s linear infinite; } @keyframes flow { to { stroke-dashoffset: -28; } }",
+         "    .pulse { animation: pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }",
+         "    @keyframes pulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }"]
+    for i, (route, *_rest) in enumerate(HERO_SCENES):
+        o.append(scene_kf(f"s{i}", i, "opacity: 1;", "opacity: 0;"))
+        o.append(scene_kf(f"h{i}", i, "opacity: 1;", "opacity: 0;"))
+        o.append(scene_kf(f"b{i}", i, "stroke: #3ec7ff; fill: #12304a;", "stroke: #2c3750; fill: #161d2b;"))
+    o += ["    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .s1,.s2,.h1,.h2 { opacity: 0 !important; } }",
+          "  </style>",
+          '  <rect width="960" height="520" rx="20" fill="#0f1420"/>',
+          '  <text x="40" y="66" font-size="44" font-weight="800" style="fill:url(#title)">UniFi MCP Server</text>',
+          '  <text x="42" y="98" font-size="17" class="muted">Ask your UniFi network anything. Every official API call is a tool.</text>']
+
+    # the conversation, one scene at a time
+    o.append('  <rect x="32" y="124" width="420" height="258" rx="16" fill="#131a28" stroke="#2c3750"/>')
+    for i, (route, q, tag, tools, answer) in enumerate(HERO_SCENES):
+        g = [f'  <g class="s{i}"' + (' style="opacity:0"' if i else "") + ">"]
+        qw = len(q) * 8.1 + 32
+        g.append(f'    <rect x="{436 - qw:.0f}" y="140" width="{qw:.0f}" height="40" rx="14" fill="#25314a"/>')
+        g.append(f'    <text x="{452 - qw:.0f}" y="166" font-size="15">{_esc(q)}</text>')
+        g.append(f'    <text x="48" y="204" font-size="11" class="mono muted" letter-spacing=".04em">{_esc(tag)}</text>')
+        x, y = 48, 216
+        for t in tools:
+            w = len(t) * 7.8 + 24
+            if x + w > 436:
+                x, y = 48, y + 40
+            g.append(f'    <rect x="{x:.0f}" y="{y}" width="{w:.0f}" height="30" rx="8" fill="#10243d" stroke="#1f7cff"/>'
+                     f'<text x="{x + 12:.0f}" y="{y + 20}" font-size="13" class="mono" style="fill:#8fbfff">{_esc(t)}</text>')
+            x += w + 8
+        g.append('    <rect x="48" y="300" width="388" height="66" rx="12" fill="#1a2233"/>')
+        for k, line in enumerate(answer):
+            g.append(f'    <text x="62" y="{326 + k * 24}" font-size="14"' + (' font-weight="600"' if k == 0 else ' class="muted"')
+                     + f">{_esc(line)}</text>")
+        g.append("  </g>")
+        o += g
+
+    # the server, wired to the conversation
+    o += ['  <path d="M452 253H492" stroke="#1f7cff" stroke-width="2.5" class="flow" fill="none"/>',
+          '  <rect x="492" y="196" width="132" height="114" rx="18" fill="#0f1a2e" stroke="#1f7cff" stroke-width="2.5" filter="url(#glow)" class="pulse"/>',
+          '  <rect x="492" y="196" width="132" height="114" rx="18" fill="#0f1a2e" stroke="#1f7cff" stroke-width="2.5"/>',
+          '  <text x="558" y="230" text-anchor="middle" font-size="16" font-weight="800">unifi-mcp</text>',
+          f'  <text x="558" y="256" text-anchor="middle" font-size="13" class="mono" style="fill:#3ec7ff">{c["total"]} tools</text>',
+          f'  <text x="558" y="276" text-anchor="middle" font-size="13" class="mono" style="fill:#b58cff">{playbooks} playbooks</text>',
+          '  <text x="558" y="296" text-anchor="middle" font-size="11" class="mono muted">read-only default</text>']
+
+    # three ways in: each lane lights up in its scene
+    lanes = {"cloud": (150, "api.ui.com", "the cloud connector"), "local": (253, "your LAN", "console cert pinned"),
+             "demo": (356, "demo network", "no key · nothing sent")}
+    o.append('  <text x="672" y="132" font-size="11" font-weight="700" class="muted" letter-spacing=".1em">THREE WAYS IN</text>')
+    for i, (route, *_rest) in enumerate(HERO_SCENES):
+        y, name, sub = lanes[route]
+        d = f"M624 253C650 253 648 {y} 672 {y}"
+        o.append(f'  <path d="{d}" stroke="#2c3750" stroke-width="2" fill="none"/>')
+        o.append(f'  <path class="h{i} flow" d="{d}" stroke="#3ec7ff" stroke-width="2.5" fill="none"' + (' style="opacity:0"' if i else "") + "/>")
+        o.append(f'  <rect class="b{i}" x="672" y="{y - 30}" width="176" height="60" rx="12" fill="#161d2b" stroke="#2c3750" stroke-width="2"/>')
+        o.append(f'  <text x="690" y="{y - 4}" font-size="15" font-weight="700">{_esc(name)}</text>')
+        o.append(f'  <text x="690" y="{y + 17}" font-size="11.5" class="mono muted">{_esc(sub)}</text>')
+    # the network the cloud and LAN lanes reach; the demo lane ends in its own made-up one
+    o += ['  <path d="M848 150C868 150 866 200 876 204M848 253C864 253 866 236 876 232" stroke="#2c3750" stroke-width="2" fill="none"/>',
+          '  <path class="h0 flow" d="M848 150C868 150 866 200 876 204" stroke="#3ec7ff" stroke-width="2.5" fill="none"/>',
+          '  <path class="h1 flow" d="M848 253C864 253 866 236 876 232" stroke="#3ec7ff" stroke-width="2.5" fill="none" style="opacity:0"/>',
+          '  <rect x="876" y="190" width="64" height="56" rx="10" fill="#1a2233" stroke="#b58cff"/>',
+          '  <text x="908" y="214" text-anchor="middle" font-size="12" font-weight="700">your</text>',
+          '  <text x="908" y="232" text-anchor="middle" font-size="12" font-weight="700">console</text>',
+          '  <path d="M848 356H876" stroke="#2c3750" stroke-width="2" fill="none"/>',
+          '  <path class="h2 flow" d="M848 356H876" stroke="#3ec7ff" stroke-width="2.5" fill="none" style="opacity:0"/>',
+          '  <rect x="876" y="330" width="64" height="52" rx="10" fill="none" stroke="#8b96ad" stroke-dasharray="4 4"/>',
+          '  <text x="908" y="352" text-anchor="middle" font-size="11.5" class="muted">made-up</text>',
+          '  <text x="908" y="369" text-anchor="middle" font-size="11.5" class="muted">network</text>']
+
+    # the footer: what it covers, and on which API versions
+    stats = [(f"{c['network']}/{c['network']}", "Network API calls"), (str(c["total"]), "tools by default"),
+             (str(playbooks), "playbooks"), (str(c["read"]), "read-only out of the box")]
+    o.append('  <line x1="32" y1="404" x2="928" y2="404" stroke="#2c3750"/>')
+    x = 40
+    for big, small in stats:
+        o.append(f'  <text x="{x}" y="438" font-size="22" font-weight="800" style="fill:#3ec7ff">{_esc(big)}</text>'
+                 f'<text x="{x}" y="456" font-size="11.5" class="muted">{_esc(small)}</text>')
+        x += 180
+    o.append('  <text x="40" y="494" font-size="11" font-weight="700" class="muted" letter-spacing=".1em">ON UNIFI\'S CURRENT APIS</text>')
+    x = 222
+    for t, v in versions:
+        label = f"{t} v{v}"
+        w = len(label) * 6.6 + 16
+        o.append(f'  <rect x="{x:.0f}" y="480" width="{w:.0f}" height="22" rx="6" fill="#132a1f" stroke="#3ddc84" stroke-opacity=".6"/>'
+                 f'<text x="{x + 8:.0f}" y="495" font-size="11" class="mono" style="fill:#3ddc84">{_esc(label)}</text>')
+        x += w + 8
+    o += ["</svg>", ""]
+    return "\n".join(o)
+
 # ========= README.md =========
 # The tool list between the tools markers is generated, and every sentence that states a count is kept in sync.
 # Each pattern must match exactly once, so rewording one of those sentences fails here instead of going stale.
@@ -642,7 +778,13 @@ def render_readme_tools(registry: list) -> str:
     out += ["", END]
     return "\n".join(out)
 
-def render_readme(registry: list, readme: str, safety_desc: str) -> str:
+def current_apis_sentence() -> str:
+    names = [f"{e['title'].removesuffix(' API').removeprefix('UniFi ')} v{spec_version(e)}" for e in SPECS]
+    return ("**On UniFi's current APIs.** Every tool is built from the newest spec UniFi publishes on developer.ui.com: "
+            + ", ".join(names[:-1]) + f" and {names[-1]}. A weekly check compares them with developer.ui.com; "
+            "when UniFi ships a newer version, or edits a spec without changing its version, it opens an issue to regenerate the tools.")
+
+def render_readme(registry: list, readme: str, safety_desc: str, hero_desc: str) -> str:
     c = counts(registry)
     start, end = readme.find(START), readme.find(END)
     if start < 0 or end < 0:
@@ -663,8 +805,10 @@ def render_readme(registry: list, readme: str, safety_desc: str) -> str:
          f"({', '.join(f'`{n}`' for n in sorted(NOT_LIVE_TESTED))} not yet)"),
         (r'alt="\d+ tools: \d+ helpers, \d+ Network API tools in \d+ groups, and \d+ Site Manager tools\. \d+ only read, \d+ create something harmless, \d+ can disrupt',
          f'alt="{c["total"]} tools: {c["helpers"]} helpers, {c["network"]} Network API tools in {c["groups"]} groups, and '
-         f'{c["cloud"]} Site Manager tools. {c["api_read"]} only read, {c["create"]} create something harmless, {c["api_disrupt"]} can disrupt'),
+         f'{c["cloud"]} Site Manager tools. {c["read"]} only read, {c["create"]} create something harmless, {c["disrupt"]} can disrupt'),
         (r'(<img src="docs/safety\.svg" width="100%" alt=")[^"]*"', lambda m: m.group(1) + safety_desc + '"'),
+        (r'(<img src="docs/hero\.svg" width="100%" alt=")[^"]*"', lambda m: m.group(1) + hero_desc + '"'),
+        (r"\*\*On UniFi's current APIs\.\*\* [^\n]*", lambda m: current_apis_sentence()),
         (r"registers only the \d+ tools that can't change anything unless", f"registers only the {c['read']} tools that can't change anything unless"),
         (r"\(the default\) registers only the \d+ tools", f"(the default) registers only the {c['read']} tools"),
         (r"\*\*\d+ tools can change your network\.\*\* \d+ create things", f"**{c['change']} tools can change your network.** {c['create']} create things"),
@@ -681,8 +825,10 @@ if __name__ == "__main__":
     text, registry = render()
     safety = render_safety_svg(registry)
     safety_desc = re.search(r'<desc id="d">([^<]*)</desc>', safety).group(1)
-    outputs = {OUT: text, COMMANDS: render_commands(registry), SAFETY_SVG: safety,
-               README: render_readme(registry, README.read_text(), safety_desc)}
+    hero = render_hero_svg(registry)
+    hero_desc = re.search(r'<desc id="d">([^<]*)</desc>', hero).group(1)
+    outputs = {OUT: text, COMMANDS: render_commands(registry), SAFETY_SVG: safety, HERO_SVG: hero,
+               README: render_readme(registry, README.read_text(), safety_desc, hero_desc)}
     if "--check" in sys.argv:
         stale = [p.name for p, t in outputs.items() if not p.exists() or p.read_text() != t]
         if stale:
