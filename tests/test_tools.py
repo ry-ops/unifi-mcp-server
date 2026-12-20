@@ -1304,6 +1304,49 @@ class InventoryTest(unittest.TestCase):
         self.assertNotIn("down_ports", out)
         self.assertEqual([p["port"] for p in main.port_report(device="office")["down_ports"]], [3])
 
+class ExpectedSlowLinkTest(unittest.TestCase):
+    """A UniFi device behind a switch that tops out at 100 Mbps (a USP PDU Pro's management port) explains one
+    100 Mbps port on that switch; it can't vouch for two."""
+    SWITCH = {"id": "sw", "name": "USW Enterprise 24 PoE", "model": "USW-Ent-24-PoE", "state": "ONLINE",
+              "features": ["switching"], "interfaces": ["ports"]}
+    PDU = {"id": "pdu", "name": "USP PDU Pro", "model": "USP PDU Pro", "state": "ONLINE",
+           "features": ["switching"], "interfaces": ["ports"]}
+
+    def report(self, switch_ports, pdu_uplink="sw", device=None):
+        details = {
+            "sw": {"interfaces": {"ports": switch_ports}},
+            "pdu": {"uplink": {"deviceId": pdu_uplink},
+                    "interfaces": {"ports": [{"idx": 1, "state": "UP", "connector": "RJ45", "speedMbps": 100, "maxSpeedMbps": 100}]}},
+        }
+        with mock.patch.object(uc, "paginate", return_value=[self.SWITCH, self.PDU]), \
+                mock.patch.object(uc, "default_site_id", return_value="S"), \
+                mock.patch.object(uc, "network_call", side_effect=lambda m, path, params: details[params["deviceId"]]):
+            return main.port_report(device=device)
+
+    @staticmethod
+    def port(idx, speed):
+        return {"idx": idx, "state": "UP", "connector": "RJ45", "speedMbps": speed, "maxSpeedMbps": 1000}
+
+    def test_pdu_explains_its_100_mbps_port(self):
+        out = self.report([self.port(12, 100), self.port(1, 1000)])
+        self.assertEqual(out["slow_copper_links"], [])
+        self.assertEqual([(e["port"], e["explained_by"]) for e in out["expected_slow_links"]],
+                         [(12, ["USP PDU Pro (USP PDU Pro, 100 Mbps max)"])])
+        # Asking about the switch alone still sees the PDU behind it
+        self.assertEqual(self.report([self.port(12, 100)], device="enterprise")["slow_copper_links"], [])
+
+    def test_one_pdu_cant_clear_two_slow_ports(self):
+        out = self.report([self.port(12, 100), self.port(7, 100)])
+        self.assertNotIn("expected_slow_links", out)
+        self.assertEqual([(f["port"], f["maybe_expected"]) for f in out["slow_copper_links"]],
+                         [(7, ["USP PDU Pro (USP PDU Pro, 100 Mbps max)"]), (12, ["USP PDU Pro (USP PDU Pro, 100 Mbps max)"])])
+
+    def test_pdu_on_another_switch_or_other_speed_explains_nothing(self):
+        self.assertEqual([f["port"] for f in self.report([self.port(12, 100)], pdu_uplink="elsewhere")["slow_copper_links"]], [12])
+        out = self.report([self.port(12, 10)])
+        self.assertEqual([f["port"] for f in out["slow_copper_links"]], [12])
+        self.assertNotIn("maybe_expected", out["slow_copper_links"][0])
+
 class DescriptionTest(unittest.TestCase):
     def test_filter_tables_move_to_describe_operation(self):
         for op in unifi_tools.OPERATIONS:
