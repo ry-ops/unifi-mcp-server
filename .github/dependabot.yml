@@ -10,6 +10,10 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - "dependencies"
+    ignore:
+      # mcp 2.x renames FastMCP (mcp.server.fastmcp) and changes other APIs; moving to it is its own change.
+      - dependency-name: "mcp"
+        versions: [">=2"]
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
