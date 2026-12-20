@@ -1,0 +1,18 @@
+# Never in the image: keys and local state
+secrets.env
+*.env
+!secrets.env.example
+.git
+.github
+.venv
+__pycache__
+*.pyc
+dist
+_site
+site
+docs
+plugin
+.claude-plugin
+tests
+scripts
+.DS_Store

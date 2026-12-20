@@ -10,6 +10,7 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 - **Confirmations through the client.** When a forced delete, restart or power-cycle needs a yes, a client that supports MCP elicitation asks the user in its own dialog; a no or a cancel changes nothing. Other clients get the `confirm_force` / `confirm_impact` code as before, and a wrong code is never rescued by asking.
 - **Playbooks:** `report_internet_outages` (ISP metrics grouped into incidents, with a timeline for the ISP), `whats_new` (devices waiting for adoption, new devices, clients that joined today), `monthly_review` (firmware, audit gaps, stale firewall rules, VPNs, vouchers, key expiry, outages) and, with Protect, `troubleshoot_camera` (its port, PoE power, cable or access point). Each is also a Claude Code skill.
+- **Container image** `ghcr.io/ry-ops/unifi-mcp-server` (amd64, arm64), built and smoke-tested on every change and pushed with a provenance attestation on each release; non-root, no secrets in the image. `deploy/kubernetes/` runs it in a cluster over HTTP with a token: read-only, non-root, read-only root filesystem, a NetworkPolicy.
 - **Progress.** `all_pages` fetches send MCP progress notifications between pages when the client asks for them.
 
 ### Changed

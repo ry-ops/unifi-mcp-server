@@ -1,0 +1,101 @@
+# Builds the container image and smoke-tests it; on a v* tag, pushes it to ghcr.io/ry-ops/unifi-mcp-server
+# with a build provenance attestation.
+name: container
+
+on:
+  pull_request:
+    paths: ["Dockerfile", ".dockerignore", "pyproject.toml", "uv.lock", "unifi_mcp/**", "specs/**",
+            ".github/workflows/container.yml", ".github/scripts/container_smoke.py"]
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write        # push to ghcr.io (tags only)
+      id-token: write        # sign the provenance attestation
+      attestations: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+      PUSH: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build for testing
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: unifi-mcp:test
+
+      - name: No secrets in the image
+        run: |
+          ! docker run --rm --entrypoint sh unifi-mcp:test -c 'find / -name secrets.env -not -path "/proc/*" 2>/dev/null' | grep .
+
+      - name: Smoke test over stdio (demo mode)
+        run: docker run --rm -i --entrypoint python unifi-mcp:test - < .github/scripts/container_smoke.py
+
+      - name: Smoke test over HTTP (token required)
+        run: |
+          token="$(openssl rand -hex 32)"
+          docker run -d --name mcp -p 127.0.0.1:8765:8765 -e UNIFI_DEMO=true -e UNIFI_MCP_TRANSPORT=http \
+            -e UNIFI_MCP_AUTH_TOKEN="$token" unifi-mcp:test
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8765/mcp && break; sleep 1; done
+          init='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
+          hdr=(-H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream')
+          test "$(curl -s -o /dev/null -w '%{http_code}' "${hdr[@]}" -d "$init" http://127.0.0.1:8765/mcp)" = 401
+          curl -sf "${hdr[@]}" -H "Authorization: Bearer $token" -d "$init" http://127.0.0.1:8765/mcp | grep -q '"serverInfo"'
+          docker logs mcp 2>&1 | tail -5
+          docker rm -f mcp
+
+      - name: Log in to ghcr.io
+        if: env.PUSH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags
+        if: env.PUSH == 'true'
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+
+      - name: QEMU, to build arm64 on this amd64 runner
+        if: env.PUSH == 'true'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Build and push (amd64, arm64)
+        if: env.PUSH == 'true'
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Attest build provenance
+        if: env.PUSH == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
