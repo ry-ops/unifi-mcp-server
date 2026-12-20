@@ -396,6 +396,7 @@ ICONS = {
     "host": '<path d="M12 30h21a8 8 0 0 0 1-15.9A11 11 0 0 0 13 15a8 8 0 0 0-1 15z"/><path class="a tick" d="M17 23l4 4 7-8"/>',
     "hints": '<path d="M9 12h26v20H9z"/><path d="M14 18h8M14 24h12"/><path class="a tick" d="M27 19l3 3 5-6"/>',
     "deps": '<path d="M8 10h12v10H8zM24 10h12v10H24zM16 26h12v10H16z"/><g class="scan"><path class="a" d="M5 22h34"/></g>',
+    "release": '<path d="M6 14l16-8 16 8v16l-16 8-16-8z"/><path d="M6 14l16 8 16-8M22 22v16"/><path class="a tick" d="M27 29l3 3 6-7"/>',
     "keys": '<circle cx="14" cy="22" r="6"/><path d="M20 22h17M31 22v5M35 22v4"/><path class="a" d="M8 36L36 8"/>',
 }
 

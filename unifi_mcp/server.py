@@ -1,6 +1,7 @@
 # unifi_mcp/server.py (main.py in a checkout imports it; installed, it runs as `unifi-cloud-mcp`)
-# UniFi MCP Server — cloud-only (unifi.ui.com), full UniFi Network API + Site Manager
-# - Every call goes to https://api.ui.com with one API key; Network calls use the cloud connector
+# UniFi MCP Server: the full UniFi Network API + Site Manager (and opt-in Protect, InnerSpace, Mobility)
+# - Cloud mode (the default): every call goes to https://api.ui.com with one API key; Network calls use the cloud
+#   connector. Local mode (UNIFI_LOCAL_URL): the console on the LAN. Demo mode (UNIFI_DEMO): a made-up network
 # - One tool per API operation, generated from the bundled OpenAPI specs (unifi_mcp/tools.py)
 # - A few hand-written helpers on top: health, site status, search, describe_operation
 # - UNIFI_READ_ONLY=true registers only the tools that never change anything

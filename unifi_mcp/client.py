@@ -1,5 +1,5 @@
 # unifi_mcp/client.py
-# Cloud-only HTTP client for the UniFi APIs.
+# HTTP client for the UniFi APIs: api.ui.com by default, the console itself in local mode, a made-up network in demo mode.
 # - Every request goes to https://api.ui.com with one X-API-KEY
 # - Site Manager calls hit api.ui.com directly
 # - Network calls go through the Site Manager cloud connector:

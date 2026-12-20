@@ -13,15 +13,16 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/ry-ops/unifi-mcp-server"><img src="https://api.scorecard.dev/projects/github.com/ry-ops/unifi-mcp-server/badge" alt="OpenSSF Scorecard"></a>
 </p>
 
-<p align="center"><b>Ask your UniFi network anything.</b> An MCP server that gives Claude, or any MCP client, the whole UniFi Network API, every one of its 79 calls, through UniFi's cloud at <code>api.ui.com</code>. One API key from unifi.ui.com, no VPN, no console IP.<br>Every tool is <b>generated from UniFi's official API specs</b>, a <b>weekly check</b> catches new API versions, and it's <b>read-only out of the box</b>.</p>
+<p align="center"><b>Ask your UniFi network anything.</b> An MCP server that gives Claude, or any MCP client, the whole UniFi Network API, every one of its 79 calls, through UniFi's cloud at <code>api.ui.com</code> (one API key, no VPN, no console IP) or <b>straight to the console on your LAN</b>.<br>Every tool is <b>generated from UniFi's official API specs</b>, a <b>weekly check</b> catches new API versions, it's <b>read-only out of the box</b>, and a <b>demo network</b> lets you try it without a UniFi account.</p>
 
-<p align="center"><code>uvx unifi-cloud-mcp</code> · or in Claude Code: <code>/plugin marketplace add ry-ops/unifi-mcp-server</code></p>
+<p align="center"><code>uvx unifi-cloud-mcp</code> · in Claude Code: <code>/plugin marketplace add ry-ops/unifi-mcp-server</code> · <code>docker run -i --rm -e UNIFI_API_KEY ghcr.io/ry-ops/unifi-mcp-server</code><br>Just looking? <code>UNIFI_DEMO=true uvx unifi-cloud-mcp</code></p>
 
 <p align="center">
   <a href="#what">What it does</a> ·
   <a href="#toolbox">Toolbox</a> ·
   <a href="#setup">Setup</a> ·
   <a href="#profiles">Profiles</a> ·
+  <a href="#local-mode">Local mode</a> ·
   <a href="#safety">Safety</a> ·
   <a href="#updating">New API versions</a> ·
   <a href="#layout">Layout</a> ·
@@ -39,17 +40,19 @@
 
 - 🧬 **Generated from UniFi's official specs.** Each API tool is built from the OpenAPI specs UniFi publishes on developer.ui.com, so names, parameters and request bodies match the API exactly, and a new API version is a regenerate, not a rewrite. A weekly job checks developer.ui.com and opens an issue when UniFi ships a new version or changes a spec in place.
 - 🌐 **Covers the whole Network API.** One tool for each of the 79 operations in the UniFi Network API v11.1.61: devices, clients, networks, Wi-Fi, firewall zones and policies, ACL rules, DNS policies, traffic matching lists, hotspot vouchers and guests, switching, VPN and WAN.
-- ☁️ **Works from anywhere.** Every call goes to `api.ui.com` with your API key and reaches the console through UniFi's cloud connector. The server finds your console and site by itself, and `unifi_health` says what your key can reach and when it expires.
+- ☁️ **Works from anywhere.** By default every call goes to `api.ui.com` with your API key and reaches the console through UniFi's cloud connector. The server finds your console and site by itself, and `unifi_health` says what your key can reach and when it expires.
 - 🏠 **Or straight to the console.** Set `UNIFI_LOCAL_URL` and the Network, Protect and InnerSpace tools talk to the console on your LAN, at the local address UniFi's specs list, with a key made on the console and its certificate pinned. It keeps working when the internet or UniFi's cloud doesn't. See [Local mode](#local-mode).
 - 🛰️ **Sees your whole account.** 10 Site Manager tools list your consoles, sites and devices, ISP metrics, and SD-WAN configs.
 - 🔎 **Has shortcuts for common questions.** `get_site_status` sums up a site in one call, `search_site` finds a client or device by name, MAC or IP, `audit_network` reviews security against a tier (Essentials, Recommended or Hardened), `describe_operation` returns the exact request schema before a create or update, and `preview_change` diffs a planned update against the object as it is now.
 - 🔌 **Spots physical problems.** `port_report` flags copper ports that linked at 100 or 10 Mbps although they're rated for a gigabit or more, which is usually a bad cable or jack, and PoE ports that can't give a device all the power it asks for. A link that a UniFi device behind the switch can't run any faster, like a USP PDU Pro's 100 Mbps management port, is listed as expected instead. `clients_by_device` shows which access point or switch each client connects through, busiest first, and which access points have no clients.
 - ✅ **Tested on a real console.** All 89 API tools have been run against a UniFi Dream Machine Pro through the cloud. Write tools created, changed and deleted test objects; restart, power-cycle and guest-access tools were sent a made-up ID so nothing rebooted and no one was cut off.
 - 🧭 **Reviews your security.** `audit_network` checks a site against one of three tiers (Essentials, Recommended, Hardened), says which one it meets, and gives a fix for each gap. Findings you've chosen on purpose can be accepted so they stop counting. `plan_network_setup` turns a tier into a create-only plan (new Guest, IoT or Cameras segments next to your network), and in write mode `apply_network_setup` runs it and `undo_network_setup` takes it back.
-- 🧯 **Guards the risky calls.** Wi-Fi passwords never reach the AI, forced deletes show what they'd orphan, and restarts or power-cycles that would take other devices down show the impact and wait for a confirm code.
+- 🧯 **Guards the risky calls.** Wi-Fi passwords never reach the AI, forced deletes show what they'd orphan, and restarts or power-cycles that would take other devices down show the impact and wait for your yes: asked in your MCP client's own dialog when it supports elicitation, or as a confirm code the AI has to send back.
+- 🏷️ **Tool descriptions that guide the AI.** Every ID argument names the tool that lists it, every read names the fields it returns, and look-alike tools say when to use the other, so the AI picks the right call the first time. Long list fetches report progress.
 - 📹 **UniFi Protect too, if you want it.** `UNIFI_APIS=protect` adds a tool for each Protect API call: cameras, snapshots the AI can look at, lights, sensors, sirens, relays, chimes and arm profiles, plus `collect_protect_events` to listen to the live event feed. `UNIFI_APIS=innerspace` adds InnerSpace floor plans and `innerspace_offline_aps`, which puts offline access points on them; `UNIFI_APIS=mobility` adds UniFi Mobility routers.
 - 🛡️ **Read-only until you say otherwise.** Out of the box, only the tools that read are registered. Every tool is marked read-only, write or destructive, and `UNIFI_READ_ONLY=false` turns on the ones that can change your network.
 - 🎚️ **Lean, mean or aNgRy.** Pick how many tools your AI carries: `lean` keeps the essentials in about 27 KB of context, `mean` (the default) has every Network and Site Manager call, `angry` adds Protect, InnerSpace and Mobility. See [Profiles](#profiles).
+- 🐳 **Runs where you want it.** `uvx unifi-cloud-mcp`, the Claude Code plugin, a container image for amd64 and arm64 at `ghcr.io/ry-ops/unifi-mcp-server`, [Kubernetes manifests](deploy/kubernetes/README.md), or over HTTP with a bearer token for a remote client.
 - 🧪 **Try it without UniFi.** Set `UNIFI_DEMO=true` and it answers from a made-up home network: no account, no API key, nothing sent anywhere, nothing changed. The demo has problems planted for the tools to find.
 - 📒 **Playbooks that chain the tools.** Rather than a tool for every question, playbooks walk the AI through existing tools: troubleshoot a client or a camera, find physical problems, report internet outages, show what's new, run a monthly review, check the API key, restart a device safely, change the firewall, run guest access, audit the network. In Claude Code they install as skills.
 
@@ -65,6 +68,10 @@
 > *"Which access point has the most clients?"*
 > *"Is any cable on my switches running at 100 Mbps?"*
 > *"Why is the living room TV buffering?"*
+> *"Was the internet down last night? Give me something to send my ISP."*
+> *"What's new on my network this week?"*
+> *"Run the monthly review."*
+> *"Why is the driveway camera offline?"*
 
 <a id="toolbox"></a>
 
@@ -190,7 +197,7 @@ You need [`uv`](https://github.com/astral-sh/uv) (it brings Python 3.12+ itself)
 
 **2. Install.** Pick one:
 
-- **Claude Code plugin:** `/plugin marketplace add ry-ops/unifi-mcp-server`, then `/plugin install unifi-cloud@ry-ops`. It asks for the key (kept in Claude Code's credential store) or a command that prints it, a profile and read-only mode, and installs the playbooks as skills. Skip to step 4.
+- **Claude Code plugin:** `/plugin marketplace add ry-ops/unifi-mcp-server`, then `/plugin install unifi-cloud@ry-ops`. It asks for the key (kept in Claude Code's credential store) or a command that prints it, a profile, read-only mode, and optionally local mode or the demo network, and installs the playbooks as skills. Skip to step 4.
 - **From PyPI:** nothing to install ahead of time; your MCP client runs `uvx unifi-cloud-mcp` (step 5). Settings go in `~/.config/unifi-mcp/secrets.env` or the client's environment.
 - **Container:** `docker run -i --rm -e UNIFI_API_KEY ghcr.io/ry-ops/unifi-mcp-server` (amd64 and arm64, from 3.11.0). For a cluster, [`deploy/kubernetes`](deploy/kubernetes/README.md) runs it over HTTP with a token, read-only and non-root.
 - **From a checkout,** to hack on it:
@@ -304,15 +311,16 @@ UNIFI_LOCAL_CERT_SHA256=AB:CD:...              # the console's certificate, pinn
 - **38 tools can change your network.** 4 create things that can't cut traffic (firewall zones, DNS policies, traffic matching lists, vouchers). 34 can disrupt it: they delete, replace or restart things, end a guest's access, or create the kind of object that can cause an outage as easily as a delete (firewall policies, ACL rules, networks, Wi-Fi, adopted devices). The **playbooks** tell the AI to read first, fetch the schema, and confirm with you. Apart from forced deletes, risky restarts and power-cycles, and setup plans (below), the **tools themselves don't enforce confirmation**, so keep your MCP client's tool approval on.
 - **Secrets stay out of the AI's context.** Since 3.0.1, Wi-Fi passphrases and Hotspot guest passwords come back as `[REDACTED]`, in results and in error messages. Send `[REDACTED]` back in `update_wifi_broadcast` and the server keeps the current password. `UNIFI_SHOW_SECRETS=true` turns this off. **Versions before 3.0.1 returned Wi-Fi passphrases** from `get_wifi_broadcast_details`; if an AI client read your Wi-Fi config with one, consider changing those passwords.
 - **What does reach the AI:** names, MAC and IP addresses of clients and devices, network and firewall settings. That's what the tools are for, so use an MCP client and model provider you're comfortable sharing that with.
-- **Some changes can cut the server off mid-change.** Everything goes through UniFi's cloud connector, which runs on the console. Changing the gateway's WAN, or the network the console and access points use (usually the default network), or restarting the gateway, can drop that link partway through. Nothing rolls a half-applied change back, and the AI can't reach the console to fix it. Make those changes on site or with a way back in.
+- **Some changes can cut the server off mid-change.** In cloud mode everything goes through UniFi's cloud connector, which runs on the console; in local mode, through the console's own address. Changing the gateway's WAN, or the network the console and access points use (usually the default network), or restarting the gateway, can drop that link partway through. Nothing rolls a half-applied change back, and the AI can't reach the console to fix it. Make those changes on site or with a way back in.
 - **Restarts and power-cycles show what they'd take down.** Since 3.2.0, restarting the gateway (which also cuts this server's connection) or a device others uplink through, and power-cycling a powered port on a switch others uplink through, don't run on the first call. They return the devices that would go offline and a `confirm_impact` code, and only run when that code comes back. A device with nothing behind it restarts right away. Since 3.11.0, if your MCP client supports elicitation, the server asks you directly in the client's own dialog instead of the AI relaying the code; saying no, or closing the dialog, changes nothing. Forced deletes work the same way.
 - **Forced deletes show what they'd orphan.** `delete_network` and `delete_wifi_broadcast` with `force=true` don't delete on the first call. They return what still uses the object and a `confirm_force` code, and only delete when that code comes back. If the references change in between, the code stops working.
 - **Protect actions that reach the physical world are marked destructive.** Arming or disarming, sirens and test sounds, relays and alarm-hub outputs, PTZ moves, and RTSPS stream or talkback access. Permanently disabling a camera microphone can't be undone, so it isn't registered unless `UNIFI_PROTECT_ALLOW_MIC_DISABLE=true` is set as well.
 - **Every tool carries MCP hints** (`readOnlyHint`, `destructiveHint`, `idempotentHint`), so clients that respect them can auto-approve reads and stop on the rest.
 - **`UNIFI_READ_ONLY=true`** (the default) registers only the 63 tools that can't change anything.
 - **Retries are careful.** Reads are retried up to 3 times on 429, 502, 503 and 504 or a dropped connection, honoring `Retry-After`. Writes are retried only on 429, which means the request wasn't processed, so a change is never sent twice.
-- **Requests only go to `api.ui.com`.** The server refuses any other host, and it encodes path values and rejects ones like `..` or `a/b`, so a crafted ID can't reach a different path behind the cloud connector.
-- **Dependencies are scanned for CVEs** with `pip-audit` on every pull request and weekly, and Dependabot opens updates.
+- **Requests only go to one host.** `api.ui.com`, or in local mode only the console at `UNIFI_LOCAL_URL`, whose certificate is pinned or checked against your CA; there's no setting that turns certificate checking off. The server refuses any other host, and it encodes path values and rejects ones like `..` or `a/b`, so a crafted ID can't reach a different path behind the cloud connector.
+- **Dependencies are scanned for CVEs** with `pip-audit` on every pull request and weekly, and Dependabot opens updates, the container's base images included. CodeQL checks every pull request, and [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/ry-ops/unifi-mcp-server) rates the project's security practices weekly.
+- **Releases are traceable.** PyPI uploads use trusted publishing from the release workflow, and each container image carries a signed build-provenance attestation (`gh attestation verify oci://ghcr.io/ry-ops/unifi-mcp-server:<version> -R ry-ops/unifi-mcp-server`).
 - **Never commit real keys.** `secrets.env` is git-ignored; the tracked template is `secrets.env.example`.
 
 **How the tools were tested.** Every API tool has been run against a UniFi Dream Machine Pro through the cloud. The tools that change a network created, changed and deleted `mcp-test-*` objects, with the network and Wi-Fi created disabled. Restart, power-cycle, client and adoption actions were sent a made-up ID, so the console refused them and nothing rebooted. The 6 hotspot guest tools added in 2.3.0 were checked on Network 11.1.61: the reads returned the live guest list, and ending access, issuing and revoking a personal Wi-Fi password were sent a made-up guest ID and refused with 404.
@@ -344,7 +352,8 @@ CI runs the same tests and checks that the generated files match the specs. A we
 | `unifi_mcp/audit.py`, `setup_plan.py`, `apply_setup.py` | The tiered review, the create-only setup plan, and applying or undoing it |
 | `unifi_mcp/media.py`, `protect_events.py` | Snapshots and floor plans as images, uploads, and Protect's live event feed |
 | `unifi_mcp/guards.py`, `redact.py` | Confirm codes for forced deletes, restarts and power-cycles; secrets kept out of results |
-| `unifi_mcp/client.py` | HTTP client for `api.ui.com`: auth, console and site discovery, pagination, path checks |
+| `unifi_mcp/client.py` | HTTP client for `api.ui.com` or, in local mode, the console: auth, console and site discovery, pagination, path checks, certificate pinning |
+| `unifi_mcp/mcp_features.py` | Confirmations through MCP elicitation, progress for `all_pages`, tools run in a worker thread |
 | `unifi_mcp/demo.py` | The made-up network `UNIFI_DEMO=true` answers from |
 | `unifi_mcp/tools.py` | One function per API operation, **generated**; don't edit by hand |
 | `specs/` | The OpenAPI specs the tools are generated from |
@@ -359,7 +368,7 @@ CI runs the same tests and checks that the generated files match the specs. A we
 
 ## 🤝 Agent-to-agent (A2A)
 
-[`docs/agent-card.json`](docs/agent-card.json) describes this server to other agents: 12 skills (site health, devices, clients, networks and Wi-Fi, security policy, hotspot, switching and reference data, the cloud account, and API discovery), the tools and playbooks behind each, how to authenticate, and which tools need confirmation.
+[`docs/agent-card.json`](docs/agent-card.json) describes this server to other agents: 12 skills (site health, devices, clients, networks and Wi-Fi, security policy, hotspot, switching and reference data, the cloud account, API discovery, and the opt-in Protect, InnerSpace and Mobility), the tools and playbooks behind each, how to authenticate in the cloud or in local mode, and which tools need confirmation.
 
 <a id="troubleshooting"></a>
 

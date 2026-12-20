@@ -51,7 +51,7 @@ NAME = "unifi-mcp-server"
 SLUG = "ry-ops/unifi-mcp-server"
 BRAND = "ry-ops"
 BRAND_URL = "https://ry-ops.dev"
-TITLE = "unifi-mcp-server: ask your UniFi network anything, through api.ui.com"
+TITLE = "unifi-mcp-server: ask your UniFi network anything, via api.ui.com or your LAN"
 STAR = art.STAR
 
 # README anchors that have a home on this page; any other #anchor links to the README.
@@ -573,6 +573,7 @@ SAFETY_ICONS = [
     ("Retries are careful", "retry"),
     ("Requests only go to", "host"),
     ("scanned for CVEs", "deps"),
+    ("Releases are traceable", "release"),
     ("Never commit real keys", "keys"),
 ]
 
@@ -612,6 +613,9 @@ FAQ = [
     ("Can I give the AI fewer tools?", "Yes.", ("what", "Lean, mean or aNgRy")),
     ("Can I try it without a UniFi account?", "Yes.", ("what", "Try it without UniFi")),
     ("Can it work without UniFi's cloud?", "Yes, in local mode.", ("what", "Or straight to the console")),
+    ("Does it run in Docker or Kubernetes?", "Yes.", ("what", "Runs where you want it")),
+    ("Will it ask me before a risky change?", "Yes.", ("what", "Guards the risky calls")),
+    ("Can it tell me if my internet went down?", "Yes, with a playbook.", ("what", "Playbooks that chain the tools")),
     ("Can it troubleshoot one slow device?", "Yes, with a playbook.", ("what", "Playbooks that chain the tools")),
     ("Can it find a bad cable or the busiest access point?", "Yes.", ("what", "Spots physical problems")),
     ("How do I check what my UniFi API key can reach?", "Ask for unifi_health.", ("what", "Works from anywhere")),
@@ -683,8 +687,8 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
     allc = len(rows)
     bold, rest = summary(readme)
     desc = (
-        f"UniFi MCP server via api.ui.com: all {c['network']} Network API calls, generated from UniFi's "
-        "official specs and checked weekly. Read-only by default."
+        f"UniFi MCP server via api.ui.com or your LAN: all {c['network']} Network API calls, generated from "
+        "UniFi's official specs. Read-only by default, with a demo network."
     )
     what = bullets(section(readme, "What it does"))
     safety = [(t, d) for t, d in bullets(section(readme, "Safety")) if not t.startswith("`")]
@@ -721,7 +725,7 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
             "description": plain(f"{bold} {rest}"), "url": SITE,
             "applicationCategory": "DeveloperApplication", "applicationSubCategory": "Model Context Protocol server",
             "operatingSystem": "Linux, macOS, Windows", "softwareVersion": ver,
-            "softwareRequirements": "uv (or Python 3.12+); a UniFi console with remote management on, linked to a UniFi account",
+            "softwareRequirements": "uv (or Python 3.12+, or a container runtime); a UniFi console, linked to a UniFi account with remote management on or reachable on the LAN",
             "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": True,
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
             "downloadUrl": "https://pypi.org/project/unifi-cloud-mcp/", "installUrl": SITE + "#setup",
@@ -734,7 +738,8 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
             "keywords": "UniFi, Ubiquiti, UniFi Network API, UniFi Protect, MCP, Model Context Protocol, Claude, "
             "AI assistant, AI agent, homelab, network management, network automation, api.ui.com, Site Manager, "
             "UniFi InnerSpace, UniFi Mobility, switch port report, Wi-Fi clients, firewall policies, "
-            "Claude Code plugin, PyPI, uvx, OpenAPI, generated from official API specs, read-only by default",
+            "Claude Code plugin, PyPI, uvx, Docker, Kubernetes, local mode, demo mode, MCP elicitation, OpenAPI, "
+            "generated from official API specs, read-only by default",
         },
         {
             "@type": "SoftwareSourceCode", "@id": SITE + "#source", "name": NAME, "codeRepository": REPO,
@@ -780,7 +785,7 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
     stops = [
         ("MCP client", "Claude Desktop, Claude Code, any MCP client"),
         (NAME, "started by your client, MCP over stdio"),
-        ("api.ui.com", "your API key, the only host it calls"),
+        ("api.ui.com", "your API key; or the console itself in local mode"),
         ("cloud connector", "UniFi's, running on your console"),
         ("Network API", f"v{c['network_version']}, all {c['network']} calls"),
     ]
@@ -1090,7 +1095,8 @@ def llms_txt(readme: str) -> str:
     lines = [f"# {NAME}", "", f"> {plain(bold + ' ' + rest)}", ""]
     lines += [
         f"Read-only by default: {COUNTS['read']} of {COUNTS['total']} tools are registered until UNIFI_READ_ONLY=false. "
-        "Every request goes to api.ui.com; Wi-Fi passphrases and guest passwords come back as [REDACTED].",
+        "Requests go to api.ui.com, or in local mode (UNIFI_LOCAL_URL) only to the console, its certificate pinned; "
+        "UNIFI_DEMO=true answers from a made-up network with no key. Wi-Fi passphrases and guest passwords come back as [REDACTED].",
         "",
         f"Made by ry-ops: {BRAND_URL}. Started as a fork of zcking/mcp-server-unifi: {UPSTREAM}",
         "",

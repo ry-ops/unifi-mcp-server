@@ -1,6 +1,9 @@
 {
   "name": "ry-ops",
-  "owner": { "name": "ry-ops", "url": "https://github.com/ry-ops" },
+  "owner": {
+    "name": "ry-ops",
+    "url": "https://github.com/ry-ops"
+  },
   "metadata": {
     "description": "ry-ops plugins for Claude Code"
   },
@@ -8,12 +11,18 @@
     {
       "name": "unifi-cloud",
       "source": "./plugin",
-      "description": "Ask your UniFi network anything: every UniFi Network, Site Manager, Protect, InnerSpace and Mobility API call through api.ui.com, generated from UniFi's official specs, read-only by default, with playbooks as skills.",
+      "description": "Ask your UniFi network anything: every UniFi Network, Site Manager, Protect, InnerSpace and Mobility API call through api.ui.com or straight to the console on your LAN, generated from UniFi's official specs, read-only by default, with playbooks as skills.",
       "category": "networking",
       "homepage": "https://ry-ops.github.io/unifi-mcp-server/",
       "repository": "https://github.com/ry-ops/unifi-mcp-server",
       "license": "MIT",
-      "keywords": ["unifi", "ubiquiti", "network", "homelab", "mcp"]
+      "keywords": [
+        "unifi",
+        "ubiquiti",
+        "network",
+        "homelab",
+        "mcp"
+      ]
     }
   ]
 }
