@@ -201,7 +201,7 @@ def unifi_health() -> Dict[str, Any]:
     if uc.LOCAL:
         out["console_url"] = uc.LOCAL_URL
         out["tls"] = ("pinned certificate" if uc.LOCAL_CERT_SHA256 else "CA bundle" if uc.LOCAL_CA_BUNDLE
-                      else "system CAs" if uc.LOCAL_VERIFY_TLS else "NOT VERIFIED (UNIFI_LOCAL_VERIFY_TLS=false)")
+                      else "system CAs")
     else:
         out["cloud_base"] = uc.CLOUD_BASE
     if uc.DEMO:
@@ -587,9 +587,6 @@ def main() -> None:
            + (f" including {', '.join(uc.APP_NAME[a] for a in sorted(uc.APIS))}" if uc.APIS else "")
            + (" (read-only mode, the default; set UNIFI_READ_ONLY=false to allow changes)" if uc.READ_ONLY
               else " (UNIFI_READ_ONLY=false: tools that change the network are on)"))
-    if uc.LOCAL and not (uc.LOCAL_CERT_SHA256 or uc.LOCAL_CA_BUNDLE) and not uc.LOCAL_VERIFY_TLS:
-        uc.log("UNIFI_LOCAL_VERIFY_TLS=false: the console's certificate isn't checked, so anything on the path can read "
-               "the API key. Pin it with UNIFI_LOCAL_CERT_SHA256 instead.")
     if not uc.UNIFI_API_KEY and not uc.DEMO:
         uc.log(f"No API key: set UNIFI_API_KEY or UNIFI_API_KEY_COMMAND (environment, or {paths.env_file()}); "
                "every call will fail until one is set.")

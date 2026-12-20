@@ -146,7 +146,6 @@ def env_fingerprint(name: str = "UNIFI_LOCAL_CERT_SHA256") -> str:
     return raw
 LOCAL_CERT_SHA256 = env_fingerprint() if LOCAL else ""
 LOCAL_CA_BUNDLE   = os.getenv("UNIFI_LOCAL_CA_BUNDLE", "").strip() if LOCAL else ""
-LOCAL_VERIFY_TLS  = env_bool("UNIFI_LOCAL_VERIFY_TLS", True) if LOCAL else True
 if LOCAL_CA_BUNDLE and not Path(LOCAL_CA_BUNDLE).is_file():
     raise UniFiConfigError(f"UNIFI_LOCAL_CA_BUNDLE: no file at {LOCAL_CA_BUNDLE}")
 
@@ -203,27 +202,36 @@ _sleep = time.sleep         # replaced in tests
 SESSION = requests.Session()
 
 class PinnedAdapter(requests.adapters.HTTPAdapter):
-    """HTTPS that accepts exactly one certificate, by SHA-256 fingerprint, whoever signed it (a console's self-signed one)."""
+    """HTTPS that accepts exactly one certificate, by SHA-256 fingerprint, whoever signed it (a console's self-signed
+    one). The fingerprint replaces CA validation, which a self-signed certificate can't pass: urllib3 compares it during
+    the handshake and drops the connection, before anything is sent, if it doesn't match."""
     def __init__(self, fingerprint: str) -> None:
         self.fingerprint = fingerprint
         super().__init__()
 
-    def init_poolmanager(self, *args: Any, **kwargs: Any) -> None:
-        kwargs["assert_fingerprint"] = self.fingerprint
-        super().init_poolmanager(*args, **kwargs)
+    def build_connection_pool_key_attributes(self, request: Any, verify: Any, cert: Any = None) -> tuple:
+        host, pool = super().build_connection_pool_key_attributes(request, verify, cert)
+        pool.pop("ca_certs", None)
+        pool.pop("ca_cert_dir", None)
+        pool["cert_reqs"] = "CERT_NONE"
+        pool["assert_fingerprint"] = self.fingerprint
+        return host, pool
+
+    def cert_verify(self, conn: Any, url: str, verify: Any, cert: Any) -> None:
+        # requests sets CA checking on each connection again before sending; put the pin back in its place
+        super().cert_verify(conn, url, verify, cert)
+        conn.cert_reqs, conn.ca_certs, conn.ca_cert_dir = "CERT_NONE", None, None
+        conn.assert_fingerprint = self.fingerprint
 
 if LOCAL_CERT_SHA256:
     SESSION.mount(LOCAL_URL + "/", PinnedAdapter(LOCAL_CERT_SHA256))
 
 def _verify(url: str) -> Any:
-    """What requests' verify should be for a URL: the console's own rules in local mode, the system CAs otherwise."""
-    if not LOCAL or not url.startswith(LOCAL_URL + "/"):
-        return True
-    if LOCAL_CERT_SHA256:
-        return False  # the pinned fingerprint is the check (PinnedAdapter); CA validation would reject a self-signed cert
-    if LOCAL_CA_BUNDLE:
+    """requests' verify for a URL: the CA bundle for the console when one is set, else the system CAs. A pinned
+    console is checked by PinnedAdapter instead. There is no way to turn checking off."""
+    if LOCAL and LOCAL_CA_BUNDLE and url.startswith(LOCAL_URL + "/"):
         return LOCAL_CA_BUNDLE
-    return LOCAL_VERIFY_TLS
+    return True
 
 _PLACEHOLDER = re.compile(r"\{([^}]+)\}")
 

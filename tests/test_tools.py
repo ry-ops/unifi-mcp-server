@@ -1463,6 +1463,7 @@ class LocalConsole:
                 pass  # the rejected-certificate tests drop the connection mid-handshake on purpose
         self.httpd = Quiet(("127.0.0.1", 0), Handler)
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.load_cert_chain(cert, key)
         self.httpd.socket = ctx.wrap_socket(self.httpd.socket, server_side=True)
         self.url = f"https://127.0.0.1:{self.httpd.server_address[1]}"
@@ -1506,8 +1507,9 @@ class LocalModeTest(unittest.TestCase):
         with LocalConsole() as console:
             wrong = local({"UNIFI_LOCAL_URL": console.url, "UNIFI_LOCAL_CERT_SHA256": "ab" * 32})
             unverified = local({"UNIFI_LOCAL_URL": console.url})  # self-signed, no pin: system CAs reject it
+            no_opt_out = local({"UNIFI_LOCAL_URL": console.url, "UNIFI_LOCAL_VERIFY_TLS": "false"})  # not a setting
             self.assertEqual(console.seen, [])
-        for out in (wrong, unverified):
+        for out in (wrong, unverified, no_opt_out):
             self.assertFalse(out["health"]["ok"])
             self.assertIn("UNIFI_LOCAL_CERT_SHA256", out["health"]["error"])
 

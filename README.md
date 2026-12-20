@@ -282,7 +282,7 @@ UNIFI_LOCAL_CERT_SHA256=AB:CD:...              # the console's certificate, pinn
 ```
 
 - **Use a key made on the console.** A key from unifi.ui.com doesn't work locally, and a local key doesn't work in the cloud.
-- **Pin the certificate.** Consoles use a self-signed certificate, so the system's CAs reject it. Read its fingerprint once, from a machine on the same network: `openssl s_client -connect 192.168.1.1:443 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256`. If the console has a certificate from a CA you trust, set `UNIFI_LOCAL_CA_BUNDLE` to that CA's file instead. `UNIFI_LOCAL_VERIFY_TLS=false` skips the check, which lets anything on the path read the key; the server warns at startup.
+- **Pin the certificate.** Consoles use a self-signed certificate, so the system's CAs reject it. Read its fingerprint once, from a machine on the same network: `openssl s_client -connect 192.168.1.1:443 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256`. If the console has a certificate from a CA you trust, set `UNIFI_LOCAL_CA_BUNDLE` to that CA's file instead. There is no setting that skips the check: an unchecked connection would let anything on the path read the key.
 - **What you lose:** Site Manager (`cloud_*`) and Mobility live at api.ui.com, so they aren't loaded, and neither is the `check_api_key` playbook. Everything else works the same, read-only by default.
 - **What you gain:** no dependency on UniFi's cloud or your internet link, lower latency, and API traffic that stays on your LAN.
 
