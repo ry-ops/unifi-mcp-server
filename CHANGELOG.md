@@ -4,10 +4,11 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [3.11.0] - 2026-12-20
+
 ### Added
 - **Local mode.** `UNIFI_LOCAL_URL=https://<console>` sends the Network, Protect and InnerSpace tools to the console on the LAN (the specs' "Local Console" server) instead of the cloud connector. It needs a key made on the console; pin its self-signed certificate with `UNIFI_LOCAL_CERT_SHA256`, or give `UNIFI_LOCAL_CA_BUNDLE`. Site Manager and Mobility are cloud-only and aren't loaded. `unifi_health` reports the mode and how TLS is checked.
 - **Demo mode.** `UNIFI_DEMO=true` answers every call from a made-up home network (`unifi_mcp/demo.py`): no account, no key, no traffic, always read-only. It has problems planted for the helpers to find, so `get_site_status`, `port_report`, `audit_network` and the playbooks show what they do. Glama's sandbox, screenshots and contributors without UniFi gear can use it.
-
 - **Confirmations through the client.** When a forced delete, restart or power-cycle needs a yes, a client that supports MCP elicitation asks the user in its own dialog; a no or a cancel changes nothing. Other clients get the `confirm_force` / `confirm_impact` code as before, and a wrong code is never rescued by asking.
 - **Playbooks:** `report_internet_outages` (ISP metrics grouped into incidents, with a timeline for the ISP), `whats_new` (devices waiting for adoption, new devices, clients that joined today), `monthly_review` (firmware, audit gaps, stale firewall rules, VPNs, vouchers, key expiry, outages) and, with Protect, `troubleshoot_camera` (its port, PoE power, cable or access point). Each is also a Claude Code skill.
 - **Container image** `ghcr.io/ry-ops/unifi-mcp-server` (amd64, arm64), built and smoke-tested on every change and pushed with a provenance attestation on each release; non-root, no secrets in the image. `deploy/kubernetes/` runs it in a cluster over HTTP with a token: read-only, non-root, read-only root filesystem, a NetworkPolicy.
@@ -16,6 +17,9 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 ### Changed
 - API tools run in a worker thread, so one slow console call doesn't hold up other requests over the HTTP transport.
 - **Tool descriptions say more in fewer bytes.** Every ID argument names the call that lists it (`switch_stack_id`: "Switch stack ID; from list_switch_stacks"), every GET names the fields it returns, list calls name their one-item call, and tools that are easy to confuse say when to use the other. Pydantic's per-argument `title` is dropped from the schemas, so every profile is smaller than before (mean, read-only: 66 KB).
+
+### Security
+- OpenSSF Scorecard runs weekly and on every push to main, publishes the README badge, and reports findings in the Security tab.
 
 ## [3.10.0] - 2026-12-20
 
@@ -111,7 +115,8 @@ Includes 3.2.0.
 
 - Initial release.
 
-[Unreleased]: https://github.com/ry-ops/unifi-mcp-server/compare/v3.10.0...HEAD
+[Unreleased]: https://github.com/ry-ops/unifi-mcp-server/compare/v3.11.0...HEAD
+[3.11.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.11.0
 [3.10.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.10.0
 [3.9.1]: https://github.com/ry-ops/unifi-mcp-server/compare/v3.9.0...v3.10.0
 [3.9.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.9.0

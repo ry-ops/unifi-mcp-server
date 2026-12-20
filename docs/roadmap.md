@@ -216,7 +216,20 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 - [x] MCP Registry entry (`server.json`) and a release workflow: tag → tests → build → PyPI (trusted publishing) → MCP Registry (GitHub OIDC)
 - [x] Community files: CONTRIBUTING, Code of Conduct, SECURITY (private reporting turned on), issue and pull request templates, CHANGELOG; LICENSE back to the plain MIT text
 - [ ] Owner-approved writes (a second, out-of-band approval for each write): not now. Writes are off by default, MCP clients already ask before each tool call, and risky calls need a confirm code. Worth revisiting if the HTTP transport gets used with write mode on by several clients
-- [ ] Listed on Glama and in the MCP Registry once the first PyPI release is out
+- [x] Listed on Glama and in the MCP Registry once the first PyPI release is out
+
+### ✅ 17. 3.11.0: try it, run it anywhere (December 20, 2026)
+- [x] Tool descriptions: every ID argument names the call that lists it, every GET names the fields it returns, list calls name their one-item call, look-alike tools say when to use the other. Dropping pydantic's schema titles paid for it: every profile got smaller (mean, read-only: 66 KB)
+- [x] Demo mode (`UNIFI_DEMO=true`): a made-up home network with problems planted for the helpers to find; no key, no traffic, always read-only
+- [x] Local mode (`UNIFI_LOCAL_URL`): the specs' Local Console server, a key made on the console, its certificate pinned by SHA-256; Site Manager and Mobility drop out. Tested against a self-signed HTTPS stand-in, not yet a real console
+- [x] MCP elicitation for forced deletes, restarts and power-cycles, with the confirm code as the fallback; progress notifications for `all_pages`; tools run in a worker thread
+- [x] Playbooks: `report_internet_outages`, `whats_new`, `monthly_review`, `troubleshoot_camera`
+- [x] Container image on ghcr.io (amd64, arm64, provenance attested) and `deploy/kubernetes`
+- [x] OpenSSF Scorecard, weekly and on every push to main, with a README badge and findings in the Security tab
+- [ ] Secret-scanning validity checks and non-provider patterns: GitHub leaves them off for this repo (they come with GitHub Secret Protection); secret scanning and push protection stay on
+- [ ] Typed results (`outputSchema`): not now. Clients validate results against it, UniFi's answers don't always match its own specs, and it would add tens of KB to every profile. The "Returns" lines carry the field names instead
+- [ ] "What changed since last week": needs saved snapshots, so a new tool rather than a playbook; waiting on a decision
+- [ ] Listed on Smithery, mcp.so, Docker's MCP catalog and awesome-mcp-servers
 
 ## ✅ 2.2.0: Network API v11.0.97 (done)
 
