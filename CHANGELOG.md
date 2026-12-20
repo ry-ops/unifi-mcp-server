@@ -4,6 +4,8 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [3.11.1] - 2026-12-20
+
 ### Fixed
 - The server now tells MCP clients its own version when they connect (it reported the MCP library's, 1.30.0) and links its website. `unifi_health` shows the version too.
 
@@ -118,7 +120,8 @@ Includes 3.2.0.
 
 - Initial release.
 
-[Unreleased]: https://github.com/ry-ops/unifi-mcp-server/compare/v3.11.0...HEAD
+[Unreleased]: https://github.com/ry-ops/unifi-mcp-server/compare/v3.11.1...HEAD
+[3.11.1]: https://github.com/ry-ops/unifi-mcp-server/compare/v3.11.0...v3.11.1
 [3.11.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.11.0
 [3.10.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.10.0
 [3.9.1]: https://github.com/ry-ops/unifi-mcp-server/compare/v3.9.0...v3.10.0
