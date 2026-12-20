@@ -46,7 +46,6 @@ SITE = "https://ry-ops.github.io/unifi-mcp-server/"
 REPO = "https://github.com/ry-ops/unifi-mcp-server"
 BLOB = REPO + "/blob/main/"
 RAW = "https://raw.githubusercontent.com/ry-ops/unifi-mcp-server/main/"
-UPSTREAM = "https://github.com/zcking/mcp-server-unifi"
 NAME = "unifi-mcp-server"
 SLUG = "ry-ops/unifi-mcp-server"
 BRAND = "ry-ops"
@@ -538,7 +537,6 @@ def footer(ver: str, depth: int, url: str = SITE, text: str = TITLE) -> str:
         ("Releases", REPO + "/releases"),
         ("Issues", REPO + "/issues"),
         ("License", BLOB + "LICENSE"),
-        ("Original project", UPSTREAM),
     ]
     machine = [
         ("Every tool", up + "tools/" if depth == 0 else "./"),
@@ -559,7 +557,7 @@ def footer(ver: str, depth: int, url: str = SITE, text: str = TITLE) -> str:
 <div class="cols">
 <div class="me">
 <a class="by big" href="{BRAND_URL}">{art.ryops("mark")}<span>ry-ops</span></a>
-<p>Hi, I'm Ryan, and ry-ops is the name I make things under. I build small tools for the computers and gadgets I use and share them openly, so anyone can see how they work. {NAME} lets an AI assistant like Claude look after a UniFi network, from the Wi-Fi to the devices on it. It started from <a href="{UPSTREAM}">Zachary King's original project</a>, and I've built on it since. Ubiquiti makes UniFi, but it doesn't make {NAME}. You'll find more of my work at <a href="{BRAND_URL}">ry-ops.dev</a>.</p>
+<p>Hi, I'm Ryan, and ry-ops is the name I make things under. I build small tools for the computers and gadgets I use and share them openly, so anyone can see how they work. {NAME} lets an AI assistant like Claude look after a UniFi network, from the Wi-Fi to the devices on it. Ubiquiti makes UniFi, but it doesn't make {NAME}. You'll find more of my work at <a href="{BRAND_URL}">ry-ops.dev</a>.</p>
 <p>This page rebuilds itself from {NAME}'s own instructions and code every time I make a change, so it always matches the latest version. You're looking at version {ver}. It's free for anyone to use under the MIT license.</p>
 </div>
 {col("Docs", docs)}
@@ -753,7 +751,7 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
             "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": True,
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
             "downloadUrl": "https://pypi.org/project/unifi-cloud-mcp/", "installUrl": SITE + "#setup",
-            "releaseNotes": REPO + "/releases", "isBasedOn": UPSTREAM,
+            "releaseNotes": REPO + "/releases",
             "softwareHelp": {"@type": "CreativeWork", "url": BLOB + "docs/troubleshooting.md"},
             "image": SITE + "og.png", "screenshot": SITE + "og.png",
             "sameAs": [REPO, "https://pypi.org/project/unifi-cloud-mcp/"],
@@ -769,7 +767,7 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
             "@type": "SoftwareSourceCode", "@id": SITE + "#source", "name": NAME, "codeRepository": REPO,
             "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}, "runtimePlatform": "Python 3.12+",
             "license": "https://opensource.org/licenses/MIT", "targetProduct": {"@id": app_id},
-            "author": {"@id": ORG_ID}, "version": ver, "isBasedOn": UPSTREAM,
+            "author": {"@id": ORG_ID}, "version": ver,
         },
         {
             "@type": "FAQPage", "@id": SITE + "#faq", "isPartOf": {"@id": page_id},
@@ -1178,7 +1176,7 @@ def llms_txt(readme: str) -> str:
         "Requests go to api.ui.com, or in local mode (UNIFI_LOCAL_URL) only to the console, its certificate pinned; "
         "UNIFI_DEMO=true answers from a made-up network with no key. Wi-Fi passphrases and guest passwords come back as [REDACTED].",
         "",
-        f"Made by ry-ops: {BRAND_URL}. Started as a fork of zcking/mcp-server-unifi: {UPSTREAM}",
+        f"Made by ry-ops: {BRAND_URL}.",
         "",
         "## Site",
         "",
