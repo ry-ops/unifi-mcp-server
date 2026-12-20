@@ -39,6 +39,7 @@
 - 🧬 **Generated from UniFi's official specs.** Each API tool is built from the OpenAPI specs UniFi publishes on developer.ui.com, so names, parameters and request bodies match the API exactly, and a new API version is a regenerate, not a rewrite. A weekly job checks developer.ui.com and opens an issue when UniFi ships a new version or changes a spec in place.
 - 🌐 **Covers the whole Network API.** One tool for each of the 79 operations in the UniFi Network API v11.1.61: devices, clients, networks, Wi-Fi, firewall zones and policies, ACL rules, DNS policies, traffic matching lists, hotspot vouchers and guests, switching, VPN and WAN.
 - ☁️ **Works from anywhere.** Every call goes to `api.ui.com` with your API key and reaches the console through UniFi's cloud connector. The server finds your console and site by itself, and `unifi_health` says what your key can reach and when it expires.
+- 🏠 **Or straight to the console.** Set `UNIFI_LOCAL_URL` and the Network, Protect and InnerSpace tools talk to the console on your LAN, at the local address UniFi's specs list, with a key made on the console and its certificate pinned. It keeps working when the internet or UniFi's cloud doesn't. See [Local mode](#local-mode).
 - 🛰️ **Sees your whole account.** 10 Site Manager tools list your consoles, sites and devices, ISP metrics, and SD-WAN configs.
 - 🔎 **Has shortcuts for common questions.** `get_site_status` sums up a site in one call, `search_site` finds a client or device by name, MAC or IP, `audit_network` reviews security against a tier (Essentials, Recommended or Hardened), `describe_operation` returns the exact request schema before a create or update, and `preview_change` diffs a planned update against the object as it is now.
 - 🔌 **Spots physical problems.** `port_report` flags copper ports that linked at 100 or 10 Mbps although they're rated for a gigabit or more, which is usually a bad cable or jack, and PoE ports that can't give a device all the power it asks for. A link that a UniFi device behind the switch can't run any faster, like a USP PDU Pro's 100 Mbps management port, is listed as expected instead. `clients_by_device` shows which access point or switch each client connects through, busiest first, and which access points have no clients.
@@ -267,6 +268,23 @@ UNIFI_MCP_TRANSPORT=http UNIFI_MCP_AUTH_TOKEN="$(openssl rand -hex 32)" uvx unif
 - **It listens on 127.0.0.1** unless `UNIFI_MCP_HOST` says otherwise (`UNIFI_MCP_PORT` sets the port). It's plain HTTP: to reach it from elsewhere, use a private network such as Tailscale or WireGuard, or a TLS reverse proxy, never the open internet.
 - **Host headers are checked** against localhost and the listening address; add names with `UNIFI_MCP_ALLOWED_HOSTS`, e.g. `unifi.tailnet.ts.net:*`.
 - **Anyone with the token can use every loaded tool,** so keep read-only on unless you need writes, and rotate the token like a password.
+
+<a id="local-mode"></a>
+
+### Local mode: straight to the console
+
+The same API runs on the console itself; UniFi's specs list it as the "Local Console" server. Local mode uses it instead of the cloud connector:
+
+```bash
+UNIFI_LOCAL_URL=https://192.168.1.1          # the console's address, https only
+UNIFI_API_KEY=key_made_on_the_console          # UniFi Network > Settings > Control Plane > Integrations
+UNIFI_LOCAL_CERT_SHA256=AB:CD:...              # the console's certificate, pinned (see below)
+```
+
+- **Use a key made on the console.** A key from unifi.ui.com doesn't work locally, and a local key doesn't work in the cloud.
+- **Pin the certificate.** Consoles use a self-signed certificate, so the system's CAs reject it. Read its fingerprint once, from a machine on the same network: `openssl s_client -connect 192.168.1.1:443 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256`. If the console has a certificate from a CA you trust, set `UNIFI_LOCAL_CA_BUNDLE` to that CA's file instead. `UNIFI_LOCAL_VERIFY_TLS=false` skips the check, which lets anything on the path read the key; the server warns at startup.
+- **What you lose:** Site Manager (`cloud_*`) and Mobility live at api.ui.com, so they aren't loaded, and neither is the `check_api_key` playbook. Everything else works the same, read-only by default.
+- **What you gain:** no dependency on UniFi's cloud or your internet link, lower latency, and API traffic that stays on your LAN.
 
 <a id="safety"></a>
 

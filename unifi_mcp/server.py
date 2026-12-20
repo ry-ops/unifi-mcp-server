@@ -26,7 +26,9 @@ from unifi_mcp.tools import FUNCTIONS, OPERATIONS
 from unifi_mcp import paths
 
 # Sent to the MCP client when it connects; most clients show it to the AI. Keep it short: it's read every session.
-INSTRUCTIONS = """UniFi network tools, reaching the console through UniFi's cloud connector.
+INSTRUCTIONS = """UniFi network tools, reaching the console """ + {
+    "cloud": "through UniFi's cloud connector.", "local": "directly on the local network (local mode: no Site Manager tools).",
+    "demo": "of a made-up demo network (UNIFI_DEMO): nothing is real and nothing can change."}[uc.MODE] + """
 - Read-only by default: tools that change the network exist only when the user sets UNIFI_READ_ONLY=false. unifi_health says which mode is on.
 - Wi-Fi passphrases and guest passwords show as [REDACTED]. Leave [REDACTED] in place in update_wifi_broadcast to keep the current password.
 - Before a create or update, call describe_operation for the exact body; update_* tools replace the whole object.
@@ -50,6 +52,8 @@ LEAN = {
 
 def _in_profile(op: Dict[str, Any]) -> bool:
     """Whether the profile includes a tool, before read-only mode is applied."""
+    if uc.LOCAL and op["api"] in uc.CLOUD_ONLY_APIS:
+        return False
     if op["optional"]:
         return op["api"] in uc.APIS
     return uc.PROFILE != "lean" or op["name"] in LEAN
@@ -193,7 +197,13 @@ def key_access(now: Optional[datetime] = None) -> Dict[str, Any]:
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
 def unifi_health() -> Dict[str, Any]:
     """Check the API key (type, expiry, what it can reach), the console, the Network application and the default site."""
-    out: Dict[str, Any] = {"cloud_base": uc.CLOUD_BASE, "read_only": uc.READ_ONLY, "profile": uc.PROFILE}
+    out: Dict[str, Any] = {"mode": uc.MODE, "read_only": uc.READ_ONLY, "profile": uc.PROFILE}
+    if uc.LOCAL:
+        out["console_url"] = uc.LOCAL_URL
+        out["tls"] = ("pinned certificate" if uc.LOCAL_CERT_SHA256 else "CA bundle" if uc.LOCAL_CA_BUNDLE
+                      else "system CAs" if uc.LOCAL_VERIFY_TLS else "NOT VERIFIED (UNIFI_LOCAL_VERIFY_TLS=false)")
+    else:
+        out["cloud_base"] = uc.CLOUD_BASE
     if uc.DEMO:
         out["demo"] = ("UNIFI_DEMO=true: every answer comes from a made-up home network, not your UniFi account. "
                        "Nothing is sent anywhere and nothing can be changed. Unset UNIFI_DEMO and add an API key for your own network.")
@@ -203,12 +213,15 @@ def unifi_health() -> Dict[str, Any]:
     if uc.READ_ONLY and not uc.DEMO:
         out["read_only_note"] = ("Read-only mode (the default): tools that change the network aren't registered. "
                                  "Set UNIFI_READ_ONLY=false and restart the server to allow changes.")
-    access = key_access()
+    access = {} if uc.LOCAL else key_access()  # whoami is a Site Manager call
     if access:
         out["api_key"] = access
+    elif uc.LOCAL:
+        out["api_key"] = {"source": uc.KEY_SOURCE}
     try:
-        out["consoles"] = uc.list_consoles()
-        out["console_id"] = uc.console_id()
+        if not uc.LOCAL:
+            out["consoles"] = uc.list_consoles()
+            out["console_id"] = uc.console_id()
         out["network_application"] = uc.network_call("GET", "/v1/info")
         out["default_site_id"] = uc.default_site_id()
         out["ok"] = True
@@ -569,11 +582,15 @@ for _tool in mcp._tool_manager.list_tools():
     _tool.parameters = _strip_titles(_tool.parameters)
 
 def main() -> None:
-    uc.log(f"UniFi MCP (cloud) -> {uc.CLOUD_BASE}; {api_tool_count} API tools"
+    target = {"cloud": uc.CLOUD_BASE, "local": uc.LOCAL_URL, "demo": "a made-up network (UNIFI_DEMO)"}[uc.MODE]
+    uc.log(f"UniFi MCP ({uc.MODE}) -> {target}; {api_tool_count} API tools"
            + (f" including {', '.join(uc.APP_NAME[a] for a in sorted(uc.APIS))}" if uc.APIS else "")
            + (" (read-only mode, the default; set UNIFI_READ_ONLY=false to allow changes)" if uc.READ_ONLY
               else " (UNIFI_READ_ONLY=false: tools that change the network are on)"))
-    if not uc.UNIFI_API_KEY:
+    if uc.LOCAL and not (uc.LOCAL_CERT_SHA256 or uc.LOCAL_CA_BUNDLE) and not uc.LOCAL_VERIFY_TLS:
+        uc.log("UNIFI_LOCAL_VERIFY_TLS=false: the console's certificate isn't checked, so anything on the path can read "
+               "the API key. Pin it with UNIFI_LOCAL_CERT_SHA256 instead.")
+    if not uc.UNIFI_API_KEY and not uc.DEMO:
         uc.log(f"No API key: set UNIFI_API_KEY or UNIFI_API_KEY_COMMAND (environment, or {paths.env_file()}); "
                "every call will fail until one is set.")
     if http_transport.transport() == "http":
