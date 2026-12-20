@@ -44,6 +44,18 @@ SKILLS = {
     "audit_network": ("audit-network",
         "Review a UniFi network's security against a tier (Essentials, Recommended or Hardened) and explain each gap "
         "and its fix, changing nothing. Use when the user asks for a security review, audit or hardening advice."),
+    "report_internet_outages": ("report-internet-outages",
+        "Report on a UniFi site's internet connection: downtime, packet loss and latency from ISP metrics, grouped into "
+        "incidents with a timeline. Use when the user asks if the internet went down, was slow, or for proof for the ISP."),
+    "whats_new": ("whats-new",
+        "Show what is new on a UniFi network: devices waiting for adoption, recently adopted devices, clients that "
+        "joined today. Use when the user asks what's new, what joined, or about an unknown device."),
+    "monthly_review": ("monthly-review",
+        "Monthly UniFi review: firmware, security audit gaps, stale or unlogged firewall rules, VPNs, vouchers, API key "
+        "expiry and internet outages, as one action list. Use for a routine check-up or monthly maintenance."),
+    "troubleshoot_camera": ("troubleshoot-camera",
+        "Find out why a UniFi Protect camera is offline or unreliable: its switch port, PoE power, cable or access "
+        "point, then a snapshot. Use when a camera is down or flaky. Needs UNIFI_APIS=protect (or the angry profile)."),
     "check_cameras": ("check-cameras",
         "List UniFi Protect cameras and their state, then a snapshot of the one asked about. Use for camera questions. "
         "Needs UNIFI_APIS=protect (or the angry profile) and a console running Protect."),
