@@ -1153,6 +1153,26 @@ class LaterItemsTest(unittest.TestCase):
         with mock.patch.object(uc.sys, "platform", "darwin"), mock.patch.object(uc.subprocess, "run", return_value=missing):
             self.assertEqual(uc.keychain_key(), "")
 
+    def test_key_from_a_password_manager_command(self):
+        ok = subprocess.CompletedProcess([], 0, stdout="\npm-key\nignored\n", stderr="")
+        with mock.patch.dict(os.environ, {"UNIFI_API_KEY_COMMAND": "op read 'op://Home Lab/unifi/credential'"}), \
+                mock.patch.object(uc.subprocess, "run", return_value=ok) as run:
+            self.assertEqual(uc.command_key(), "pm-key")
+        self.assertEqual(run.call_args.args[0], ["op", "read", "op://Home Lab/unifi/credential"])  # no shell
+        with mock.patch.dict(os.environ, {"UNIFI_API_KEY_COMMAND": ""}), mock.patch.object(uc.subprocess, "run") as run:
+            self.assertEqual(uc.command_key(), "")
+            run.assert_not_called()
+        failed = subprocess.CompletedProcess([], 1, stdout="", stderr="vault is locked")
+        empty = subprocess.CompletedProcess([], 0, stdout="  \n", stderr="")
+        with mock.patch.dict(os.environ, {"UNIFI_API_KEY_COMMAND": "op read x"}):
+            for result, message in ((failed, "exited with 1: vault is locked"), (empty, "printed nothing"),
+                                    (subprocess.TimeoutExpired("op", 60), "didn't finish in 60 s"),
+                                    (FileNotFoundError("op"), "couldn't run")):
+                kw = {"side_effect": result} if isinstance(result, BaseException) else {"return_value": result}
+                with mock.patch.object(uc.subprocess, "run", **kw):
+                    with self.assertRaisesRegex(uc.UniFiConfigError, message):
+                        uc.command_key()
+
     def test_version_check_finds_newer_specs(self):
         sys.path.insert(0, str(ROOT))
         from scripts import check_api_versions as cv

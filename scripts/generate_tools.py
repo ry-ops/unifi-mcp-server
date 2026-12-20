@@ -109,7 +109,7 @@ def docs_base(entry: dict) -> str:
 
 # Core API tools (Network and Site Manager) not yet run against a real console; the README says so. Empty it after
 # a live test.
-NOT_LIVE_TESTED = {"cloud_get_api_key_access"}
+NOT_LIVE_TESTED: set = set()
 
 # POSTs that only read data
 READ_ONLY_POSTS = {"queryISPMetrics"}

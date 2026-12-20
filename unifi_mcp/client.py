@@ -9,7 +9,7 @@
 from typing import Any, Dict, List, Optional
 from pathlib import Path
 from urllib.parse import quote
-import os, sys, re, subprocess, time, requests
+import os, sys, re, shlex, subprocess, time, requests
 
 # ========= Load Environment Variables from secrets.env =========
 def log(msg: str) -> None:
@@ -76,12 +76,38 @@ def env_int(name: str, default: int, low: int, high: int) -> int:
         raise UniFiConfigError(f"{name} must be between {low} and {high}, got {value}")
     return value
 
+def command_key() -> str:
+    """The API key printed by UNIFI_API_KEY_COMMAND, e.g. a password manager's CLI:
+    UNIFI_API_KEY_COMMAND=op read op://Homelab/unifi-mcp/credential
+    Run once at startup, without a shell (wrap it in sh -c for pipes); the first line of its output is the key.
+    So each machine keeps only the command, and the key lives in one place."""
+    command = os.getenv("UNIFI_API_KEY_COMMAND", "").strip()
+    if not command:
+        return ""
+    timeout = env_int("UNIFI_API_KEY_COMMAND_TIMEOUT_S", 60, 1, 600)  # long enough to approve a Touch ID or unlock prompt
+    try:
+        r = subprocess.run(shlex.split(command), capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        raise UniFiConfigError(f"UNIFI_API_KEY_COMMAND didn't finish in {timeout} s (UNIFI_API_KEY_COMMAND_TIMEOUT_S); "
+                               "is the password manager locked or waiting for approval?")
+    except (OSError, ValueError) as e:
+        raise UniFiConfigError(f"UNIFI_API_KEY_COMMAND couldn't run: {e}")
+    if r.returncode != 0:
+        raise UniFiConfigError(f"UNIFI_API_KEY_COMMAND exited with {r.returncode}: {(r.stderr or '').strip()[:200]}")
+    key = next((line.strip() for line in r.stdout.splitlines() if line.strip()), "")
+    if not key:
+        raise UniFiConfigError("UNIFI_API_KEY_COMMAND printed nothing; it should print the API key")
+    return key
+
 # ========= Configuration =========
 CLOUD_BASE        = "https://api.ui.com"
+# The key, first found wins: UNIFI_API_KEY (environment, then secrets.env), UNIFI_API_KEY_COMMAND, the macOS Keychain
 _ENV_KEY          = os.getenv("UNIFI_API_KEY", "").strip()
-UNIFI_API_KEY     = _ENV_KEY or keychain_key()
+_CMD_KEY          = "" if _ENV_KEY else command_key()
+UNIFI_API_KEY     = _ENV_KEY or _CMD_KEY or keychain_key()
 # Where the key came from, so a 401 can say which one to replace (never the key itself)
-KEY_SOURCE        = "UNIFI_API_KEY (environment or secrets.env)" if _ENV_KEY else "macOS Keychain" if UNIFI_API_KEY else "none"
+KEY_SOURCE        = ("UNIFI_API_KEY (environment or secrets.env)" if _ENV_KEY else "UNIFI_API_KEY_COMMAND" if _CMD_KEY
+                     else "macOS Keychain" if UNIFI_API_KEY else "none")
 UNIFI_CONSOLE_ID  = os.getenv("UNIFI_CONSOLE_ID", "").strip()
 UNIFI_SITE_ID     = os.getenv("UNIFI_SITE_ID", "").strip()
 # Read-only unless the user turns writes on (3.0.0): a missing setting must never mean "may change the network"

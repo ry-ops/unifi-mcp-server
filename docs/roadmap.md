@@ -202,7 +202,9 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 - [x] Full scope check: developer.ui.com lists 5 APIs (Network, Site Manager, Protect, InnerSpace, Mobility); all 5 are bundled, every operation has a tool, and every bundled spec matches what's published
 - [x] `unifi_health` adds `api_key`: type, expiry, app scopes, reach per surface, and warnings for an app in `UNIFI_APIS` the key can't reach or a key that expires within 14 days. A 401 from api.ui.com says where the key came from and how to replace it
 - [x] `clients_by_device`: clients grouped by AP or switch, busiest first, APs with none; `port_report`: up/down per device, RJ45 links below 1 Gbps on gigabit-rated ports, PoE in `LIMITED` state
-- [ ] Live test of the 3.9.0 helpers. The review console's key returned 401 on December 20, 2026; everything was checked offline only
+- [x] `UNIFI_API_KEY_COMMAND`: the key from any password manager's CLI at startup (no shell, first line of output, `UNIFI_API_KEY_COMMAND_TIMEOUT_S` for unlock prompts); order is `UNIFI_API_KEY`, then the command, then the Keychain. For running the server on several machines without copying the key
+- [x] Live test, read-only, December 20, 2026, against the review console (UDM Pro, Network 11.1.61, 9 devices, 29 clients) with an ORG key: `cloud_get_api_key_access` (no expiry, Site Manager read-only, connector with writes, no Mobility grant), `unifi_health` with the new `api_key` section, `clients_by_device`, `port_report` (found one RJ45 port on the 24-port switch linked at 100 Mbps on a 1 Gbps port), `get_site_status`, `search_site`, `audit_network`, `plan_network_setup`, `preview_change`, and the key from `UNIFI_API_KEY_COMMAND`
+- [ ] `whoami` reports `appScope: []` and connector reach for an ORG key, yet InnerSpace still answers 403: reach isn't a promise per application, so `unifi_health` warns only on what `whoami` denies
 
 ## ✅ 2.2.0: Network API v11.0.97 (done)
 
