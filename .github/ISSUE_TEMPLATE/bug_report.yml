@@ -10,7 +10,7 @@ body:
     attributes:
       label: Version
       description: From unifi_health, `pip show unifi-cloud-mcp`, or the git commit.
-      placeholder: "3.10.0"
+      placeholder: "3.11.0"
     validations:
       required: true
   - type: dropdown

@@ -3,7 +3,7 @@
   "name": "io.github.ry-ops/unifi-mcp-server",
   "title": "UniFi (cloud)",
   "description": "UniFi Network, Site Manager and Protect APIs as tools via api.ui.com. Read-only by default.",
-  "version": "3.10.0",
+  "version": "3.11.0",
   "websiteUrl": "https://ry-ops.github.io/unifi-mcp-server/",
   "repository": {
     "url": "https://github.com/ry-ops/unifi-mcp-server",
@@ -13,7 +13,7 @@
     {
       "registryType": "pypi",
       "identifier": "unifi-cloud-mcp",
-      "version": "3.10.0",
+      "version": "3.11.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
