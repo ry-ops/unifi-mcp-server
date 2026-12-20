@@ -1,15 +1,77 @@
+[build-system]
+requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme>=24.1"]
+build-backend = "hatchling.build"
+
 [project]
-name = "unifi-mcp-server"
-version = "3.9.1"
+# The PyPI name. The GitHub repo stays ry-ops/unifi-mcp-server; `unifi-mcp-server` on PyPI is another project.
+name = "unifi-cloud-mcp"
+version = "3.10.0"
 description = "MCP server for UniFi: every Network, Site Manager, Protect, InnerSpace and Mobility API call as a tool for AI agents, through api.ui.com. Read-only by default."
-readme = "README.md"
+dynamic = ["readme"]
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Ryan Dahlberg (ry-ops)" }]
+keywords = ["unifi", "ubiquiti", "mcp", "model-context-protocol", "mcp-server", "claude", "ai-agents",
+            "unifi-network", "unifi-protect", "network-automation", "homelab", "api.ui.com"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: System Administrators",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: System :: Networking",
+    "Topic :: System :: Systems Administration",
+]
 dependencies = [
     "mcp[cli]>=1.30.0,<2",
     "pydantic>=2.11",
     "requests>=2.33.0",
     "websockets>=15,<17",
 ]
+
+[project.scripts]
+unifi-cloud-mcp = "unifi_mcp.server:main"
+
+[project.urls]
+Homepage = "https://ry-ops.github.io/unifi-mcp-server/"
+Repository = "https://github.com/ry-ops/unifi-mcp-server"
+Documentation = "https://ry-ops.github.io/unifi-mcp-server/"
+Tools = "https://ry-ops.github.io/unifi-mcp-server/tools/"
+Changelog = "https://github.com/ry-ops/unifi-mcp-server/blob/main/CHANGELOG.md"
+Issues = "https://github.com/ry-ops/unifi-mcp-server/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["unifi_mcp"]
+
+[tool.hatch.build.targets.wheel.force-include]
+# describe_operation and the filter help read the specs at run time
+"specs" = "unifi_mcp/specs"
+
+[tool.hatch.build.targets.sdist]
+include = ["unifi_mcp", "specs", "main.py", "README.md", "LICENSE", "CHANGELOG.md", "secrets.env.example"]
+
+# PyPI shows the README; make its relative links and images absolute there. GitHub keeps the relative ones.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'src="(?!https?:)([^"]+)"'
+replacement = 'src="https://raw.githubusercontent.com/ry-ops/unifi-mcp-server/main/\1"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?:|#|mailto:)([^)]+)\)'
+replacement = '](https://github.com/ry-ops/unifi-mcp-server/blob/main/\1)'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'href="#([^"]+)"'
+replacement = 'href="https://github.com/ry-ops/unifi-mcp-server#\1"'
 
 [tool.uv]
 # Minimum versions for indirect dependencies, kept for security fixes.

@@ -1,0 +1,35 @@
+name: Bug report
+description: A tool, playbook or setup step that doesn't work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Never paste a real API key, Wi-Fi password or console ID. For security problems, use the private report form under the Security tab instead."
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From unifi_health, `pip show unifi-cloud-mcp`, or the git commit.
+      placeholder: "3.10.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options: ["uvx / pip (unifi-cloud-mcp)", "Claude Code plugin", "git checkout (uv run python main.py)", "HTTP transport", "Other"]
+    validations:
+      required: true
+  - type: input
+    id: settings
+    attributes:
+      label: Settings
+      description: UNIFI_PROFILE, UNIFI_READ_ONLY, UNIFI_APIS, and your console model and Network version if you know them.
+      placeholder: "mean, read-only, UDM Pro, Network 11.1.61"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The tool or playbook, what you asked, what you expected, and what you got (the error message helps most).
+    validations:
+      required: true

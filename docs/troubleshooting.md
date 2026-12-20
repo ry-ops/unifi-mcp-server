@@ -117,13 +117,23 @@ A create has no current password to keep, so it needs the real value. On an upda
 Run the server by hand and read stderr:
 
 ```bash
-uv run --directory /path/to/unifi-mcp-server python main.py
+uvx unifi-cloud-mcp                                            # installed from PyPI
+uv run --directory /path/to/unifi-mcp-server python main.py    # from a checkout
 ```
 
 The server writes its logs to **stderr** and nothing to stdout, because stdout carries the MCP protocol. Before 2.0, startup messages with emoji went to stdout; that broke the protocol and crashed on Windows consoles using code page cp1252 ([#39](https://github.com/ry-ops/unifi-mcp-server/issues/39)).
 
 ### The server can't find `secrets.env`
-It reads `secrets.env` from the folder `main.py` is in, wherever the client starts it. Environment variables set by the client win over the file.
+It reads the file named by `UNIFI_ENV_FILE` if that's set. Otherwise, run from a checkout, it reads `secrets.env` in the checkout, wherever the client starts it; installed with `uvx` or `pip`, it reads `~/.config/unifi-mcp/secrets.env` (or `$XDG_CONFIG_HOME/unifi-mcp/secrets.env`). The startup log and a missing-key error name the file it looked for. Environment variables set by the client win over the file.
+
+### Some tools are missing
+`unifi_health` shows the `profile` and `read_only` in use. `lean` keeps only the essentials; `UNIFI_PROFILE=mean` loads every Network and Site Manager call, and `angry` adds Protect, InnerSpace and Mobility. Tools that change the network need `UNIFI_READ_ONLY=false` in every profile. A playbook only appears when the profile has every tool it names.
+
+### The Claude Code plugin doesn't start
+The plugin runs `uvx unifi-cloud-mcp@latest`, so `uv` must be on your `PATH`. Run `/mcp` in Claude Code to see the server's status and its stderr. To change the key, profile or read-only setting, run `/plugin`, choose the plugin and configure it again.
+
+### HTTP transport: 401 or 421
+A **401** means the request had no `Authorization: Bearer <token>` header, or the wrong token. A **421** means the Host header isn't allowed: the server accepts localhost and its listening address; add the name clients use, such as a Tailscale name, with `UNIFI_MCP_ALLOWED_HOSTS=name:*`. The server won't start at all without `UNIFI_MCP_AUTH_TOKEN` of 32+ characters.
 
 ### What the API can't reach
 The UniFi Network API (v11.1.61) has no endpoint for these, so no tool can read or change them. Use the UniFi app or the console's web UI:

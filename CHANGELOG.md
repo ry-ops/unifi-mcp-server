@@ -1,0 +1,115 @@
+# Changelog
+
+All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Full notes for each version are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
+
+## [Unreleased]
+
+## [3.10.0] - 2026-12-20
+
+### Added
+- **One-command install.** Published to PyPI as `unifi-cloud-mcp`: `uvx unifi-cloud-mcp`. The specs ship inside the package; settings come from the environment or `~/.config/unifi-mcp/secrets.env`.
+- **Claude Code plugin.** `/plugin marketplace add ry-ops/unifi-mcp-server`, then `/plugin install unifi-cloud@ry-ops`. It asks for the API key (stored in Claude Code's credential store) or a command that prints it, a profile, and read-only mode, and ships the playbooks as skills.
+- **Profiles:** `UNIFI_PROFILE=lean` (the essentials, about 26 tools, small context), `mean` (every Network and Site Manager tool, the default) or `angry` (every API, Protect, InnerSpace and Mobility included). Writes stay off until `UNIFI_READ_ONLY=false`.
+- **Playbooks:** `troubleshoot_client`, `find_physical_problems` and `check_api_key`; `check_unifi_health` passes on key warnings. A playbook loads only when its profile has every tool it names.
+- **HTTP transport.** `UNIFI_MCP_TRANSPORT=http` serves MCP at `/mcp` for clients on other machines. It needs `UNIFI_MCP_AUTH_TOKEN` (32+ characters), checks Host headers, and listens on 127.0.0.1 unless told otherwise.
+- MCP Registry entry (`server.json`, `io.github.ry-ops/unifi-mcp-server`) and a release workflow that publishes to PyPI and the registry from a tag.
+- CONTRIBUTING, Code of Conduct, SECURITY policy, issue and pull request templates, and this changelog.
+
+### Changed
+- The server moved into the package (`unifi_mcp/server.py`); `main.py` still runs it from a checkout, so existing MCP client configs keep working.
+- An unexpanded `${...}` placeholder in a `UNIFI_*` setting counts as unset, and so does an empty API key or key command.
+- LICENSE is the plain MIT text, so GitHub detects it.
+
+## [3.9.1] - 2026-12-20
+
+Not published on its own; included in 3.10.0.
+
+### Fixed
+- `port_report` no longer flags a link as a likely bad cable when a UniFi device behind the switch tops out at that speed (a USP PDU Pro's 100 Mbps port); it lists it under `expected_slow_links`.
+
+## [3.9.0] - 2026-12-20
+
+### Added
+- Protect API v7.4.119, and Site Manager's `GET /v1/whoami` as `cloud_get_api_key_access`.
+- `unifi_health` shows the key's type, expiry, scopes and reach, with warnings.
+- `clients_by_device` and `port_report`.
+- `UNIFI_API_KEY_COMMAND`: the key from any password manager's CLI.
+- The weekly check also catches specs UniFi changes without a new version.
+
+## [3.8.0] - 2026-12-05
+
+Includes 3.4.0 through 3.7.0.
+
+### Added
+- `plan_network_setup`, `apply_network_setup` and `undo_network_setup`: create-only setup by tier, with undo.
+- UniFi Protect (`UNIFI_APIS=protect`), InnerSpace and Mobility, opt-in.
+- `preview_change`, the API key from the macOS Keychain, and a weekly check for new UniFi API versions.
+
+## [3.3.0] - 2026-12-05
+
+Includes 3.2.0.
+
+### Added
+- `audit_network` reviews against a tier: Essentials, Recommended or Hardened; findings can be accepted on purpose.
+- Restarts and power-cycles show what they'd take down first; dependency CVE scan in CI.
+
+## [3.1.0] - 2026-12-05
+
+### Added
+- `audit_network`, a read-only security review, and a playbook of the same name.
+
+## [3.0.1] - 2026-12-05
+
+### Security
+- Wi-Fi passphrases, pre-shared keys and guest passwords come back as `[REDACTED]` in every tool result. Earlier versions returned Wi-Fi passphrases in plain text.
+
+## [3.0.0] - 2026-12-05
+
+### Changed
+- **Breaking:** read-only by default. Set `UNIFI_READ_ONLY=false` to use tools that change your network.
+- Risky creates (firewall policies, networks, Wi-Fi, adoption) are marked destructive.
+
+## [2.3.1] - 2026-12-05
+
+### Changed
+- A sturdier client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, smaller tool descriptions.
+
+## [2.3.0] - 2026-12-05
+
+### Added
+- UniFi Network API v11.1.61: 6 hotspot guest tools, firewall policies that match source traffic by domain.
+
+## [2.2.0] - 2026-11-21
+
+### Changed
+- UniFi Network API v11.0.97.
+
+## [2.1.0] - 2026-10-10
+
+### Changed
+- Every tool run against a real console; a leaner project.
+
+## [2.0.0] - 2026-10-09
+
+### Changed
+- Rebuilt as a cloud-only server covering every call in the UniFi Network API.
+
+## [1.0.0.1] - 2026-02-03
+
+- Initial release.
+
+[Unreleased]: https://github.com/ry-ops/unifi-mcp-server/compare/v3.10.0...HEAD
+[3.10.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.10.0
+[3.9.1]: https://github.com/ry-ops/unifi-mcp-server/compare/v3.9.0...v3.10.0
+[3.9.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.9.0
+[3.8.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.8.0
+[3.3.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.3.0
+[3.1.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.1.0
+[3.0.1]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.0.1
+[3.0.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.0.0
+[2.3.1]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v2.3.1
+[2.3.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v2.3.0
+[2.2.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v2.2.0
+[2.1.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v2.1.0
+[2.0.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v2.0.0
+[1.0.0.1]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v1.0.0.1

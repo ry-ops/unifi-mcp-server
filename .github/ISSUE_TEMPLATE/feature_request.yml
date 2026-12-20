@@ -1,0 +1,22 @@
+name: Idea or feature request
+description: A question you'd like to ask your network, a playbook, or a setting
+labels: [enhancement]
+body:
+  - type: textarea
+    id: ask
+    attributes:
+      label: What would you like to ask or do?
+      description: In your own words, e.g. "Which access point does my TV use, and why is it slow?"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: What you do today instead, and what goes wrong.
+  - type: checkboxes
+    id: api
+    attributes:
+      label: Checks
+      options:
+        - label: I looked at the API's limits in the README (some settings, like port VLANs or DHCP reservations, aren't in UniFi's cloud API).

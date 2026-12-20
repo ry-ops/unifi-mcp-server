@@ -101,7 +101,7 @@ With `UNIFI_READ_ONLY=false`, `apply_network_setup` runs a plan:
 3. Steps run in order (zones, networks, policies, Wi-Fi). Each Wi-Fi passphrase is generated on the server and never returned; read it in the UniFi app. Wi-Fi is created **turned off**: turn it on when you're ready to move devices.
 4. The result has a `run_id`. `undo_network_setup` with that `run_id` deletes exactly what the run created, newest first, and leaves alone anything renamed since. If a step fails, the run stops there and the error gives the `run_id` to undo what was made.
 
-Runs are recorded in `setup-runs.json` next to `main.py` (git-ignored), so undo works across restarts.
+Runs are recorded in `setup-runs.json` (in a checkout, next to `main.py`, git-ignored; installed with `uvx` or `pip`, in `~/.local/state/unifi-mcp/`), so undo works across restarts.
 
 ## Filter cheat sheet
 

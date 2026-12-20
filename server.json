@@ -1,0 +1,68 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ry-ops/unifi-mcp-server",
+  "title": "UniFi (cloud)",
+  "description": "UniFi Network, Site Manager and Protect APIs as tools via api.ui.com. Read-only by default.",
+  "version": "3.10.0",
+  "websiteUrl": "https://ry-ops.github.io/unifi-mcp-server/",
+  "repository": {
+    "url": "https://github.com/ry-ops/unifi-mcp-server",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "unifi-cloud-mcp",
+      "version": "3.10.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "UNIFI_API_KEY",
+          "description": "API key from unifi.ui.com > Settings > API Keys (or set UNIFI_API_KEY_COMMAND)",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "UNIFI_API_KEY_COMMAND",
+          "description": "Command that prints the API key, e.g. a password manager CLI",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "UNIFI_PROFILE",
+          "description": "lean (essentials), mean (all Network and Site Manager tools) or angry (every API)",
+          "isRequired": false,
+          "format": "string",
+          "default": "mean",
+          "choices": [
+            "lean",
+            "mean",
+            "angry"
+          ]
+        },
+        {
+          "name": "UNIFI_READ_ONLY",
+          "description": "true loads only tools that can't change the network; false turns writes on",
+          "isRequired": false,
+          "format": "boolean",
+          "default": "true",
+          "choices": [
+            "true",
+            "false"
+          ]
+        },
+        {
+          "name": "UNIFI_APIS",
+          "description": "Optional APIs to add: protect, innerspace, mobility (comma-separated)",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

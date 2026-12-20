@@ -1,0 +1,122 @@
+name: Release
+
+# On a version tag (v3.10.0): build the package, test it, publish it to PyPI as unifi-cloud-mcp (trusted
+# publishing: no token is stored), then publish server.json to the official MCP Registry (GitHub OIDC).
+# The tag, pyproject.toml, server.json and plugin/.claude-plugin/plugin.json must all carry the same version.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Versions agree
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
+          echo "pyproject: $v"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$v" ]; then
+            echo "tag ${GITHUB_REF_NAME} doesn't match pyproject version $v"; exit 1
+          fi
+          python3 - "$v" <<'EOF'
+          import json, sys
+          v = sys.argv[1]
+          server = json.load(open("server.json"))
+          plugin = json.load(open("plugin/.claude-plugin/plugin.json"))
+          assert server["version"] == v and server["packages"][0]["version"] == v, "server.json version"
+          assert plugin["version"] == v, "plugin.json version"
+          EOF
+
+      - name: Tests
+        run: uv run python -m unittest discover -s tests
+
+      - name: Build
+        run: uv build
+
+      - name: Check the wheel works installed (specs bundled, server loads)
+        run: |
+          cd "$RUNNER_TEMP"
+          UNIFI_KEYCHAIN=false UNIFI_API_KEY=test uv run --isolated --no-project --with "$GITHUB_WORKSPACE"/dist/*.whl python -I -c "
+          from unifi_mcp import paths, server
+          from unifi_mcp.tools import OPERATIONS
+          specs = {o['spec'] for o in OPERATIONS}
+          assert paths.CHECKOUT is None, 'ran from the checkout, not the wheel'
+          assert all(paths.spec(s).is_relative_to(paths.PACKAGE) for s in specs), 'a spec is missing from the wheel'
+          print('wheel ok:', len(OPERATIONS), 'operations,', len(specs), 'specs')"
+
+      - name: Keep the distributions
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dist
+          path: dist/
+
+  pypi:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/unifi-cloud-mcp
+    permissions:
+      id-token: write # trusted publishing
+    steps:
+      - name: Get the distributions
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  mcp-registry:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # GitHub OIDC login to the MCP Registry
+      contents: read
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.41
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Wait for the PyPI release
+        timeout-minutes: 10
+        run: |
+          v=$(python3 -c "import json; print(json.load(open('server.json'))['packages'][0]['version'])")
+          until curl -sf "https://pypi.org/pypi/unifi-cloud-mcp/$v/json" >/dev/null; do sleep 15; done
+
+      - name: Log in to the MCP Registry
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish server.json
+        run: ./mcp-publisher publish

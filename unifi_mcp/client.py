@@ -11,13 +11,27 @@ from pathlib import Path
 from urllib.parse import quote
 import os, sys, re, shlex, subprocess, time, requests
 
+from unifi_mcp import paths
+
 # ========= Load Environment Variables from secrets.env =========
 def log(msg: str) -> None:
     # stdout is the MCP stdio channel, so all logging goes to stderr
     print(msg, file=sys.stderr)
 
-def load_env_file(env_file: Path = Path(__file__).resolve().parent.parent / "secrets.env") -> None:
-    """Load KEY=VALUE lines from secrets.env at the repo root. Real env vars win."""
+BLANK_MEANS_UNSET = ("UNIFI_API_KEY", "UNIFI_API_KEY_COMMAND")
+
+def clear_blank_settings() -> None:
+    """Treat an unexpanded ${...} placeholder in any UNIFI_* variable as unset, and an empty API key or key command
+    too: the Claude Code plugin passes "" for a key left blank, and that mustn't hide secrets.env or the Keychain.
+    Other empty settings stay as they are, so an empty UNIFI_READ_ONLY still keeps secrets.env from turning writes on."""
+    for key in [k for k in os.environ if k.startswith("UNIFI_")]:
+        value = os.environ[key].strip()
+        if (value.startswith("${") and value.endswith("}")) or (not value and key in BLANK_MEANS_UNSET):
+            del os.environ[key]
+
+def load_env_file(env_file: Optional[Path] = None) -> None:
+    """Load KEY=VALUE lines from secrets.env (see unifi_mcp/paths.py for where). Real env vars win."""
+    env_file = env_file or paths.env_file()
     if not env_file.exists():
         return
     for line in env_file.read_text(encoding="utf-8").splitlines():
@@ -29,6 +43,7 @@ def load_env_file(env_file: Path = Path(__file__).resolve().parent.parent / "sec
             value = value[1:-1]
         os.environ.setdefault(key, value)
 
+clear_blank_settings()
 load_env_file()
 
 KEYCHAIN_SERVICE = "unifi-mcp-server"
@@ -126,7 +141,16 @@ def env_apis(name: str = "UNIFI_APIS") -> frozenset:
     if unknown:
         raise UniFiConfigError(f"{name}: unknown {', '.join(sorted(unknown))}; choose from {', '.join(OPTIONAL_APIS)}")
     return frozenset(wanted)
-APIS              = env_apis()
+# How many tools to load (3.10.0): lean (the essentials, for small context), mean (all Network and Site Manager
+# tools, the default) or angry (mean plus every optional API). Writes stay off unless UNIFI_READ_ONLY=false.
+PROFILES          = ("lean", "mean", "angry")
+def env_profile(name: str = "UNIFI_PROFILE") -> str:
+    value = os.getenv(name, "").strip().lower() or "mean"  # aNgRy works too
+    if value not in PROFILES:
+        raise UniFiConfigError(f"{name} must be one of {', '.join(PROFILES)}, got {value!r}")
+    return value
+PROFILE           = env_profile()
+APIS              = frozenset(OPTIONAL_APIS) if PROFILE == "angry" else env_apis()
 # Permanently disabling a camera microphone can't be undone, so that tool needs its own opt-in
 ALLOW_MIC_DISABLE = env_bool("UNIFI_PROTECT_ALLOW_MIC_DISABLE", False)
 

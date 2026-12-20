@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "unifi": {
+      "command": "uvx",
+      "args": ["unifi-cloud-mcp@latest"],
+      "env": {
+        "UNIFI_API_KEY": "${user_config.unifi_api_key}",
+        "UNIFI_API_KEY_COMMAND": "${user_config.unifi_api_key_command}",
+        "UNIFI_PROFILE": "${user_config.profile}",
+        "UNIFI_READ_ONLY": "${user_config.read_only}"
+      }
+    }
+  }
+}

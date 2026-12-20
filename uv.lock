@@ -928,9 +928,9 @@ wheels = [
 ]
 
 [[package]]
-name = "unifi-mcp-server"
-version = "3.9.1"
-source = { virtual = "." }
+name = "unifi-cloud-mcp"
+version = "3.10.0"
+source = { editable = "." }
 dependencies = [
     { name = "mcp", extra = ["cli"] },
     { name = "pydantic" },

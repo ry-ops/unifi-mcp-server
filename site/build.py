@@ -341,7 +341,7 @@ def tools() -> list[dict]:
 
 
 def registered(rows: list[dict], read_only: bool = True, apis: frozenset = frozenset(), opt_ins: frozenset = frozenset()) -> list[dict]:
-    """The tools main.py registers for a setting, by the same rule as main._registered. site.js
+    """The tools unifi_mcp/server.py registers for a setting, by the same rule as main._registered. site.js
     applies this rule to the toolbox tiles; tests check it against generate_tools.counts."""
     return [
         r for r in rows
@@ -607,6 +607,10 @@ FAQ = [
     ("Does it work with UniFi Protect?", "Yes, if you turn it on.", ("what", "UniFi Protect too, if you want it")),
     ("Has it been tested on real hardware?", "Yes.", ("what", "Tested on a real console")),
     ("Does it cover the whole UniFi Network API?", "Yes.", ("what", "Covers the whole Network API")),
+    ("Where do the tools come from?", "UniFi's own API specs.", ("what", "Generated from UniFi's official specs")),
+    ("How do I install it?", "In Claude Code, as a plugin; anywhere else, with uvx.", ("install", None)),
+    ("Can I give the AI fewer tools?", "Yes.", ("what", "Lean, mean or aNgRy")),
+    ("Can it troubleshoot one slow device?", "Yes, with a playbook.", ("what", "Playbooks that chain the tools")),
     ("Can it find a bad cable or the busiest access point?", "Yes.", ("what", "Spots physical problems")),
     ("How do I check what my UniFi API key can reach?", "Ask for unifi_health.", ("what", "Works from anywhere")),
     ("Where do I get the API key?", "", ("setup", 1)),
@@ -627,6 +631,8 @@ def faq(readme: str) -> list[tuple[str, str]]:
             a = safe[key]
         elif src == "setup":
             a = items(setup_steps[0][2])[key]
+        elif src == "install":
+            a = " ".join(items(setup_steps[1][2])[:2])
         else:
             a = ci
         out.append((q, f"{lead} {a}".strip()))
@@ -675,8 +681,8 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
     allc = len(rows)
     bold, rest = summary(readme)
     desc = (
-        f"MCP server to ask and manage a UniFi network through api.ui.com: all {c['network']} Network API calls. "
-        "Read-only by default. Wi-Fi passwords stay out of the AI's context."
+        f"UniFi MCP server via api.ui.com: all {c['network']} Network API calls, generated from UniFi's "
+        "official specs and checked weekly. Read-only by default."
     )
     what = bullets(section(readme, "What it does"))
     safety = [(t, d) for t, d in bullets(section(readme, "Safety")) if not t.startswith("`")]
@@ -713,18 +719,20 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
             "description": plain(f"{bold} {rest}"), "url": SITE,
             "applicationCategory": "DeveloperApplication", "applicationSubCategory": "Model Context Protocol server",
             "operatingSystem": "Linux, macOS, Windows", "softwareVersion": ver,
-            "softwareRequirements": "Python 3.12+ with uv; a UniFi console with remote management on, linked to a UniFi account",
+            "softwareRequirements": "uv (or Python 3.12+); a UniFi console with remote management on, linked to a UniFi account",
             "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": True,
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-            "downloadUrl": REPO + "/releases/latest", "installUrl": SITE + "#setup",
+            "downloadUrl": "https://pypi.org/project/unifi-cloud-mcp/", "installUrl": SITE + "#setup",
             "releaseNotes": REPO + "/releases", "isBasedOn": UPSTREAM,
             "softwareHelp": {"@type": "CreativeWork", "url": BLOB + "docs/troubleshooting.md"},
-            "image": SITE + "og.png", "screenshot": SITE + "og.png", "sameAs": [REPO],
+            "image": SITE + "og.png", "screenshot": SITE + "og.png",
+            "sameAs": [REPO, "https://pypi.org/project/unifi-cloud-mcp/"],
             "author": {"@id": ORG_ID}, "publisher": {"@id": ORG_ID},
             "featureList": [f"{t}: {plain(d)}" for t, d in what],
             "keywords": "UniFi, Ubiquiti, UniFi Network API, UniFi Protect, MCP, Model Context Protocol, Claude, "
             "AI assistant, AI agent, homelab, network management, network automation, api.ui.com, Site Manager, "
-            "UniFi InnerSpace, UniFi Mobility, switch port report, Wi-Fi clients, firewall policies",
+            "UniFi InnerSpace, UniFi Mobility, switch port report, Wi-Fi clients, firewall policies, "
+            "Claude Code plugin, PyPI, uvx, OpenAPI, generated from official API specs, read-only by default",
         },
         {
             "@type": "SoftwareSourceCode", "@id": SITE + "#source", "name": NAME, "codeRepository": REPO,

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/ry-ops/unifi-mcp-server/security/advisories/new
+    about: Report it privately, not in a public issue.
+  - name: Question or show-and-tell
+    url: https://github.com/ry-ops/unifi-mcp-server/discussions
+    about: How do I...? What did you build with it?
