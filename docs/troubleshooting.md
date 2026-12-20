@@ -25,7 +25,7 @@ curl -s -H "X-API-KEY: $UNIFI_API_KEY" \
 ## Common problems
 
 ### 401 Unauthorized
-The key is wrong, revoked, or has a stray space or quote. Create a new one at [unifi.ui.com](https://unifi.ui.com) under **Settings → API Keys** and put it in `secrets.env` as `UNIFI_API_KEY=...`.
+The key is wrong, revoked, expired, or has a stray space or quote. The error names where the key came from: `UNIFI_API_KEY` (environment or `secrets.env`, which wins) or the macOS Keychain, so replace that one. Create a new one at [unifi.ui.com](https://unifi.ui.com) under **Settings → API Keys** and put it in `secrets.env` as `UNIFI_API_KEY=...`.
 
 ### "No consoles on this UniFi account"
 The key is valid (no 401) but `/v1/hosts` comes back empty. Usually:

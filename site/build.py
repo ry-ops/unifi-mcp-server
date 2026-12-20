@@ -606,6 +606,9 @@ FAQ = [
     ("Can it check my network's security?", "Yes.", ("what", "Reviews your security")),
     ("Does it work with UniFi Protect?", "Yes, if you turn it on.", ("what", "UniFi Protect too, if you want it")),
     ("Has it been tested on real hardware?", "Yes.", ("what", "Tested on a real console")),
+    ("Does it cover the whole UniFi Network API?", "Yes.", ("what", "Covers the whole Network API")),
+    ("Can it find a bad cable or the busiest access point?", "Yes.", ("what", "Spots physical problems")),
+    ("How do I check what my UniFi API key can reach?", "Ask for unifi_health.", ("what", "Works from anywhere")),
     ("Where do I get the API key?", "", ("setup", 1)),
     ("What happens when UniFi ships a new API version?", "", ("ci", None)),
 ]  # fmt: skip
@@ -720,7 +723,8 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
             "author": {"@id": ORG_ID}, "publisher": {"@id": ORG_ID},
             "featureList": [f"{t}: {plain(d)}" for t, d in what],
             "keywords": "UniFi, Ubiquiti, UniFi Network API, UniFi Protect, MCP, Model Context Protocol, Claude, "
-            "AI assistant, homelab, network management, api.ui.com, Site Manager",
+            "AI assistant, AI agent, homelab, network management, network automation, api.ui.com, Site Manager, "
+            "UniFi InnerSpace, UniFi Mobility, switch port report, Wi-Fi clients, firewall policies",
         },
         {
             "@type": "SoftwareSourceCode", "@id": SITE + "#source", "name": NAME, "codeRepository": REPO,

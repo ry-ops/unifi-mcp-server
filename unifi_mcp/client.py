@@ -78,7 +78,10 @@ def env_int(name: str, default: int, low: int, high: int) -> int:
 
 # ========= Configuration =========
 CLOUD_BASE        = "https://api.ui.com"
-UNIFI_API_KEY     = os.getenv("UNIFI_API_KEY", "").strip() or keychain_key()
+_ENV_KEY          = os.getenv("UNIFI_API_KEY", "").strip()
+UNIFI_API_KEY     = _ENV_KEY or keychain_key()
+# Where the key came from, so a 401 can say which one to replace (never the key itself)
+KEY_SOURCE        = "UNIFI_API_KEY (environment or secrets.env)" if _ENV_KEY else "macOS Keychain" if UNIFI_API_KEY else "none"
 UNIFI_CONSOLE_ID  = os.getenv("UNIFI_CONSOLE_ID", "").strip()
 UNIFI_SITE_ID     = os.getenv("UNIFI_SITE_ID", "").strip()
 # Read-only unless the user turns writes on (3.0.0): a missing setting must never mean "may change the network"
@@ -147,6 +150,10 @@ def _explain(method: str, r: requests.Response) -> str:
     if r.status_code in (502, 503, 504) and "/v1/connector/" in (r.url or ""):
         return ("The cloud connector couldn't reach the console. It may be offline, rebooting, or have lost its "
                 "internet link; check it with cloud_list_hosts or at unifi.ui.com. " + base)
+    if r.status_code == 401 and (r.url or "").startswith(CLOUD_BASE):
+        return (f"api.ui.com rejected the API key (401), from {KEY_SOURCE}. It is wrong, revoked or expired. "
+                "Create a new one at unifi.ui.com > Settings > API Keys, with the account that owns the console, "
+                "then put it in secrets.env or the Keychain and restart the server. " + base)
     if r.status_code == 403:
         url = r.url or ""
         app = "innerspace" if "/proxy/innerspace/" in url else "mobility" if "/v1/mobility/" in url else None

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/tools-98-1f7cff" alt="98 tools">
+  <img src="https://img.shields.io/badge/tools-101-1f7cff" alt="101 tools">
   <img src="https://img.shields.io/badge/Network%20API-79%2F79%20calls-3ec7ff" alt="All 79 Network API calls">
   <img src="https://img.shields.io/badge/playbooks-5-b58cff" alt="5 prompt playbooks">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.12+-3ddc84" alt="Python 3.12+"></a>
@@ -32,10 +32,11 @@
 ## ✨ What it does
 
 - 🌐 **Covers the whole Network API.** One tool for each of the 79 operations in the UniFi Network API v11.1.61: devices, clients, networks, Wi-Fi, firewall zones and policies, ACL rules, DNS policies, traffic matching lists, hotspot vouchers and guests, switching, VPN and WAN.
-- ☁️ **Works from anywhere.** Every call goes to `api.ui.com` with your API key and reaches the console through UniFi's cloud connector. The server finds your console and site by itself.
-- 🛰️ **Sees your whole account.** 9 Site Manager tools list your consoles, sites and devices, ISP metrics, and SD-WAN configs.
+- ☁️ **Works from anywhere.** Every call goes to `api.ui.com` with your API key and reaches the console through UniFi's cloud connector. The server finds your console and site by itself, and `unifi_health` says what your key can reach and when it expires.
+- 🛰️ **Sees your whole account.** 10 Site Manager tools list your consoles, sites and devices, ISP metrics, and SD-WAN configs.
 - 🔎 **Has shortcuts for common questions.** `get_site_status` sums up a site in one call, `search_site` finds a client or device by name, MAC or IP, `audit_network` reviews security against a tier (Essentials, Recommended or Hardened), `describe_operation` returns the exact request schema before a create or update, and `preview_change` diffs a planned update against the object as it is now.
-- ✅ **Tested on a real console.** All 88 API tools have been run against a UniFi Dream Machine Pro through the cloud. Write tools created, changed and deleted test objects; restart, power-cycle and guest-access tools were sent a made-up ID so nothing rebooted and no one was cut off.
+- 🔌 **Spots physical problems.** `port_report` flags copper ports that linked at 100 or 10 Mbps although they're rated for a gigabit or more, which is usually a bad cable or jack, and PoE ports that can't give a device all the power it asks for. `clients_by_device` shows which access point or switch each client connects through, busiest first, and which access points have no clients.
+- ✅ **Tested on a real console.** 88 of the 89 API tools have been run (`cloud_get_api_key_access` not yet) against a UniFi Dream Machine Pro through the cloud. Write tools created, changed and deleted test objects; restart, power-cycle and guest-access tools were sent a made-up ID so nothing rebooted and no one was cut off.
 - 🧭 **Reviews your security.** `audit_network` checks a site against one of three tiers (Essentials, Recommended, Hardened), says which one it meets, and gives a fix for each gap. Findings you've chosen on purpose can be accepted so they stop counting. `plan_network_setup` turns a tier into a create-only plan (new Guest, IoT or Cameras segments next to your network), and in write mode `apply_network_setup` runs it and `undo_network_setup` takes it back.
 - 🧯 **Guards the risky calls.** Wi-Fi passwords never reach the AI, forced deletes show what they'd orphan, and restarts or power-cycles that would take other devices down show the impact and wait for a confirm code.
 - 📹 **UniFi Protect too, if you want it.** `UNIFI_APIS=protect` adds a tool for each Protect API call: cameras, snapshots the AI can look at, lights, sensors, sirens, relays, chimes and arm profiles, plus `collect_protect_events` to listen to the live event feed. `UNIFI_APIS=innerspace` adds InnerSpace floor plans and `innerspace_offline_aps`, which puts offline access points on them; `UNIFI_APIS=mobility` adds UniFi Mobility routers.
@@ -50,22 +51,24 @@
 > *"Block the Hotspot zone from reaching the Internal zone, then show me where the rule landed."*
 > *"How was my ISP's latency over the last day?"*
 > *"Audit my network's security. Does it meet Recommended?"*
+> *"Which access point has the most clients?"*
+> *"Is any cable on my switches running at 100 Mbps?"*
 
 <a id="toolbox"></a>
 
 ## 🧰 The toolbox
 
 <p align="center">
-  <img src="docs/toolbox.svg" width="100%" alt="98 tools: 10 helpers, 79 Network API tools in 13 groups, and 9 Site Manager tools. 52 only read, 4 create something harmless, 32 can disrupt the network. 3 read-only resources, one path through api.ui.com and the cloud connector, and the change-firewall-safely playbook stepping through read, schema, confirm, act, check.">
+  <img src="docs/toolbox.svg" width="100%" alt="101 tools: 12 helpers, 79 Network API tools in 13 groups, and 10 Site Manager tools. 53 only read, 4 create something harmless, 32 can disrupt the network. 3 read-only resources, one path through api.ui.com and the cloud connector, and the change-firewall-safely playbook stepping through read, schema, confirm, act, check.">
 </p>
 
 <!-- tools:start (generated by scripts/generate_tools.py; don't edit by hand) -->
 
-**98 tools:** 10 helpers, 79 Network API tools in 13 groups, and 9 Site Manager tools. 60 only read, 4 create something harmless, and 34 can disrupt the network. Plus 3 resources and 5 prompt playbooks.
+**101 tools:** 12 helpers, 79 Network API tools in 13 groups, and 10 Site Manager tools. 63 only read, 4 create something harmless, and 34 can disrupt the network. Plus 3 resources and 5 prompt playbooks.
 
 | Group | Tools |
 |---|---|
-| **Helpers** (10) | `unifi_health`, `get_site_status`, `search_site`, `audit_network`, `plan_network_setup`, `preview_change`, `list_operations`, `describe_operation`; write mode only: `apply_network_setup`, `undo_network_setup` |
+| **Helpers** (12) | `unifi_health`, `get_site_status`, `search_site`, `clients_by_device`, `port_report`, `audit_network`, `plan_network_setup`, `preview_change`, `list_operations`, `describe_operation`; write mode only: `apply_network_setup`, `undo_network_setup` |
 | **Supporting Resources** (8) | `list_countries`, `list_dpi_applications`, `list_dpi_application_categories`, `list_device_tags`, `list_radius_profiles`, `list_vpn_servers`, `list_site_to_site_vpn_tunnels`, `list_wan_interfaces` |
 | **Application Info** (1) | `get_application_info` |
 | **UniFi Devices** (8) | `list_devices_pending_adoption`, `list_adopted_devices`, `adopt_devices`, `remove_unadopt_device`, `get_adopted_device_details`, `execute_adopted_device_action`, `execute_port_action`, `get_latest_adopted_device_statistics` |
@@ -79,7 +82,7 @@
 | **Switching** (6) | `list_lags`, `get_lag_details`, `list_mc_lag_domains`, `get_mc_lag_domain`, `list_switch_stacks`, `get_switch_stack` |
 | **Traffic Matching Lists** (5) | `list_traffic_matching_lists`, `create_traffic_matching_list`, `delete_traffic_matching_list`, `get_traffic_matching_list`, `update_traffic_matching_list` |
 | **WiFi Broadcasts** (5) | `list_wifi_broadcasts`, `create_wifi_broadcast`, `delete_wifi_broadcast`, `get_wifi_broadcast_details`, `update_wifi_broadcast` |
-| **Site Manager** (9) | `cloud_list_devices`, `cloud_list_hosts`, `cloud_get_host_by_id`, `cloud_get_isp_metrics`, `cloud_query_isp_metrics`, `cloud_list_sd_wan_configs`, `cloud_get_sd_wan_config_by_id`, `cloud_get_sd_wan_config_status`, `cloud_list_sites` |
+| **Site Manager** (10) | `cloud_list_devices`, `cloud_list_hosts`, `cloud_get_host_by_id`, `cloud_get_isp_metrics`, `cloud_query_isp_metrics`, `cloud_list_sd_wan_configs`, `cloud_get_sd_wan_config_by_id`, `cloud_get_sd_wan_config_status`, `cloud_list_sites`, `cloud_get_api_key_access` |
 
 **Resources** (3, read-only, by URI):
 
@@ -95,7 +98,7 @@
 - `guest_access`: authorize guests, vouchers, list and end Hotspot access
 - `audit_network`: review against a tier, explain the gaps, change nothing
 
-**With `UNIFI_APIS=protect`: 81 more tools** for UniFi Protect v7.4.114: 1 helper and 80 Protect API tools in 22 groups. 39 only read, 7 create something harmless, and 35 can disrupt (arm or disarm, sirens, relays, PTZ, stream and talkback access). Plus 3 playbooks.
+**With `UNIFI_APIS=protect`: 81 more tools** for UniFi Protect v7.4.119: 1 helper and 80 Protect API tools in 22 groups. 39 only read, 7 create something harmless, and 35 can disrupt (arm or disarm, sirens, relays, PTZ, stream and talkback access). Plus 3 playbooks.
 
 | Group | Tools |
 |---|---|
@@ -219,10 +222,10 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 ## 🔒 Safety
 
 <p align="center">
-  <img src="docs/safety.svg" width="100%" alt="98 tool tiles: 60 that only read, 4 that create something harmless, and 34 that can disrupt the network (delete, replace, restart, or a risky create). When UNIFI_READ_ONLY is true, the default, the 38 tiles that can change the network fade out and the count drops from 98 tools to 60.">
+  <img src="docs/safety.svg" width="100%" alt="101 tool tiles: 63 that only read, 4 that create something harmless, and 34 that can disrupt the network (delete, replace, restart, or a risky create). When UNIFI_READ_ONLY is true, the default, the 38 tiles that can change the network fade out and the count drops from 101 tools to 63.">
 </p>
 
-- **Read-only by default.** Since 3.0.0 the server registers only the 60 tools that can't change anything unless `UNIFI_READ_ONLY=false` is set. A missing setting never means "may change the network", and a value that isn't true or false stops the server at startup.
+- **Read-only by default.** Since 3.0.0 the server registers only the 63 tools that can't change anything unless `UNIFI_READ_ONLY=false` is set. A missing setting never means "may change the network", and a value that isn't true or false stops the server at startup.
 - **38 tools can change your network.** 4 create things that can't cut traffic (firewall zones, DNS policies, traffic matching lists, vouchers). 34 can disrupt it: they delete, replace or restart things, end a guest's access, or create the kind of object that can cause an outage as easily as a delete (firewall policies, ACL rules, networks, Wi-Fi, adopted devices). The **playbooks** tell the AI to read first, fetch the schema, and confirm with you. Apart from forced deletes, risky restarts and power-cycles, and setup plans (below), the **tools themselves don't enforce confirmation**, so keep your MCP client's tool approval on.
 - **Secrets stay out of the AI's context.** Since 3.0.1, Wi-Fi passphrases and Hotspot guest passwords come back as `[REDACTED]`, in results and in error messages. Send `[REDACTED]` back in `update_wifi_broadcast` and the server keeps the current password. `UNIFI_SHOW_SECRETS=true` turns this off. **Versions before 3.0.1 returned Wi-Fi passphrases** from `get_wifi_broadcast_details`; if an AI client read your Wi-Fi config with one, consider changing those passwords.
 - **What does reach the AI:** names, MAC and IP addresses of clients and devices, network and firewall settings. That's what the tools are for, so use an MCP client and model provider you're comfortable sharing that with.
@@ -231,7 +234,7 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 - **Forced deletes show what they'd orphan.** `delete_network` and `delete_wifi_broadcast` with `force=true` don't delete on the first call. They return what still uses the object and a `confirm_force` code, and only delete when that code comes back. If the references change in between, the code stops working.
 - **Protect actions that reach the physical world are marked destructive.** Arming or disarming, sirens and test sounds, relays and alarm-hub outputs, PTZ moves, and RTSPS stream or talkback access. Permanently disabling a camera microphone can't be undone, so it isn't registered unless `UNIFI_PROTECT_ALLOW_MIC_DISABLE=true` is set as well.
 - **Every tool carries MCP hints** (`readOnlyHint`, `destructiveHint`, `idempotentHint`), so clients that respect them can auto-approve reads and stop on the rest.
-- **`UNIFI_READ_ONLY=true`** (the default) registers only the 60 tools that can't change anything.
+- **`UNIFI_READ_ONLY=true`** (the default) registers only the 63 tools that can't change anything.
 - **Retries are careful.** Reads are retried up to 3 times on 429, 502, 503 and 504 or a dropped connection, honoring `Retry-After`. Writes are retried only on 429, which means the request wasn't processed, so a change is never sent twice.
 - **Requests only go to `api.ui.com`.** The server refuses any other host, and it encodes path values and rejects ones like `..` or `a/b`, so a crafted ID can't reach a different path behind the cloud connector.
 - **Dependencies are scanned for CVEs** with `pip-audit` on every pull request and weekly, and Dependabot opens updates.
@@ -253,7 +256,7 @@ The tools are generated from the OpenAPI specs in [`specs/`](specs), copied unch
 2. Run `python3 scripts/generate_tools.py`. It rewrites `unifi_mcp/tools.py`, `docs/commands.md`, `docs/safety.svg`, and the tool list and every tool count in this README.
 3. Run `uv run python -m unittest discover -s tests`. The tests fail if any operation in the spec lacks a tool, a tool sends the wrong request, or the counts and versions in this README or `docs/agent-card.json` no longer match the tools. `docs/toolbox.svg` is drawn by hand; update its counts too.
 
-CI runs the same tests and checks that the generated files match the specs. A weekly workflow compares [developer.ui.com/llms.txt](https://developer.ui.com/llms.txt) with `specs/` and opens an issue when a newer version is out.
+CI runs the same tests and checks that the generated files match the specs. A weekly workflow compares [developer.ui.com/llms.txt](https://developer.ui.com/llms.txt) with `specs/` and opens an issue when a newer version is out, or when UniFi changes a published spec without changing its version (it happens: Site Manager v1.0.0 gained `GET /v1/whoami` that way).
 
 <a id="layout"></a>
 
@@ -303,7 +306,7 @@ Set `UNIFI_CONSOLE_ID` or `UNIFI_SITE_ID` to one of the IDs in the message, or p
 <details>
 <summary><b>401 Unauthorized</b></summary>
 
-The key is wrong, revoked, or has a stray space. Make a new one at unifi.ui.com.
+The key is wrong, revoked, expired, or has a stray space. The error says where the key came from (`secrets.env`/environment or the Keychain). Make a new one at unifi.ui.com. Once it works, `unifi_health` shows its type, expiry and what it can reach.
 </details>
 
 <details>
@@ -322,7 +325,7 @@ There's more in [docs/troubleshooting.md](docs/troubleshooting.md) and [docs/net
 
 ## 🗺️ Roadmap
 
-What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. **3.0.0** makes read-only the default, marks risky creates destructive, and guards forced deletes. **3.0.1** keeps Wi-Fi passphrases and guest passwords out of tool results. **3.1.0** adds `audit_network`, a read-only security review. **3.2.0** makes restarts and power-cycles show what they'd take down first, and scans dependencies for CVEs in CI. **3.3.0** reviews against three tiers: Essentials, Recommended and Hardened ([what each requires](docs/network-playbook.md#review-tiers)), and lets you accept findings on purpose. **3.4.0** adds `plan_network_setup`: a read-only, create-only plan for the segments a tier needs. **3.5.0** adds `apply_network_setup` and `undo_network_setup`. **3.6.0** adds UniFi Protect, opt-in with `UNIFI_APIS=protect`. **3.7.0** adds InnerSpace floor plans and UniFi Mobility, opt-in the same way. **3.8.0** adds `preview_change`, the API key from the macOS Keychain, and a weekly check for new UniFi API versions.
+What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** moves to Network API v11.1.61: 6 new hotspot guest tools (list guests, end access, issue or revoke a personal Wi-Fi password), firewall policies that match source traffic by domain, and `voucherId` on guest authorizations. **2.3.1** hardens the client: capped `all_pages`, retries with backoff, clear messages for an offline console or a bad setting, and tool descriptions 16% smaller. **3.0.0** makes read-only the default, marks risky creates destructive, and guards forced deletes. **3.0.1** keeps Wi-Fi passphrases and guest passwords out of tool results. **3.1.0** adds `audit_network`, a read-only security review. **3.2.0** makes restarts and power-cycles show what they'd take down first, and scans dependencies for CVEs in CI. **3.3.0** reviews against three tiers: Essentials, Recommended and Hardened ([what each requires](docs/network-playbook.md#review-tiers)), and lets you accept findings on purpose. **3.4.0** adds `plan_network_setup`: a read-only, create-only plan for the segments a tier needs. **3.5.0** adds `apply_network_setup` and `undo_network_setup`. **3.6.0** adds UniFi Protect, opt-in with `UNIFI_APIS=protect`. **3.7.0** adds InnerSpace floor plans and UniFi Mobility, opt-in the same way. **3.8.0** adds `preview_change`, the API key from the macOS Keychain, and a weekly check for new UniFi API versions. **3.9.0** moves Protect to v7.4.119, adds `cloud_get_api_key_access` (Site Manager `whoami`), `clients_by_device` and `port_report`, shows the key's access and expiry in `unifi_health`, and catches specs UniFi changes without a new version.
 
 > **Upgrading to 3.0.0:** if you use tools that change your network, set `UNIFI_READ_ONLY=false` in `secrets.env` or your MCP client's environment. Without it the server now starts read-only. Release notes are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
 

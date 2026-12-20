@@ -1,6 +1,6 @@
 # 🗺️ UniFi MCP Server roadmap
 
-**Last updated:** December 5, 2026
+**Last updated:** December 20, 2026
 
 ## 🔍 Shakedown: December 5, 2026
 
@@ -194,6 +194,15 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 - [ ] Multi-console mode: pick the console per call instead of per server
 - [ ] Scheduled health summaries
 - [x] A weekly workflow (`api-versions.yml`) runs `scripts/check_api_versions.py` against developer.ui.com/llms.txt and opens an issue for each API with a newer version (3.8.0)
+
+### ✅ 15. 3.9.0: API refresh (December 20, 2026)
+- [x] Protect v7.4.114 → v7.4.119 (#79). v7.4.118 and v7.4.119 are the same 83 operations and schemas as v7.4.114, content-identical; only the version moved
+- [x] Site Manager v1.0.0 was edited in place on developer.ui.com: new `GET /v1/whoami` (key type, owner, scopes, and which surfaces it can reach), tags on every operation, and fuller SD-WAN enums. New tool `cloud_get_api_key_access`
+- [x] `check_api_versions.py` also compares each bundled spec with the one published under the same version and reports `changed`; the weekly workflow opens a "changed on developer.ui.com (same version)" issue
+- [x] Full scope check: developer.ui.com lists 5 APIs (Network, Site Manager, Protect, InnerSpace, Mobility); all 5 are bundled, every operation has a tool, and every bundled spec matches what's published
+- [x] `unifi_health` adds `api_key`: type, expiry, app scopes, reach per surface, and warnings for an app in `UNIFI_APIS` the key can't reach or a key that expires within 14 days. A 401 from api.ui.com says where the key came from and how to replace it
+- [x] `clients_by_device`: clients grouped by AP or switch, busiest first, APs with none; `port_report`: up/down per device, RJ45 links below 1 Gbps on gigabit-rated ports, PoE in `LIMITED` state
+- [ ] Live test of the 3.9.0 helpers. The review console's key returned 401 on December 20, 2026; everything was checked offline only
 
 ## ✅ 2.2.0: Network API v11.0.97 (done)
 
