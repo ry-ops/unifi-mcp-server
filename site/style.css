@@ -88,6 +88,22 @@ html[data-theme=dark] .toggle .sun{display:none}html[data-theme=dark] .toggle .m
 .hero{padding-block:clamp(40px,6vw,88px) clamp(48px,6vw,80px)}
 .hero h1 em{font-style:normal;color:var(--accent)}
 .hero .lede{margin-top:22px}
+.herogrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.heroside{margin:0}
+.heroside svg{display:block;width:100%;height:auto;max-width:520px;margin-inline:auto}
+@media (max-width:960px){.herogrid{grid-template-columns:1fr}.heroside svg{max-width:460px}}
+.art .hs-q1,.art .hs-q2{opacity:0}
+.art .hs-core{stroke-width:1.5}
+.art .hs-fade{fill:none}
+.art .hs-w{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:5 6;opacity:0}
+.art .hs-w0{opacity:1}
+.art .hs-n{fill:var(--panel);stroke:var(--rule);stroke-width:1.2}
+.art .hs-n.demo{stroke-dasharray:5 4}
+.art .hs-n0{stroke:var(--accent)}
+.art .hs-led{fill:var(--rule)}
+.art .hs-l0{fill:var(--accent)}
+.art .hs-ver rect{fill:var(--ok-wash);stroke:var(--ok);stroke-opacity:.5}
+.art .hs-ver text{fill:var(--ok)}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 0;padding:0;list-style:none}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border:1px solid var(--ink);border-radius:999px;
   font:600 15px/1 var(--sans);text-decoration:none;color:var(--ink);background:transparent;transition:background .2s,color .2s}
@@ -159,6 +175,26 @@ html[data-theme=dark] .toggle .sun{display:none}html[data-theme=dark] .toggle .m
   .art .wire{animation:dash 1.2s linear infinite}
 }
 @keyframes dash{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion:no-preference){
+  .art .hs-scroll{animation:hsscroll 30s linear infinite}
+  .art .hs-flow{animation:dash 1.2s linear infinite}
+  .art .hs-q0,.art .hs-w0{animation:hs0 9s infinite both}
+  .art .hs-q1,.art .hs-w1{animation:hs1 9s infinite both}
+  .art .hs-q2,.art .hs-w2{animation:hs2 9s infinite both}
+  .art .hs-n0{animation:hsn0 9s infinite both}.art .hs-n1{animation:hsn1 9s infinite both}.art .hs-n2{animation:hsn2 9s infinite both}
+  .art .hs-l0{animation:hsl0 9s infinite both}.art .hs-l1{animation:hsl1 9s infinite both}.art .hs-l2{animation:hsl2 9s infinite both}
+  .art .hs-w{stroke-dashoffset:0}
+}
+@keyframes hsscroll{to{transform:translateY(var(--hs-h))}}
+@keyframes hs0{0%,30%{opacity:1}33.3%,97%{opacity:0}100%{opacity:1}}
+@keyframes hs1{0%,30%{opacity:0}34%,63%{opacity:1}66.6%,100%{opacity:0}}
+@keyframes hs2{0%,63%{opacity:0}67%,96%{opacity:1}99.9%,100%{opacity:0}}
+@keyframes hsn0{0%,31%{stroke:var(--accent)}34%,98%{stroke:var(--rule)}100%{stroke:var(--accent)}}
+@keyframes hsn1{0%,32%{stroke:var(--rule)}34%,64%{stroke:var(--accent)}67%,100%{stroke:var(--rule)}}
+@keyframes hsn2{0%,65%{stroke:var(--rule)}67%,97%{stroke:var(--accent)}100%{stroke:var(--rule)}}
+@keyframes hsl0{0%,31%{fill:var(--accent)}34%,98%{fill:var(--rule)}100%{fill:var(--accent)}}
+@keyframes hsl1{0%,32%{fill:var(--rule)}34%,64%{fill:var(--accent)}67%,100%{fill:var(--rule)}}
+@keyframes hsl2{0%,65%{fill:var(--rule)}67%,97%{fill:var(--accent)}100%{fill:var(--rule)}}
 @keyframes blink{50%{opacity:.2}}
 @keyframes led{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes halo{0%,100%{stroke-opacity:.15}50%{stroke-opacity:.7}}
@@ -479,3 +515,38 @@ html:not(.js) [data-stars]{display:none}
 .tools .needs .muted{font:500 12px/1.4 var(--mono)}
 .tools tr:target th,.tools tr:target td{background:var(--accent-wash)}
 @media (min-width:701px){.tools th[scope=row]{width:46%}.tools .callc{width:32%}}
+
+/* playbooks: each card shows the tools it chains */
+.plays{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin:28px 0 0;padding:0;list-style:none}
+.play{border:1px solid var(--rule);border-radius:16px;background:var(--panel);padding:20px 20px 18px;display:flex;flex-direction:column;gap:8px}
+.play h3{font-size:15px;letter-spacing:0}.play h3 code{font-size:1em}
+.play p{margin:0;font-size:15px;color:var(--ink2)}
+.play .tag{align-self:flex-start;font:600 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:5px 8px;border-radius:999px;background:var(--clay);color:var(--stone)}
+.play .tag.w{background:var(--accent-wash);color:var(--accent-ink)}
+.chain{display:flex;flex-wrap:wrap;gap:6px 4px;margin:auto 0 0;padding:10px 0 0;list-style:none;border-top:1px dashed var(--rule)}
+.chain li{display:flex;align-items:center;gap:4px}
+.chain li+li::before{content:"→";color:var(--stone);font-size:12px}
+.chain code{font-size:11.5px;padding:3px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--rule)}
+@media (prefers-reduced-motion:no-preference){
+  .plays[data-reveal] .chain code{transition:border-color .3s,color .3s}
+  .plays.in .chain code{animation:chainlit 1.4s both;animation-delay:calc(var(--i) * .18s + .3s)}
+  .play:hover .chain code{border-color:var(--accent);color:var(--accent-ink)}
+}
+@keyframes chainlit{0%{border-color:var(--rule)}40%{border-color:var(--accent);color:var(--accent-ink)}100%{border-color:var(--rule)}}
+
+/* run it anywhere */
+.anywhere{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin:28px 0 0;padding:0;list-style:none}
+.anywhere li{border:1px solid var(--rule);border-radius:16px;padding:20px;background:var(--panel)}
+.anywhere h3{font-size:17px}
+.anywhere pre{margin:12px 0 10px;padding:10px 12px;border-radius:10px;background:var(--ink);color:var(--bg);overflow-x:auto;font-size:13px}
+.anywhere pre code{font-size:1em;background:none;padding:0;color:inherit}
+.anywhere p{margin:0;font-size:15px;color:var(--ink2)}
+.anywhere .glama{border-style:dashed;background:transparent}
+
+/* the API versions the tools are built from */
+.current{margin:22px 0 8px;padding:20px 22px;border:1px solid var(--ok);border-radius:16px;background:var(--ok-wash)}
+.current p{margin:0;max-width:75ch}
+.vers{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0;padding:0;list-style:none}
+.vers li{display:flex;gap:8px;align-items:baseline;padding:6px 12px;border-radius:999px;background:var(--bg);border:1px solid var(--ok);font:500 13px/1.2 var(--mono)}
+.vers b{color:var(--ok)}
+.anywhere pre{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:66px}
