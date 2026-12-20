@@ -611,6 +611,7 @@ FAQ = [
     ("How do I install it?", "In Claude Code, as a plugin; anywhere else, with uvx.", ("install", None)),
     ("Can I give the AI fewer tools?", "Yes.", ("what", "Lean, mean or aNgRy")),
     ("Can I try it without a UniFi account?", "Yes.", ("what", "Try it without UniFi")),
+    ("Can it work without UniFi's cloud?", "Yes, in local mode.", ("what", "Or straight to the console")),
     ("Can it troubleshoot one slow device?", "Yes, with a playbook.", ("what", "Playbooks that chain the tools")),
     ("Can it find a bad cable or the busiest access point?", "Yes.", ("what", "Spots physical problems")),
     ("How do I check what my UniFi API key can reach?", "Ask for unifi_health.", ("what", "Works from anywhere")),

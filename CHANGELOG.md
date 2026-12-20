@@ -5,6 +5,7 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Added
+- **Local mode.** `UNIFI_LOCAL_URL=https://<console>` sends the Network, Protect and InnerSpace tools to the console on the LAN (the specs' "Local Console" server) instead of the cloud connector. It needs a key made on the console; pin its self-signed certificate with `UNIFI_LOCAL_CERT_SHA256`, or give `UNIFI_LOCAL_CA_BUNDLE`. Site Manager and Mobility are cloud-only and aren't loaded. `unifi_health` reports the mode and how TLS is checked.
 - **Demo mode.** `UNIFI_DEMO=true` answers every call from a made-up home network (`unifi_mcp/demo.py`): no account, no key, no traffic, always read-only. It has problems planted for the helpers to find, so `get_site_status`, `port_report`, `audit_network` and the playbooks show what they do. Glama's sandbox, screenshots and contributors without UniFi gear can use it.
 
 ### Changed

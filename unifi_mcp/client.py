@@ -126,6 +126,29 @@ UNIFI_API_KEY     = "" if DEMO else _ENV_KEY or _CMD_KEY or keychain_key()
 KEY_SOURCE        = ("demo (UNIFI_DEMO=true; no key used)" if DEMO else
                      "UNIFI_API_KEY (environment or secrets.env)" if _ENV_KEY else "UNIFI_API_KEY_COMMAND" if _CMD_KEY
                      else "macOS Keychain" if UNIFI_API_KEY else "none")
+# Local mode (3.11.0): talk to the console on the LAN instead of through api.ui.com, at the "Local Console" server
+# the specs list (https://{consoleIP}/proxy/network/integration). Needs a key made on the console itself. Site
+# Manager and Mobility tools are cloud-only, so they aren't loaded.
+def env_local_url(name: str = "UNIFI_LOCAL_URL") -> str:
+    raw = os.getenv(name, "").strip().rstrip("/")
+    if not raw:
+        return ""
+    if not re.fullmatch(r"https://[A-Za-z0-9.\-]+(:\d{1,5})?|https://\[[0-9A-Fa-f:]+\](:\d{1,5})?", raw):
+        raise UniFiConfigError(f"{name} must be https:// and the console's address only, e.g. https://192.168.1.1, got {raw!r}")
+    return raw
+LOCAL_URL         = "" if DEMO else env_local_url()
+LOCAL             = bool(LOCAL_URL)
+# The console's certificate is usually self-signed. Pin it (safest), trust a CA file, or, knowingly, don't check.
+def env_fingerprint(name: str = "UNIFI_LOCAL_CERT_SHA256") -> str:
+    raw = os.getenv(name, "").strip().replace(":", "").lower()
+    if raw and not re.fullmatch(r"[0-9a-f]{64}", raw):
+        raise UniFiConfigError(f"{name} must be the certificate's SHA-256 fingerprint (64 hex digits, colons allowed)")
+    return raw
+LOCAL_CERT_SHA256 = env_fingerprint() if LOCAL else ""
+LOCAL_CA_BUNDLE   = os.getenv("UNIFI_LOCAL_CA_BUNDLE", "").strip() if LOCAL else ""
+if LOCAL_CA_BUNDLE and not Path(LOCAL_CA_BUNDLE).is_file():
+    raise UniFiConfigError(f"UNIFI_LOCAL_CA_BUNDLE: no file at {LOCAL_CA_BUNDLE}")
+
 # The demo has its own console and site, so pinned ones from a real setup are ignored
 UNIFI_CONSOLE_ID  = "" if DEMO else os.getenv("UNIFI_CONSOLE_ID", "").strip()
 UNIFI_SITE_ID     = "" if DEMO else os.getenv("UNIFI_SITE_ID", "").strip()
@@ -155,6 +178,10 @@ def env_profile(name: str = "UNIFI_PROFILE") -> str:
     return value
 PROFILE           = env_profile()
 APIS              = frozenset(OPTIONAL_APIS) if PROFILE == "angry" else env_apis()
+CLOUD_ONLY_APIS   = frozenset({"cloud", "mobility"})  # Site Manager and Mobility live at api.ui.com, not on the console
+if LOCAL:
+    APIS -= CLOUD_ONLY_APIS
+MODE              = "demo" if DEMO else "local" if LOCAL else "cloud"
 # Permanently disabling a camera microphone can't be undone, so that tool needs its own opt-in
 ALLOW_MIC_DISABLE = env_bool("UNIFI_PROTECT_ALLOW_MIC_DISABLE", False)
 
@@ -173,6 +200,37 @@ _sleep = time.sleep         # replaced in tests
 
 # ========= HTTP =========
 SESSION = requests.Session()
+
+class ConsoleAdapter(requests.adapters.HTTPAdapter):
+    """HTTPS to the console in local mode. With a fingerprint it accepts exactly that certificate, whoever signed it
+    (a console's self-signed one): urllib3 compares it during the handshake and drops the connection, before anything
+    is sent, if it doesn't match. With a CA bundle it trusts that CA. Requests never pass verify themselves, and
+    there is no way to turn checking off."""
+    def __init__(self, fingerprint: str = "", ca_bundle: str = "") -> None:
+        self.fingerprint, self.ca_bundle = fingerprint, ca_bundle
+        super().__init__()
+
+    def _trust(self, verify: Any) -> Any:
+        return self.ca_bundle or verify
+
+    def build_connection_pool_key_attributes(self, request: Any, verify: Any, cert: Any = None) -> tuple:
+        host, pool = super().build_connection_pool_key_attributes(request, self._trust(verify), cert)
+        if self.fingerprint:
+            pool.pop("ca_certs", None)
+            pool.pop("ca_cert_dir", None)
+            pool["cert_reqs"] = "CERT_NONE"
+            pool["assert_fingerprint"] = self.fingerprint
+        return host, pool
+
+    def cert_verify(self, conn: Any, url: str, verify: Any, cert: Any) -> None:
+        # requests sets CA checking on each connection again before sending; put the pin back in its place
+        super().cert_verify(conn, url, self._trust(verify), cert)
+        if self.fingerprint:
+            conn.cert_reqs, conn.ca_certs, conn.ca_cert_dir = "CERT_NONE", None, None
+            conn.assert_fingerprint = self.fingerprint
+
+if LOCAL and (LOCAL_CERT_SHA256 or LOCAL_CA_BUNDLE):
+    SESSION.mount(LOCAL_URL + "/", ConsoleAdapter(LOCAL_CERT_SHA256, LOCAL_CA_BUNDLE))
 
 _PLACEHOLDER = re.compile(r"\{([^}]+)\}")
 
@@ -204,6 +262,9 @@ def _explain(method: str, r: requests.Response) -> str:
     if r.status_code in (502, 503, 504) and "/v1/connector/" in (r.url or ""):
         return ("The cloud connector couldn't reach the console. It may be offline, rebooting, or have lost its "
                 "internet link; check it with cloud_list_hosts or at unifi.ui.com. " + base)
+    if r.status_code == 401 and LOCAL and (r.url or "").startswith(LOCAL_URL):
+        return (f"The console rejected the API key (401), from {KEY_SOURCE}. Local mode needs a key made on the console: "
+                "UniFi Network > Settings > Control Plane > Integrations. A key from unifi.ui.com doesn't work here. " + base)
     if r.status_code == 401 and (r.url or "").startswith(CLOUD_BASE):
         return (f"api.ui.com rejected the API key (401), from {KEY_SOURCE}. It is wrong, revoked or expired. "
                 "Create a new one at unifi.ui.com > Settings > API Keys, with the account that owns the console, "
@@ -231,7 +292,10 @@ def _request(method: str, url: str, params: Optional[Dict[str, Any]] = None, bod
         return _demo_request(method, url, {k: v for k, v in (params or {}).items() if v is not None}, binary)
     if not UNIFI_API_KEY:
         raise UniFiHTTPError("UNIFI_API_KEY is not set. Create one at unifi.ui.com and put it in secrets.env.")
-    if not url.startswith(CLOUD_BASE + "/"):
+    if LOCAL and not url.startswith(LOCAL_URL + "/"):
+        raise UniFiHTTPError(f"Local mode: refusing request outside {LOCAL_URL}: {url}. Site Manager and Mobility "
+                             "need the cloud; unset UNIFI_LOCAL_URL to use them.")
+    if not LOCAL and not url.startswith(CLOUD_BASE + "/"):
         raise UniFiHTTPError(f"Refusing request outside {CLOUD_BASE}: {url}")
     params = {k: v for k, v in (params or {}).items() if v is not None}
     attempt = 0
@@ -246,10 +310,18 @@ def _request(method: str, url: str, params: Optional[Dict[str, Any]] = None, bod
                 files=files,
                 timeout=REQUEST_TIMEOUT_S,
             )
+        except requests.exceptions.SSLError as e:
+            if LOCAL:
+                raise UniFiHTTPError(f"{method} {url}: the console's certificate didn't pass ({e}). Pin it with "
+                                     "UNIFI_LOCAL_CERT_SHA256 (see the README for how to read the fingerprint), or set "
+                                     "UNIFI_LOCAL_CA_BUNDLE.") from None
+            raise UniFiHTTPError(f"{method} {url} failed TLS verification: {e}") from None
         except (requests.ConnectionError, requests.Timeout) as e:
             if method != "GET" or attempt >= RETRY_ATTEMPTS:
-                raise UniFiHTTPError(f"{method} {url} failed: {e}. Check your internet connection, "
-                                     f"or raise UNIFI_TIMEOUT_S (now {REQUEST_TIMEOUT_S}).") from None
+                where = (f"Is this machine on the console's network, and is {LOCAL_URL} its address?" if LOCAL
+                         else "Check your internet connection.")
+                raise UniFiHTTPError(f"{method} {url} failed: {e}. {where} "
+                                     f"Or raise UNIFI_TIMEOUT_S (now {REQUEST_TIMEOUT_S}).") from None
             _sleep(_retry_delay(None, attempt))
             attempt += 1
             continue
@@ -328,6 +400,8 @@ def console_id() -> str:
                          + ", ".join(f"{c['name']} = {c['id']}" for c in consoles))
 
 def network_base() -> str:
+    if LOCAL:
+        return LOCAL_URL + NETWORK_PREFIX
     return f"{CLOUD_BASE}/v1/connector/consoles/{_segment('consoleId', console_id())}{NETWORK_PREFIX}"
 
 def default_site_id() -> str:
@@ -380,6 +454,8 @@ def network_call(method: str, path: str, path_params: Optional[Dict[str, Any]] =
 
 # ========= Other console applications (Protect) through the cloud connector =========
 def app_base(app: str) -> str:
+    if LOCAL:
+        return LOCAL_URL + APP_PREFIX[app]
     return f"{CLOUD_BASE}/v1/connector/consoles/{_segment('consoleId', console_id())}{APP_PREFIX[app]}"
 
 _APP_PRESENT: Dict[str, bool] = {}

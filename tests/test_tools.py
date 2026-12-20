@@ -1432,6 +1432,101 @@ class DemoTest(unittest.TestCase):
         self.assertEqual([c["name"] for c in out["protect_get_all_cameras"]], ["Driveway", "Front Door"])
         self.assertEqual(out["protect_get_camera_snapshot"], ["image"])
 
+class LocalConsole:
+    """A stand-in console on 127.0.0.1 with a self-signed certificate, answering the local Network API."""
+    def __enter__(self):
+        import http.server, shutil, ssl, threading, hashlib
+        if not shutil.which("openssl"):
+            raise unittest.SkipTest("openssl not installed")
+        self.dir = Path(tempfile.mkdtemp())
+        cert, key = self.dir / "cert.pem", self.dir / "key.pem"
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=console", "-addext", "subjectAltName=IP:127.0.0.1",
+                        "-keyout", str(key), "-out", str(cert)], check=True, capture_output=True)
+        der = ssl.PEM_cert_to_DER_cert(cert.read_text())
+        self.fingerprint = ":".join(f"{b:02X}" for b in hashlib.sha256(der).digest())
+        self.seen = []
+        outer = self
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                outer.seen.append((self.path, self.headers.get("X-API-KEY")))
+                body = {"/proxy/network/integration/v1/info": {"applicationVersion": "10.1.68"},
+                        "/proxy/network/integration/v1/sites?limit=200": {"data": [{"id": "s1", "internalReference": "default", "name": "Default"}],
+                                                                           "count": 1, "totalCount": 1, "offset": 0, "limit": 200}}.get(self.path)
+                self.send_response(200 if body else 404)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps(body or {"error": "not found"}).encode())
+            def log_message(self, *a):
+                pass
+        class Quiet(http.server.HTTPServer):
+            def handle_error(self, request, client_address):
+                pass  # the rejected-certificate tests drop the connection mid-handshake on purpose
+        self.httpd = Quiet(("127.0.0.1", 0), Handler)
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+        ctx.load_cert_chain(cert, key)
+        self.httpd.socket = ctx.wrap_socket(self.httpd.socket, server_side=True)
+        self.url = f"https://127.0.0.1:{self.httpd.server_address[1]}"
+        self.cert = str(cert)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        return self
+
+    def __exit__(self, *exc):
+        self.httpd.shutdown()
+
+LOCAL_RUN = """
+import asyncio, json, main
+out = {"tools": sorted(t.name for t in asyncio.run(main.mcp.list_tools()))}
+out["health"] = asyncio.run(main.mcp.call_tool("unifi_health", {}))[1]["result"]
+print(json.dumps(out))
+"""
+
+def local(env: dict) -> dict:
+    base = {k: v for k, v in os.environ.items() if not k.startswith("UNIFI_")}
+    r = subprocess.run([sys.executable, "-c", LOCAL_RUN], cwd=ROOT, capture_output=True, text=True,
+                       env={**base, "UNIFI_KEYCHAIN": "false", "UNIFI_ENV_FILE": os.devnull, "UNIFI_API_KEY": "local-key", **env})
+    if r.returncode:
+        raise AssertionError(r.stderr[-1500:])
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+class LocalModeTest(unittest.TestCase):
+    """UNIFI_LOCAL_URL: the console on the LAN, at the specs' Local Console server, with its certificate pinned."""
+    def test_pinned_certificate_reaches_the_console(self):
+        with LocalConsole() as console:
+            out = local({"UNIFI_LOCAL_URL": console.url, "UNIFI_LOCAL_CERT_SHA256": console.fingerprint, "UNIFI_PROFILE": "angry"})
+        health = out["health"]
+        self.assertTrue(health["ok"], health)
+        self.assertEqual((health["mode"], health["tls"], health["default_site_id"]), ("local", "pinned certificate", "s1"))
+        self.assertEqual(health["network_application"], {"applicationVersion": "10.1.68"})
+        self.assertNotIn("consoles", health)
+        self.assertEqual({key for _, key in console.seen}, {"local-key"})
+        self.assertTrue(all(p.startswith("/proxy/network/integration/") for p, _ in console.seen))
+        self.assertFalse([t for t in out["tools"] if t.startswith(("cloud_", "mobility_"))])
+        self.assertIn("protect_get_all_cameras", out["tools"])
+
+    def test_ca_bundle_reaches_the_console(self):
+        with LocalConsole() as console:
+            out = local({"UNIFI_LOCAL_URL": console.url, "UNIFI_LOCAL_CA_BUNDLE": console.cert})
+        self.assertTrue(out["health"]["ok"], out["health"])
+        self.assertEqual(out["health"]["tls"], "CA bundle")
+
+    def test_wrong_fingerprint_and_unverified_certificate_fail(self):
+        with LocalConsole() as console:
+            wrong = local({"UNIFI_LOCAL_URL": console.url, "UNIFI_LOCAL_CERT_SHA256": "ab" * 32})
+            unverified = local({"UNIFI_LOCAL_URL": console.url})  # self-signed, no pin: system CAs reject it
+            no_opt_out = local({"UNIFI_LOCAL_URL": console.url, "UNIFI_LOCAL_VERIFY_TLS": "false"})  # not a setting
+            self.assertEqual(console.seen, [])
+        for out in (wrong, unverified, no_opt_out):
+            self.assertFalse(out["health"]["ok"])
+            self.assertIn("UNIFI_LOCAL_CERT_SHA256", out["health"]["error"])
+
+    def test_local_url_must_be_https_and_bare(self):
+        for bad in ("http://192.168.1.1", "https://192.168.1.1/proxy", "192.168.1.1"):
+            with self.assertRaisesRegex(AssertionError, "UNIFI_LOCAL_URL must be https"):
+                loaded({"UNIFI_LOCAL_URL": bad})
+        with self.assertRaisesRegex(AssertionError, "64 hex digits"):
+            loaded({"UNIFI_LOCAL_URL": "https://192.168.1.1", "UNIFI_LOCAL_CERT_SHA256": "abc"})
+
 class ProfileTest(unittest.TestCase):
     def test_lean_mean_angry(self):
         lean, mean = loaded({"UNIFI_PROFILE": "lean"}), loaded({})

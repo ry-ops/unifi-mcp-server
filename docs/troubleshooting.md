@@ -111,6 +111,22 @@ Tool results hide Wi-Fi passphrases and Hotspot guest passwords (3.0.1), because
 ### "... can't take [REDACTED]" or "matches 0 current entries"
 A create has no current password to keep, so it needs the real value. On an update, a pre-shared key entry with `[REDACTED]` is matched to the current entry with the same network; if you changed its network or added a new entry, give the real passphrase for it.
 
+### Local mode: "the console's certificate didn't pass"
+
+The console's certificate is self-signed, or it changed (a reset or a new certificate). Read its fingerprint again with the `openssl` command in the README's [Local mode](../README.md#local-mode) section, and put it in `UNIFI_LOCAL_CERT_SHA256`. If it changed and you didn't change anything, find out why before pinning the new one.
+
+### Local mode: 401 from the console
+
+The key isn't one the console made. Local mode needs a key from UniFi Network > Settings > Control Plane > Integrations; keys from unifi.ui.com only work in the cloud.
+
+### Local mode: "refusing request outside ..."
+
+A Site Manager or Mobility call was attempted; they live at api.ui.com. Unset `UNIFI_LOCAL_URL` to use them.
+
+### Demo mode: "Not in the demo network"
+
+`UNIFI_DEMO=true` answers from a made-up network, which has no object with that ID. Use an ID from one of its lists, or unset `UNIFI_DEMO` to reach your own network.
+
 ## MCP client problems
 
 ### "Server disconnected" right after start
