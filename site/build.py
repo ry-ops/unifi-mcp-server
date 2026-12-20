@@ -859,6 +859,13 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
         f"{c['read']} that only read out of the box, {allc} with Protect, InnerSpace and Mobility."
     )
 
+    cov_label = {"yes": "Yes", "partly": "Partly", "no": "Not yet", "na": "n/a"}
+    cov_trs = "".join(
+        f'<tr><th scope="row" data-label="Area">{inline(r["area"])}</th>'
+        f'<td class="num" data-label="Tools">{r["tools"] if r["tools"] is not None else "–"}</td>'
+        f'<td data-label="Live"><span class="live {r["live"]}">{cov_label[r["live"]]}</span> {inline(r["where"])}</td>'
+        f'<td data-label="Automated tests">{inline(r["auto"])}</td></tr>'
+        for r in G.coverage(REGISTRY))
     chains = playbook_chains()
     writes = {r["name"] for r in REGISTRY if not r["read_only"]} | {n for n, _ in G.WRITE_HELPERS}
     protect = {n for n, _ in G.OPTIONAL_PROMPTS.get("protect", [])}
@@ -1007,6 +1014,13 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
 <ol aria-hidden="true">{term}</ol>
 </figure>
 </div>
+<h3 class="sub" id="coverage">What has been tested, area by area?</h3>
+<p class="intro">{G.test_count()} automated tests run on every pull request, with no console and no key. The live column says what has also been run against real hardware, and what hasn't yet.</p>
+<table class="tbl stack cov">
+<caption>Test coverage</caption>
+<thead><tr><th scope="col">Area</th><th scope="col" class="num">Tools</th><th scope="col">Live on real hardware</th><th scope="col">What the automated tests check</th></tr></thead>
+<tbody>{cov_trs}</tbody>
+</table>
 </div>
 </section>
 

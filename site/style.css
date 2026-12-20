@@ -550,3 +550,15 @@ html:not(.js) [data-stars]{display:none}
 .vers li{display:flex;gap:8px;align-items:baseline;padding:6px 12px;border-radius:999px;background:var(--bg);border:1px solid var(--ok);font:500 13px/1.2 var(--mono)}
 .vers b{color:var(--ok)}
 .anywhere pre{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:66px}
+
+/* test coverage */
+.cov{margin-top:20px}
+.cov td,.cov th{vertical-align:top}
+.cov .live{display:inline-block;font:600 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.05em;padding:4px 8px;border-radius:999px;margin-right:4px;white-space:nowrap}
+.cov .live.yes{background:var(--ok-wash);color:var(--ok)}
+.cov .live.partly{background:var(--clay);color:var(--ink)}
+.cov .live.no{background:var(--accent-wash);color:var(--accent-ink)}
+.cov .live.na{background:transparent;border:1px solid var(--rule);color:var(--stone)}
+.cov th[scope=row]{min-width:200px}
+.cov th[scope=row] code{display:inline-block;margin-top:4px;font-size:.76em;font-weight:500;white-space:nowrap}
+.cov td.num,.cov th.num{padding-right:18px}
