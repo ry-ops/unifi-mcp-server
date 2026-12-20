@@ -100,5 +100,7 @@ def wrap(fn: Callable[..., Any], op: Optional[Dict[str, Any]] = None) -> Callabl
         try:
             return redact(fn(*args, **kwargs))
         except uc.UniFiHTTPError as e:
-            raise type(e)(redact_text(str(e))) from None
+            clean = type(e)(redact_text(str(e)))
+            clean.__dict__.update({k: redact_text(v) if isinstance(v, str) else v for k, v in vars(e).items()})
+            raise clean from None
     return wrapper
