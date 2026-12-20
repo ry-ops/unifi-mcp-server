@@ -433,6 +433,35 @@ def check_api_key() -> str:
             "plain words which tools will work, which need another key scope (InnerSpace, Mobility), and that "
             "writes also need UNIFI_READ_ONLY=false. Never ask for or show the key itself.")
 
+def report_internet_outages(days: str = "1") -> str:
+    return (f"Report on the internet connection over the last {days} day(s). Read only; change nothing. "
+            "1) cloud_get_isp_metrics with type 5m for one day or less, 1h for longer (5m data is kept at least 24 "
+            "hours, 1h at least 30 days), and begin_timestamp for the window. 2) From the periods' wan data: "
+            "downtime and uptime, packetLoss, avgLatency and maxLatency, download_kbps and upload_kbps. Group the "
+            "bad periods into incidents (start, end, what went wrong) and give overall uptime. 3) cloud_list_hosts "
+            "for when the console last lost or regained its cloud connection. Separate an ISP outage (loss and downtime on the WAN) from the console being offline (no "
+            "data at all). End with a short timeline a user could send their ISP, and one next step.")
+
+def whats_new() -> str:
+    return ("Show what is new on the network. Read only; change nothing. 1) list_devices_pending_adoption: devices "
+            "waiting to be adopted (model, MAC, IP); say each needs the user to adopt it on purpose. 2) "
+            "list_adopted_devices, then get_adopted_device_details for each to find adoptedAt and provisionedAt in "
+            "the last 7 days. 3) list_connected_clients with all_pages=true: sort by connectedAt and list the clients "
+            "that joined in the last 24 hours, with name, type, IP and MAC; flag any with no name. 4) "
+            "list_wifi_broadcasts and list_networks for anything the user may not recognize. Say clearly that the "
+            "API shows when a client connected now, not when it was first seen, so a client that reconnected looks "
+            "new.")
+
+def monthly_review() -> str:
+    return ("Monthly review of the site. Read only; change nothing. 1) get_site_status: offline devices and firmware "
+            "waiting. 2) audit_network with tier recommended: the tier met and new gaps. 3) list_firewall_policies: "
+            "user-defined policies that are disabled, block without logging, or have no description. 4) "
+            "list_vpn_servers and list_site_to_site_vpn_tunnels: what is exposed and what is still in use. 5) "
+            "list_vouchers: expired or unused vouchers that can go. 6) cloud_get_api_key_access: when the key "
+            "expires. 7) report_internet_outages for the last 30 days in brief (cloud_get_isp_metrics, type 1h). "
+            "Give one list of actions, most important first, each with where it is and who should do it. Offer to "
+            "fix a finding only when the user asks, through change_firewall_safely or with the planned JSON first.")
+
 def restart_device() -> str:
     return ("Use search_site to find the device, confirm the exact device with the user, then call "
             "execute_adopted_device_action with body {\"action\": \"RESTART\"}.")
@@ -477,6 +506,17 @@ def check_cameras(camera: str = "") -> str:
             "CONNECTED. " + (f"Then find the camera named like {camera!r} and " if camera else "If the user named a camera, ")
             + "call protect_get_camera_snapshot for it and describe what the image shows. Change nothing.")
 
+def troubleshoot_camera(camera: str = "") -> str:
+    who = f"the camera {camera!r}" if camera else "each camera that isn't CONNECTED"
+    return (f"Find out why {who} is offline or unreliable. Read only; change nothing. 1) protect_get_all_cameras: "
+            "its state, model and mac. 2) search_site with that MAC: is it on the network as a client, with an IP, "
+            "and which switch or access point it connects through (uplinkDeviceId). 3) Wired: port_report for that "
+            "switch; poe_limited means the port can't give the camera enough power (the PoE budget, or a camera that "
+            "needs 802.3bt), a slow link points at the cable. Wireless: clients_by_device for that access point. "
+            "4) get_site_status: is the switch or access point itself offline or waiting on firmware. 5) If it is "
+            "CONNECTED, protect_get_camera_snapshot to check it shows a picture. End with the most likely cause; "
+            "for a power-cycle of its PoE port, follow restart_device only when the user asks.")
+
 def arm_protect() -> str:
     return ("Call protect_get_all_arm_profiles and show which profile is current and what each one arms. Ask the user "
             "which to use and get a clear yes before protect_set_current_arm_profile, protect_enable_arm_alarm or "
@@ -489,7 +529,8 @@ def check_doorbell() -> str:
             "For rings, call collect_protect_events with feed=events: it only hears what happens while it listens, so "
             "say that older rings are in the Protect app.")
 
-PROTECT_PROMPTS = {"check_cameras": check_cameras, "arm_protect": arm_protect, "check_doorbell": check_doorbell}
+PROTECT_PROMPTS = {"check_cameras": check_cameras, "troubleshoot_camera": troubleshoot_camera, "arm_protect": arm_protect,
+                   "check_doorbell": check_doorbell}
 
 # ========= UniFi InnerSpace (only with UNIFI_APIS=innerspace) =========
 def innerspace_offline_aps(
@@ -541,7 +582,8 @@ HELPER_NAMES = {"unifi_health", "get_site_status", "search_site", "clients_by_de
 PROMPTS = {"check_unifi_health": check_unifi_health, "troubleshoot_client": troubleshoot_client,
            "find_physical_problems": find_physical_problems, "check_api_key": check_api_key,
            "restart_device": restart_device, "change_firewall_safely": change_firewall_safely,
-           "guest_access": guest_access, "audit_network": audit_network_prompt}
+           "guest_access": guest_access, "audit_network": audit_network_prompt,
+           "report_internet_outages": report_internet_outages, "whats_new": whats_new, "monthly_review": monthly_review}
 _WORD = re.compile(r"[a-z][a-z0-9_]+")
 
 def prompt_tools(fn: Any) -> set:

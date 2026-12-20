@@ -9,6 +9,7 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - **Demo mode.** `UNIFI_DEMO=true` answers every call from a made-up home network (`unifi_mcp/demo.py`): no account, no key, no traffic, always read-only. It has problems planted for the helpers to find, so `get_site_status`, `port_report`, `audit_network` and the playbooks show what they do. Glama's sandbox, screenshots and contributors without UniFi gear can use it.
 
 - **Confirmations through the client.** When a forced delete, restart or power-cycle needs a yes, a client that supports MCP elicitation asks the user in its own dialog; a no or a cancel changes nothing. Other clients get the `confirm_force` / `confirm_impact` code as before, and a wrong code is never rescued by asking.
+- **Playbooks:** `report_internet_outages` (ISP metrics grouped into incidents, with a timeline for the ISP), `whats_new` (devices waiting for adoption, new devices, clients that joined today), `monthly_review` (firmware, audit gaps, stale firewall rules, VPNs, vouchers, key expiry, outages) and, with Protect, `troubleshoot_camera` (its port, PoE power, cable or access point). Each is also a Claude Code skill.
 - **Progress.** `all_pages` fetches send MCP progress notifications between pages when the client asks for them.
 
 ### Changed

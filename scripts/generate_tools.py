@@ -44,6 +44,7 @@ OPTIONAL_HELPERS = {
 OPTIONAL_PROMPTS = {
     "protect": [
         ("check_cameras", "list cameras and their state, then a snapshot of the one asked about"),
+        ("troubleshoot_camera", "an offline camera: its switch port, PoE power, cable, access point, a snapshot"),
         ("arm_protect", "show arm profiles, confirm, then arm or disarm"),
         ("check_doorbell", "doorbell camera state, a snapshot, and recent rings from the live feed"),
     ],
@@ -67,6 +68,9 @@ PROMPTS = [
     ("change_firewall_safely", "read, schema, confirm, act, check"),
     ("guest_access", "authorize guests, vouchers, list and end Hotspot access"),
     ("audit_network", "review against a tier, explain the gaps, change nothing"),
+    ("report_internet_outages", "ISP metrics grouped into incidents: downtime, loss, latency, a timeline for the ISP"),
+    ("whats_new", "devices waiting for adoption, newly adopted devices, clients that joined today"),
+    ("monthly_review", "firmware, audit gaps, stale firewall rules, VPNs, vouchers, key expiry, outages"),
 ]
 
 # The one list of bundled specs. The generator, commands.md and the tests all read it.

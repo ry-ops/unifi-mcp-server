@@ -1619,8 +1619,9 @@ class ProfileTest(unittest.TestCase):
         self.assertIn("execute_adopted_device_action", loaded({"UNIFI_PROFILE": "lean", "UNIFI_READ_ONLY": "false"})["tools"])
 
     def test_playbooks_load_only_with_their_tools(self):
+        # lean drops the playbooks that need tools only mean has
         self.assertEqual(set(loaded({"UNIFI_PROFILE": "lean"})["prompts"]),
-                         set(main.PROMPTS) - {"change_firewall_safely", "guest_access"})
+                         set(main.PROMPTS) - {"change_firewall_safely", "guest_access", "whats_new", "monthly_review"})
         self.assertEqual(len(loaded({})["prompts"]), len(main.PROMPTS))
         self.assertIn("arm_protect", loaded({"UNIFI_PROFILE": "angry"})["prompts"])
 
