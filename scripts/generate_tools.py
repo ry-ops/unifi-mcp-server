@@ -20,6 +20,8 @@ HELPERS = [
     ("unifi_health", "Check the API key, console, Network application version and default site."),
     ("get_site_status", "Device states, offline devices, pending firmware and clients by type, in one call."),
     ("search_site", "Find clients and devices by part of a name, MAC or IP."),
+    ("clients_by_device", "Clients grouped by the access point or switch they connect through, busiest first."),
+    ("port_report", "Port states per switch, copper links slower than rated (a bad cable), power-limited PoE."),
     ("audit_network", "Read-only security review against a tier (Essentials, Recommended, Hardened): the tier met, gaps with fixes, what it couldn't check."),
     ("plan_network_setup", "Read-only plan for a tier: new segments to create (never moves, edits or deletes) and the other gaps as manual steps."),
     ("preview_change", "Diff a planned update_* or patch_* body against the object as it is now; sends nothing."),
@@ -77,7 +79,7 @@ SPECS = [
     # method and path, the way developer.ui.com names its pages. The 3 WebSocket subscriptions become
     # the collect_protect_events helper.
     {"api": "protect", "title": "Protect API", "slug": "protect", "optional": True,
-     "file": "specs/protect-v7.4.114.openapi.json", "prefix": "protect_", "version": "7.4.114",
+     "file": "specs/protect-v7.4.119.openapi.json", "prefix": "protect_", "version": "7.4.119",
      "skip": {"get-v1subscribedevices", "get-v1subscribeevents", "get-v1subscribeupdates"}},
     # Optional, read-only: floor plans and where devices are placed on them. The spec says version 1.
     {"api": "innerspace", "title": "InnerSpace API", "slug": "innerspace", "optional": True,
@@ -104,6 +106,10 @@ def spec_version(entry: dict) -> str:
 
 def docs_base(entry: dict) -> str:
     return f"https://developer.ui.com/{entry['slug']}/v{spec_version(entry)}"
+
+# Core API tools (Network and Site Manager) not yet run against a real console; the README says so. Empty it after
+# a live test.
+NOT_LIVE_TESTED: set = set()
 
 # POSTs that only read data
 READ_ONLY_POSTS = {"queryISPMetrics"}
@@ -567,7 +573,10 @@ def render_readme(registry: list, readme: str, safety_desc: str) -> str:
         (r"One tool for each of the \d+ operations in the UniFi Network API v[\d.]+",
          f"One tool for each of the {c['network']} operations in the UniFi Network API v{c['network_version']}"),
         (r"\d+ Site Manager tools list", f"{c['cloud']} Site Manager tools list"),
-        (r"All \d+ API tools have been run", f"All {c['api']} API tools have been run"),
+        (r"(?:All|\d+ of the) \d+ API tools have been run(?: \([^)]*\))?",
+         f"All {c['api']} API tools have been run" if not NOT_LIVE_TESTED else
+         f"{c['api'] - len(NOT_LIVE_TESTED)} of the {c['api']} API tools have been run "
+         f"({', '.join(f'`{n}`' for n in sorted(NOT_LIVE_TESTED))} not yet)"),
         (r'alt="\d+ tools: \d+ helpers, \d+ Network API tools in \d+ groups, and \d+ Site Manager tools\. \d+ only read, \d+ create something harmless, \d+ can disrupt',
          f'alt="{c["total"]} tools: {c["helpers"]} helpers, {c["network"]} Network API tools in {c["groups"]} groups, and '
          f'{c["cloud"]} Site Manager tools. {c["api_read"]} only read, {c["create"]} create something harmless, {c["api_disrupt"]} can disrupt'),

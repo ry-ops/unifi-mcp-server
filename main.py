@@ -20,7 +20,7 @@ from unifi_mcp.guards import GUARDED
 from unifi_mcp.redact import PLACEHOLDER, _reader, is_secret, redact, wrap as keep_secrets
 from unifi_mcp.audit import audit
 from unifi_mcp.setup_plan import plan as setup_plan
-from unifi_mcp import apply_setup, protect_events
+from unifi_mcp import apply_setup, inventory, protect_events
 from unifi_mcp.tools import FUNCTIONS, OPERATIONS
 
 ROOT = Path(__file__).resolve().parent
@@ -133,13 +133,57 @@ def _op(tool_name: str) -> Dict[str, Any]:
     return op
 
 # ========= Helper tools =========
+# Which whoami surface each optional API needs
+APP_SURFACE = {"protect": "connector", "innerspace": "connector", "mobility": "mobility"}
+KEY_EXPIRY_WARN_DAYS = 14
+
+def key_access(now: Optional[datetime] = None) -> Dict[str, Any]:
+    """What the API key is and can reach (Site Manager GET /v1/whoami), with warnings. Empty if whoami fails:
+    a console that answers is still healthy, and the next call explains a bad key."""
+    try:
+        data = (uc.cloud_call("GET", "/v1/whoami") or {}).get("data") or {}
+    except Exception:
+        return {}
+    key, grants = data.get("key") or {}, data.get("grants") or {}
+    reach = {r.get("surface"): r for r in data.get("reach") or [] if r.get("surface")}
+    out: Dict[str, Any] = {
+        "source": uc.KEY_SOURCE, "type": key.get("type"), "expires_at": key.get("expiresAt"),
+        "app_scope": grants.get("appScope"),
+        "reach": {name: {"allowed": r.get("allowed"), "writes": r.get("writes", False)}
+                  | ({"reason": r["reason"]} if not r.get("allowed") and r.get("reason") else {})
+                  for name, r in reach.items()},
+    }
+    warnings = []
+    connector = reach.get("connector") or {}
+    for app in sorted(uc.APIS):
+        surface = reach.get(APP_SURFACE.get(app, ""))
+        if surface is None:
+            continue
+        apps = connector.get("applications")
+        if not surface.get("allowed") or (surface is connector and apps is not None and app not in apps):
+            warnings.append(f"UNIFI_APIS includes {app}, but this key can't reach it"
+                            + (f": {surface['reason']}" if surface.get("reason") else "") + ".")
+    if key.get("expiresAt"):
+        try:
+            left = datetime.fromisoformat(key["expiresAt"].replace("Z", "+00:00")) - (now or datetime.now(timezone.utc))
+            if left.days < KEY_EXPIRY_WARN_DAYS:
+                warnings.append(f"The API key expires in {max(left.days, 0)} days; make a new one at unifi.ui.com.")
+        except ValueError:
+            pass
+    if warnings:
+        out["warnings"] = warnings
+    return out
+
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
 def unifi_health() -> Dict[str, Any]:
-    """Check the API key, the console, the Network application and the default site."""
+    """Check the API key (type, expiry, what it can reach), the console, the Network application and the default site."""
     out: Dict[str, Any] = {"cloud_base": uc.CLOUD_BASE, "read_only": uc.READ_ONLY}
     if uc.READ_ONLY:
         out["read_only_note"] = ("Read-only mode (the default): tools that change the network aren't registered. "
                                  "Set UNIFI_READ_ONLY=false and restart the server to allow changes.")
+    access = key_access()
+    if access:
+        out["api_key"] = access
     try:
         out["consoles"] = uc.list_consoles()
         out["console_id"] = uc.console_id()
@@ -208,6 +252,23 @@ def search_site(
         "clients": [c for c in uc.paginate("/v1/sites/{siteId}/clients", site_id) if hit(c)],
     }
     return out if uc.SHOW_SECRETS else redact(out)
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
+def clients_by_device(
+    device: Annotated[Optional[str], Field(description="Part of a device name, MAC, IP or ID; lists its clients.")] = None,
+    site_id: Annotated[Optional[str], Field(description="Site ID; empty = default site.")] = None,
+) -> Dict[str, Any]:
+    """Connected clients grouped by the AP or switch they connect through, busiest first, plus APs with no clients."""
+    out = inventory.clients_by_device(site_id, device)
+    return out if uc.SHOW_SECRETS else redact(out)
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
+def port_report(
+    device: Annotated[Optional[str], Field(description="Part of a device name, MAC, IP or ID; also lists its down ports.")] = None,
+    site_id: Annotated[Optional[str], Field(description="Site ID; empty = default site.")] = None,
+) -> Dict[str, Any]:
+    """Switch and gateway ports: up/down counts per device, copper links slower than rated (bad cable), PoE that is power-limited."""
+    return inventory.port_report(site_id, device)
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
 def list_operations(

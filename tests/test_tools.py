@@ -204,6 +204,12 @@ class RetryTest(unittest.TestCase):
                 uc._request("GET", uc.CLOUD_BASE + "/v1/connector/consoles/C/proxy/network/integration/v1/x")
         self.assertEqual(req.call_count, 1 + uc.RETRY_ATTEMPTS)
 
+    def test_401_says_the_key_is_bad_and_where_it_came_from(self):
+        with mock.patch.object(uc.SESSION, "request", return_value=fake(401)), \
+                mock.patch.object(uc, "KEY_SOURCE", "macOS Keychain"):
+            with self.assertRaisesRegex(uc.UniFiHTTPError, r"rejected the API key \(401\), from macOS Keychain.*API Keys"):
+                uc._request("GET", uc.CLOUD_BASE + "/v1/hosts")
+
     def test_connection_errors_retry_for_get_only(self):
         err = uc.requests.ConnectionError("boom")
         with mock.patch.object(uc.SESSION, "request", side_effect=[err, fake(200, {"ok": 1})]):
@@ -1147,15 +1153,156 @@ class LaterItemsTest(unittest.TestCase):
         with mock.patch.object(uc.sys, "platform", "darwin"), mock.patch.object(uc.subprocess, "run", return_value=missing):
             self.assertEqual(uc.keychain_key(), "")
 
+    def test_key_from_a_password_manager_command(self):
+        ok = subprocess.CompletedProcess([], 0, stdout="\npm-key\nignored\n", stderr="")
+        with mock.patch.dict(os.environ, {"UNIFI_API_KEY_COMMAND": "op read 'op://Home Lab/unifi/credential'"}), \
+                mock.patch.object(uc.subprocess, "run", return_value=ok) as run:
+            self.assertEqual(uc.command_key(), "pm-key")
+        self.assertEqual(run.call_args.args[0], ["op", "read", "op://Home Lab/unifi/credential"])  # no shell
+        with mock.patch.dict(os.environ, {"UNIFI_API_KEY_COMMAND": ""}), mock.patch.object(uc.subprocess, "run") as run:
+            self.assertEqual(uc.command_key(), "")
+            run.assert_not_called()
+        failed = subprocess.CompletedProcess([], 1, stdout="", stderr="vault is locked")
+        empty = subprocess.CompletedProcess([], 0, stdout="  \n", stderr="")
+        with mock.patch.dict(os.environ, {"UNIFI_API_KEY_COMMAND": "op read x"}):
+            for result, message in ((failed, "exited with 1: vault is locked"), (empty, "printed nothing"),
+                                    (subprocess.TimeoutExpired("op", 60), "didn't finish in 60 s"),
+                                    (FileNotFoundError("op"), "couldn't run")):
+                kw = {"side_effect": result} if isinstance(result, BaseException) else {"return_value": result}
+                with mock.patch.object(uc.subprocess, "run", **kw):
+                    with self.assertRaisesRegex(uc.UniFiConfigError, message):
+                        uc.command_key()
+
     def test_version_check_finds_newer_specs(self):
         sys.path.insert(0, str(ROOT))
         from scripts import check_api_versions as cv
         text = ("- [Network API v11.1.61](https://developer.ui.com/network/v11.1.61/gettingstarted)\n"
                 "- [Network v11.2.3](https://developer.ui.com/network/v11.2.3/llms.txt)\n"
                 "- [Network v11.0.104](https://developer.ui.com/network/v11.0.104/llms.txt)\n"
-                "- [Protect v7.4.114](https://developer.ui.com/protect/v7.4.114/llms.txt)\n")
+                "- [Protect v7.4.119](https://developer.ui.com/protect/v7.4.119/llms.txt)\n")
         self.assertEqual([(n["api"], n["available"]) for n in cv.newer(text)], [("network", "11.2.3")])
         self.assertEqual(cv.newer(""), [])
+
+    def test_version_check_finds_specs_changed_in_place(self):
+        sys.path.insert(0, str(ROOT))
+        from scripts import check_api_versions as cv
+        bundled = {e["file"]: (ROOT / e["file"]).read_bytes() for e in cv.SPECS}
+        by_url = {cv.spec_url(e["slug"], cv.spec_version(e)): bundled[e["file"]] for e in cv.SPECS}
+        # Same content, different key order and whitespace: not a change
+        same = lambda url: json.dumps(json.loads(by_url[url]), indent=1).encode()
+        self.assertEqual(cv.changed(same), [])
+        cloud = next(e for e in cv.SPECS if e["api"] == "cloud")
+        cloud_url = cv.spec_url(cloud["slug"], cv.spec_version(cloud))
+        def edited(url):
+            spec = json.loads(by_url[url])
+            if url == cloud_url:
+                spec["paths"]["/v1/new-thing"] = {"get": {"operationId": "newThing", "summary": "New Thing"}}
+            return json.dumps(spec).encode()
+        self.assertEqual([(n["kind"], n["api"]) for n in cv.changed(edited)], [("changed", "cloud")])
+        # A spec that can't be fetched is skipped, and an API already reported as newer isn't checked again
+        def missing(url):
+            raise OSError("404")
+        with mock.patch.object(cv.sys, "stderr"):
+            self.assertEqual(cv.changed(missing), [])
+        self.assertEqual(cv.changed(edited, skip=frozenset({"cloud"})), [])
+
+class KeyAccessTest(unittest.TestCase):
+    WHOAMI = {"data": {
+        "key": {"id": "k1", "type": "ORG", "expiresAt": "2027-01-01T00:00:00Z"},
+        "grants": {"appScope": ["network", "protect"], "scope": ["read:all"]},
+        "reach": [
+            {"surface": "site-manager", "allowed": True, "writes": False, "reason": "v1 keys are read-only"},
+            {"surface": "connector", "allowed": True, "writes": True, "applications": ["network", "protect"]},
+            {"surface": "mobility", "allowed": False, "reason": 'appScope does not include "mobility"'},
+        ]}}
+
+    def access(self, apis, whoami=None, now="2026-12-01T00:00:00+00:00"):
+        with mock.patch.object(uc, "cloud_call", return_value=whoami or self.WHOAMI) as call, \
+                mock.patch.object(uc, "APIS", frozenset(apis)):
+            out = main.key_access(now=main.datetime.fromisoformat(now))
+        call.assert_called_once_with("GET", "/v1/whoami")
+        return out
+
+    def test_reports_type_scope_and_reach(self):
+        out = self.access(set())
+        self.assertEqual((out["type"], out["app_scope"]), ("ORG", ["network", "protect"]))
+        self.assertEqual(out["reach"]["connector"], {"allowed": True, "writes": True})
+        self.assertIn("reason", out["reach"]["mobility"])
+        self.assertNotIn("warnings", out)
+        self.assertNotIn("k1", json.dumps(out["reach"]))
+
+    def test_warns_when_unifi_apis_wants_an_app_the_key_cant_reach(self):
+        out = self.access({"protect", "innerspace", "mobility"})
+        self.assertEqual(len(out["warnings"]), 2, out["warnings"])
+        self.assertTrue(any("innerspace" in w for w in out["warnings"]))
+        self.assertTrue(any("mobility" in w and "appScope" in w for w in out["warnings"]))
+
+    def test_warns_before_the_key_expires(self):
+        out = self.access(set(), now="2026-12-25T00:00:00+00:00")
+        self.assertTrue(any("expires in 7 days" in w for w in out["warnings"]))
+
+    def test_whoami_failure_leaves_health_alone(self):
+        with mock.patch.object(uc, "cloud_call", side_effect=uc.UniFiHTTPError("nope")):
+            self.assertEqual(main.key_access(), {})
+
+class InventoryTest(unittest.TestCase):
+    DEVICES = [
+        {"id": "sw", "name": "Office Switch", "model": "USW-24-PoE", "state": "ONLINE", "features": ["switching"],
+         "interfaces": ["ports"]},
+        {"id": "ap1", "name": "Hall AP", "model": "U7-Pro", "state": "ONLINE", "features": ["accessPoint"],
+         "interfaces": ["radios"]},
+        {"id": "ap2", "name": "Garage AP", "model": "U6-Lite", "state": "ONLINE", "features": ["accessPoint"],
+         "interfaces": ["radios"]},
+    ]
+    CLIENTS = [
+        {"id": "c1", "name": "nas", "type": "WIRED", "uplinkDeviceId": "sw", "ipAddress": "10.0.0.5"},
+        {"id": "c2", "name": "phone", "type": "WIRELESS", "uplinkDeviceId": "ap1"},
+        {"id": "c3", "name": "laptop", "type": "WIRELESS", "uplinkDeviceId": "ap1"},
+        {"id": "c4", "name": "road-warrior", "type": "VPN"},
+    ]
+    PORTS = [
+        {"idx": 1, "state": "UP", "connector": "RJ45", "speedMbps": 100, "maxSpeedMbps": 1000,
+         "poe": {"enabled": True, "state": "LIMITED", "standard": "802.3at"}},
+        {"idx": 2, "state": "UP", "connector": "RJ45", "speedMbps": 1000, "maxSpeedMbps": 2500},
+        {"idx": 3, "state": "DOWN", "connector": "RJ45", "maxSpeedMbps": 1000},
+        {"idx": 25, "state": "UP", "connector": "SFPPLUS", "speedMbps": 1000, "maxSpeedMbps": 10000},
+    ]
+
+    def setUp(self):
+        lists = {"/v1/sites/{siteId}/devices": self.DEVICES, "/v1/sites/{siteId}/clients": self.CLIENTS}
+        for target, kw in ((uc, {"paginate": lambda path, site_id=None, filter=None: lists[path],
+                                 "default_site_id": lambda: "S"}),):
+            for name, fn in kw.items():
+                p = mock.patch.object(target, name, side_effect=fn)
+                p.start()
+                self.addCleanup(p.stop)
+        p = mock.patch.object(uc, "network_call", return_value={"interfaces": {"ports": self.PORTS}})
+        self.details = p.start()
+        self.addCleanup(p.stop)
+
+    def test_clients_grouped_busiest_first(self):
+        out = main.clients_by_device()
+        self.assertEqual([(d["name"], d["clients"]) for d in out["devices"]], [("Hall AP", 2), ("Office Switch", 1)])
+        self.assertEqual(out["no_uplink_device"], {"VPN": 1})
+        self.assertEqual([a["name"] for a in out["access_points_without_clients"]], ["Garage AP"])
+        self.assertNotIn("client_list", out["devices"][0])
+
+    def test_clients_for_one_device(self):
+        out = main.clients_by_device(device="hall")
+        self.assertEqual(len(out["devices"]), 1)
+        self.assertEqual(sorted(c["name"] for c in out["devices"][0]["client_list"]), ["laptop", "phone"])
+        self.assertEqual(main.clients_by_device(device="garage")["devices"][0]["clients"], 0)
+        with self.assertRaisesRegex(uc.UniFiHTTPError, "No adopted device"):
+            main.clients_by_device(device="nowhere")
+
+    def test_port_report_flags_slow_copper_and_limited_poe(self):
+        out = main.port_report()
+        self.details.assert_called_once()  # only the device with ports
+        self.assertEqual([(s["port"], s["speed_mbps"]) for s in out["slow_copper_links"]], [(1, 100)])
+        self.assertEqual([p["port"] for p in out["poe_limited"]], [1])
+        self.assertEqual(out["devices"][0]["by_state"], {"UP": 3, "DOWN": 1})
+        self.assertNotIn("down_ports", out)
+        self.assertEqual([p["port"] for p in main.port_report(device="office")["down_ports"]], [3])
 
 class DescriptionTest(unittest.TestCase):
     def test_filter_tables_move_to_describe_operation(self):
@@ -1177,7 +1324,9 @@ class DescriptionTest(unittest.TestCase):
         tools = asyncio.run(main.mcp.list_tools())
         size = len(json.dumps([t.model_dump(mode="json") for t in tools]))
         # A ratchet: 123 KB before 2.3.1, 104 KB after. Raise it only for new tools, not longer text.
-        self.assertLess(size, 110_500, "tool descriptions grew; the AI reads every byte on every turn")
+        # 3.9.0: +1 KB for cloud_get_api_key_access (Site Manager GET /v1/whoami), +1.4 KB for
+        # clients_by_device and port_report.
+        self.assertLess(size, 113_000, "tool descriptions grew; the AI reads every byte on every turn")
 
 class DocsTest(unittest.TestCase):
     """Counts and versions in the README and agent card follow the generated tools."""
