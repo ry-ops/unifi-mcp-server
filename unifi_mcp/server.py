@@ -17,6 +17,7 @@ from pydantic import Field
 import unifi_mcp.client as uc
 from unifi_mcp.filters import filter_table
 from unifi_mcp.guards import GUARDED
+from unifi_mcp.mcp_features import mcp_tool
 from unifi_mcp.redact import PLACEHOLDER, _reader, is_secret, redact, wrap as keep_secrets
 from unifi_mcp.audit import audit
 from unifi_mcp.setup_plan import plan as setup_plan
@@ -32,7 +33,7 @@ INSTRUCTIONS = """UniFi network tools, reaching the console """ + {
 - Read-only by default: tools that change the network exist only when the user sets UNIFI_READ_ONLY=false. unifi_health says which mode is on.
 - Wi-Fi passphrases and guest passwords show as [REDACTED]. Leave [REDACTED] in place in update_wifi_broadcast to keep the current password.
 - Before a create or update, call describe_operation for the exact body; update_* tools replace the whole object.
-- Confirm with the user before anything that deletes, replaces, restarts or blocks. Restarts and power-cycles that would take other devices down return a confirm_impact code first; show the user the impact before sending it. Changing the gateway's WAN, the network the console and access points use, or restarting the gateway can cut the connector mid-change with no rollback; suggest doing those on site.
+- Confirm with the user before anything that deletes, replaces, restarts or blocks. Restarts and power-cycles that would take other devices down return a confirm_impact code first (or the client asks the user itself); show the user the impact before sending it. Changing the gateway's WAN, the network the console and access points use, or restarting the gateway can cut the connector mid-change with no rollback; suggest doing those on site.
 - The API can't reach: IGMP, STP and port modes, BPDU guard, loop protection, port profiles, port VLANs, port forwarding, static or policy routes, UPnP, IDS/IPS, SafeOps, DHCP reservations, the management VLAN, client block or kick, firmware upgrades, backups, admins. Say so instead of trying; the user can change these in the UniFi app."""
 
 mcp = FastMCP("unifi", instructions=INSTRUCTIONS)
@@ -71,7 +72,7 @@ def register_api_tools() -> int:
         if not _registered(op):
             continue
         mcp.add_tool(
-            keep_secrets(GUARDED.get(op["name"], FUNCTIONS[op["name"]]), op),
+            mcp_tool(keep_secrets(GUARDED.get(op["name"], FUNCTIONS[op["name"]]), op), elicit=op["name"] in GUARDED),
             name=op["name"],
             annotations=ToolAnnotations(
                 title=op["summary"],

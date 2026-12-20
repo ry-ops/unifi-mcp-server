@@ -343,6 +343,11 @@ def _request(method: str, url: str, params: Optional[Dict[str, Any]] = None, bod
     except ValueError:
         return {"ok": True, "status": r.status_code, "text": r.text[:2000]}
 
+def _progress(done: int, total: Optional[int]) -> None:
+    """Between pages of an all_pages fetch: tell the MCP client how far along it is, if it asked."""
+    from unifi_mcp.mcp_features import report_progress
+    report_progress(done, total)
+
 # ========= Site Manager (api.ui.com) =========
 def cloud_call(method: str, path: str, path_params: Optional[Dict[str, Any]] = None,
                query: Optional[Dict[str, Any]] = None, body: Any = None, all_pages: bool = False) -> Any:
@@ -354,6 +359,7 @@ def cloud_call(method: str, path: str, path_params: Optional[Dict[str, Any]] = N
     items: List[Any] = list(resp.get("data", []))
     params = dict(query or {})
     while resp.get("nextToken") and len(items) < MAX_ITEMS:
+        _progress(len(items), None)
         params["nextToken"] = resp["nextToken"]
         resp = _request(method, url, params)
         items.extend(resp.get("data", []))
@@ -441,6 +447,7 @@ def network_call(method: str, path: str, path_params: Optional[Dict[str, Any]] =
     total = resp.get("totalCount", 0)
     items: List[Any] = list(resp.get("data", []))
     while start + len(items) < total and len(items) < cap and resp.get("count", 0) > 0:
+        _progress(len(items), min(total - start, cap))
         params["offset"] = start + len(items)
         resp = _request(method, url, params)
         total = resp.get("totalCount", total)

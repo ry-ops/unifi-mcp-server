@@ -8,7 +8,11 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - **Local mode.** `UNIFI_LOCAL_URL=https://<console>` sends the Network, Protect and InnerSpace tools to the console on the LAN (the specs' "Local Console" server) instead of the cloud connector. It needs a key made on the console; pin its self-signed certificate with `UNIFI_LOCAL_CERT_SHA256`, or give `UNIFI_LOCAL_CA_BUNDLE`. Site Manager and Mobility are cloud-only and aren't loaded. `unifi_health` reports the mode and how TLS is checked.
 - **Demo mode.** `UNIFI_DEMO=true` answers every call from a made-up home network (`unifi_mcp/demo.py`): no account, no key, no traffic, always read-only. It has problems planted for the helpers to find, so `get_site_status`, `port_report`, `audit_network` and the playbooks show what they do. Glama's sandbox, screenshots and contributors without UniFi gear can use it.
 
+- **Confirmations through the client.** When a forced delete, restart or power-cycle needs a yes, a client that supports MCP elicitation asks the user in its own dialog; a no or a cancel changes nothing. Other clients get the `confirm_force` / `confirm_impact` code as before, and a wrong code is never rescued by asking.
+- **Progress.** `all_pages` fetches send MCP progress notifications between pages when the client asks for them.
+
 ### Changed
+- API tools run in a worker thread, so one slow console call doesn't hold up other requests over the HTTP transport.
 - **Tool descriptions say more in fewer bytes.** Every ID argument names the call that lists it (`switch_stack_id`: "Switch stack ID; from list_switch_stacks"), every GET names the fields it returns, list calls name their one-item call, and tools that are easy to confuse say when to use the other. Pydantic's per-argument `title` is dropped from the schemas, so every profile is smaller than before (mean, read-only: 66 KB).
 
 ## [3.10.0] - 2026-12-20

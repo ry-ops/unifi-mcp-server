@@ -383,7 +383,8 @@ class RedactTest(unittest.TestCase):
                                                            {"network": {"networkId": "n2"}, "passphrase": "ppsk-two"}]}}
 
     def tool(self, name):
-        return {t.name: t for t in main.mcp._tool_manager.list_tools()}[name].fn
+        fn = {t.name: t for t in main.mcp._tool_manager.list_tools()}[name].fn
+        return getattr(fn, "sync", fn)
 
     def console(self, sent):
         def handler(method, url, **kw):
@@ -681,7 +682,8 @@ class BlastRadiusTest(unittest.TestCase):
         return mock.patch.object(uc.SESSION, "request", side_effect=handler)
 
     def tool(self, name):
-        return {t.name: t for t in main.mcp._tool_manager.list_tools()}[name].fn
+        fn = {t.name: t for t in main.mcp._tool_manager.list_tools()}[name].fn
+        return getattr(fn, "sync", fn)
 
     def refused(self, call):
         with self.assertRaises(guards.UniFiGuardError) as cm:
@@ -740,6 +742,78 @@ class BlastRadiusTest(unittest.TestCase):
         for name in ("execute_adopted_device_action", "execute_port_action"):
             self.assertIn("confirm_impact", tools[name].inputSchema["properties"])
             self.assertTrue(tools[name].annotations.destructiveHint)
+
+class McpFeaturesTest(unittest.TestCase):
+    """Elicitation and progress, through a real MCP client session (in memory)."""
+    GW, SW, AP, MESH, CAM = BlastRadiusTest.GW, BlastRadiusTest.SW, BlastRadiusTest.AP, BlastRadiusTest.MESH, BlastRadiusTest.CAM
+    console = BlastRadiusTest.console
+
+    def call(self, name, args, elicit=None, progress=None):
+        from mcp.shared.memory import create_connected_server_and_client_session as connect
+        async def run():
+            async with connect(main.mcp, elicitation_callback=elicit) as session:
+                return await session.call_tool(name, args, progress_callback=progress)
+        return asyncio.run(run())
+
+    def answer(self, action, confirm=True):
+        from mcp import types
+        asked = []
+        async def elicit(context, params):
+            asked.append(params.message)
+            return types.ElicitResult(action=action, content={"confirm": confirm} if action == "accept" else None)
+        return elicit, asked
+
+    def restart_gateway(self, elicit):
+        sent = []
+        with self.console(sent):
+            result = self.call("execute_adopted_device_action", {"device_id": self.GW, "body": {"action": "RESTART"}}, elicit)
+        return result, sent
+
+    def test_user_says_yes_in_the_client(self):
+        elicit, asked = self.answer("accept")
+        result, sent = self.restart_gateway(elicit)
+        self.assertFalse(result.isError, result.content)
+        self.assertEqual(len(asked), 1)
+        self.assertIn("Restarting 'gateway'", asked[0])
+        self.assertEqual([body for _, body in sent], [{"action": "RESTART"}])
+
+    def test_no_or_cancel_changes_nothing(self):
+        for action, confirm in (("decline", True), ("cancel", True), ("accept", False)):
+            elicit, asked = self.answer(action, confirm)
+            result, sent = self.restart_gateway(elicit)
+            self.assertTrue(result.isError)
+            self.assertIn("Not done", result.content[0].text)
+            self.assertEqual(sent, [], action)
+
+    def test_clients_without_elicitation_get_the_confirm_code(self):
+        result, sent = self.restart_gateway(None)
+        self.assertTrue(result.isError)
+        self.assertIn("confirm_impact=", result.content[0].text)
+        self.assertEqual(sent, [])
+
+    def test_a_wrong_code_is_not_rescued_by_asking(self):
+        elicit, asked = self.answer("accept")
+        sent = []
+        with self.console(sent):
+            result = self.call("execute_adopted_device_action",
+                               {"device_id": self.GW, "body": {"action": "RESTART"}, "confirm_impact": "000000000000"}, elicit)
+        self.assertTrue(result.isError)
+        self.assertEqual((asked, sent), ([], []))
+
+    def test_all_pages_reports_progress(self):
+        items = [{"id": str(i)} for i in range(450)]
+        def handler(method, url, params=None, **kw):
+            offset, limit = params.get("offset") or 0, params.get("limit") or 25
+            return fake(200, {"data": items[offset:offset + limit], "offset": offset, "limit": limit,
+                              "count": len(items[offset:offset + limit]), "totalCount": len(items)})
+        seen = []
+        async def progress(done, total, message):
+            seen.append((done, total))
+        with mock.patch.object(uc.SESSION, "request", side_effect=handler):
+            result = self.call("list_connected_clients", {"all_pages": True}, progress=progress)
+        self.assertFalse(result.isError)
+        self.assertEqual(json.loads(result.content[0].text)["count"], 450)
+        self.assertEqual(seen, [(200, 450), (400, 450)])
 
 class SetupPlanTest(unittest.TestCase):
     console = AuditTest.console
@@ -869,7 +943,8 @@ class ApplySetupTest(unittest.TestCase):
             mock.patch.object(unifi_tools, name, both).start()
 
     def tool(self, name):
-        return {t.name: t for t in main.mcp._tool_manager.list_tools()}[name].fn
+        fn = {t.name: t for t in main.mcp._tool_manager.list_tools()}[name].fn
+        return getattr(fn, "sync", fn)
 
     def test_wrong_code_creates_nothing(self):
         with self.assertRaisesRegex(guards.UniFiGuardError, "plan_code doesn't match") as cm:

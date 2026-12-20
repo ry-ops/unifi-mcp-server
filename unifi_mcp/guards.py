@@ -15,7 +15,11 @@ from unifi_mcp import tools as gen
 from unifi_mcp.client import UniFiHTTPError
 
 class UniFiGuardError(UniFiHTTPError):
-    """Raised (so the MCP client sees an error, not a success) when force needs confirming."""
+    """Raised (so the MCP client sees an error, not a success) when force needs confirming. code and arg say what to
+    send back to go ahead, and question is the short form to ask the user (unifi_mcp/mcp_features.py elicits it)."""
+    def __init__(self, message: str, code: Optional[str] = None, arg: Optional[str] = None, question: str = "") -> None:
+        super().__init__(message)
+        self.code, self.arg, self.question = code, arg, question or message
 
 CONFIRM_HELP = ("Only with force=true: the code a first force call returned after listing what will be orphaned. "
                 "Show that list to the user and get a yes before sending it.")
@@ -29,7 +33,9 @@ def _refuse(what: str, impact: Dict[str, Any], code: str, wrong: bool) -> None:
     raise UniFiGuardError(
         f"{lead}Not deleted. force=true would delete {what} while other objects still use it. "
         f"Show the user this impact, and if they agree call again with the same arguments plus "
-        f"confirm_force={code!r}. Impact: {json.dumps(impact, default=str)}")
+        f"confirm_force={code!r}. Impact: {json.dumps(impact, default=str)}",
+        code, "confirm_force", f"Force-delete {what}? Other objects still use it and would be left orphaned. "
+                               f"Impact: {json.dumps(impact, default=str)}")
 
 def network_impact(network_id: str, site_id: Optional[str]) -> Dict[str, Any]:
     net = gen.get_network_details(network_id=network_id, site_id=site_id)
@@ -109,7 +115,8 @@ def _refuse_action(what: str, impact: Dict[str, Any], code: str, wrong: bool) ->
     lead = ("confirm_impact doesn't match the impact now (it changed, or the code is wrong). " if wrong else "")
     raise UniFiGuardError(
         f"{lead}Not done. {what} Show the user this impact, and if they agree call again with the same arguments "
-        f"plus confirm_impact={code!r}. Impact: {json.dumps(impact, default=str)}")
+        f"plus confirm_impact={code!r}. Impact: {json.dumps(impact, default=str)}",
+        code, "confirm_impact", f"{what} Go ahead? Impact: {json.dumps(impact, default=str)}")
 
 def _topology(site_id: Optional[str]) -> Dict[str, Dict[str, Any]]:
     """Adopted devices by id, each with its uplink device id ('uplink', None for the gateway)."""
