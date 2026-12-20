@@ -229,7 +229,9 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 - [ ] Secret-scanning validity checks and non-provider patterns: GitHub leaves them off for this repo (they come with GitHub Secret Protection); secret scanning and push protection stay on
 - [ ] Typed results (`outputSchema`): not now. Clients validate results against it, UniFi's answers don't always match its own specs, and it would add tens of KB to every profile. The "Returns" lines carry the field names instead
 - [ ] "What changed since last week": skipped. It needs saved snapshots, so a new tool rather than a playbook; `whats_new` covers today's arrivals
-- [ ] Listed on Smithery, mcp.so, Docker's MCP catalog and awesome-mcp-servers
+- [ ] Listed on awesome-mcp-servers: pull request open (punkpeye/awesome-mcp-servers#23979)
+- [ ] Docker's MCP catalog: on hold; Docker archived docker/mcp-registry on 2026-12-16, and the entry waits on a new route
+- [x] Smithery and mcp.so: skipped. Smithery stopped taking submissions on 2026-10-31, and mcp.so now charges for a listing
 
 ## ✅ 2.2.0: Network API v11.0.97 (done)
 
