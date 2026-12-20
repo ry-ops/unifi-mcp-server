@@ -30,7 +30,7 @@ dependencies = [
     "mcp[cli]>=1.30.0,<2",
     "pydantic>=2.11",
     "requests>=2.33.0",
-    "websockets>=15,<17",
+    "websockets>=15,<18",
 ]
 
 [project.scripts]
