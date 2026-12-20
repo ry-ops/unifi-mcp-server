@@ -424,9 +424,9 @@ What's done and what's next is in [docs/roadmap.md](docs/roadmap.md). **2.3.0** 
 
 > **Upgrading to 3.0.0:** if you use tools that change your network, set `UNIFI_READ_ONLY=false` in `secrets.env` or your MCP client's environment. Without it the server now starts read-only. Release notes are on the [releases page](https://github.com/ry-ops/unifi-mcp-server/releases).
 
-## 🙏 Credits
+## 📄 License
 
-This project started as a fork of [**zcking/mcp-server-unifi**](https://github.com/zcking/mcp-server-unifi) by Zachary King. Version 2.0 rebuilt it around the cloud connector and the full Network API. MIT licensed. See [LICENSE](LICENSE).
+MIT licensed. See [LICENSE](LICENSE).
 
 <!-- org-footer -->
 ---
