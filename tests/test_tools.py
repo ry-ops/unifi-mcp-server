@@ -1440,7 +1440,7 @@ class LocalConsole:
             raise unittest.SkipTest("openssl not installed")
         self.dir = Path(tempfile.mkdtemp())
         cert, key = self.dir / "cert.pem", self.dir / "key.pem"
-        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=console",
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=console", "-addext", "subjectAltName=IP:127.0.0.1",
                         "-keyout", str(key), "-out", str(cert)], check=True, capture_output=True)
         der = ssl.PEM_cert_to_DER_cert(cert.read_text())
         self.fingerprint = ":".join(f"{b:02X}" for b in hashlib.sha256(der).digest())
@@ -1467,6 +1467,7 @@ class LocalConsole:
         ctx.load_cert_chain(cert, key)
         self.httpd.socket = ctx.wrap_socket(self.httpd.socket, server_side=True)
         self.url = f"https://127.0.0.1:{self.httpd.server_address[1]}"
+        self.cert = str(cert)
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
         return self
 
@@ -1502,6 +1503,12 @@ class LocalModeTest(unittest.TestCase):
         self.assertTrue(all(p.startswith("/proxy/network/integration/") for p, _ in console.seen))
         self.assertFalse([t for t in out["tools"] if t.startswith(("cloud_", "mobility_"))])
         self.assertIn("protect_get_all_cameras", out["tools"])
+
+    def test_ca_bundle_reaches_the_console(self):
+        with LocalConsole() as console:
+            out = local({"UNIFI_LOCAL_URL": console.url, "UNIFI_LOCAL_CA_BUNDLE": console.cert})
+        self.assertTrue(out["health"]["ok"], out["health"])
+        self.assertEqual(out["health"]["tls"], "CA bundle")
 
     def test_wrong_fingerprint_and_unverified_certificate_fail(self):
         with LocalConsole() as console:

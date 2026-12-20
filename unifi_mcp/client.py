@@ -201,37 +201,36 @@ _sleep = time.sleep         # replaced in tests
 # ========= HTTP =========
 SESSION = requests.Session()
 
-class PinnedAdapter(requests.adapters.HTTPAdapter):
-    """HTTPS that accepts exactly one certificate, by SHA-256 fingerprint, whoever signed it (a console's self-signed
-    one). The fingerprint replaces CA validation, which a self-signed certificate can't pass: urllib3 compares it during
-    the handshake and drops the connection, before anything is sent, if it doesn't match."""
-    def __init__(self, fingerprint: str) -> None:
-        self.fingerprint = fingerprint
+class ConsoleAdapter(requests.adapters.HTTPAdapter):
+    """HTTPS to the console in local mode. With a fingerprint it accepts exactly that certificate, whoever signed it
+    (a console's self-signed one): urllib3 compares it during the handshake and drops the connection, before anything
+    is sent, if it doesn't match. With a CA bundle it trusts that CA. Requests never pass verify themselves, and
+    there is no way to turn checking off."""
+    def __init__(self, fingerprint: str = "", ca_bundle: str = "") -> None:
+        self.fingerprint, self.ca_bundle = fingerprint, ca_bundle
         super().__init__()
 
+    def _trust(self, verify: Any) -> Any:
+        return self.ca_bundle or verify
+
     def build_connection_pool_key_attributes(self, request: Any, verify: Any, cert: Any = None) -> tuple:
-        host, pool = super().build_connection_pool_key_attributes(request, verify, cert)
-        pool.pop("ca_certs", None)
-        pool.pop("ca_cert_dir", None)
-        pool["cert_reqs"] = "CERT_NONE"
-        pool["assert_fingerprint"] = self.fingerprint
+        host, pool = super().build_connection_pool_key_attributes(request, self._trust(verify), cert)
+        if self.fingerprint:
+            pool.pop("ca_certs", None)
+            pool.pop("ca_cert_dir", None)
+            pool["cert_reqs"] = "CERT_NONE"
+            pool["assert_fingerprint"] = self.fingerprint
         return host, pool
 
     def cert_verify(self, conn: Any, url: str, verify: Any, cert: Any) -> None:
         # requests sets CA checking on each connection again before sending; put the pin back in its place
-        super().cert_verify(conn, url, verify, cert)
-        conn.cert_reqs, conn.ca_certs, conn.ca_cert_dir = "CERT_NONE", None, None
-        conn.assert_fingerprint = self.fingerprint
+        super().cert_verify(conn, url, self._trust(verify), cert)
+        if self.fingerprint:
+            conn.cert_reqs, conn.ca_certs, conn.ca_cert_dir = "CERT_NONE", None, None
+            conn.assert_fingerprint = self.fingerprint
 
-if LOCAL_CERT_SHA256:
-    SESSION.mount(LOCAL_URL + "/", PinnedAdapter(LOCAL_CERT_SHA256))
-
-def _verify(url: str) -> Any:
-    """requests' verify for a URL: the CA bundle for the console when one is set, else the system CAs. A pinned
-    console is checked by PinnedAdapter instead. There is no way to turn checking off."""
-    if LOCAL and LOCAL_CA_BUNDLE and url.startswith(LOCAL_URL + "/"):
-        return LOCAL_CA_BUNDLE
-    return True
+if LOCAL and (LOCAL_CERT_SHA256 or LOCAL_CA_BUNDLE):
+    SESSION.mount(LOCAL_URL + "/", ConsoleAdapter(LOCAL_CERT_SHA256, LOCAL_CA_BUNDLE))
 
 _PLACEHOLDER = re.compile(r"\{([^}]+)\}")
 
@@ -310,7 +309,6 @@ def _request(method: str, url: str, params: Optional[Dict[str, Any]] = None, bod
                 json=body,
                 files=files,
                 timeout=REQUEST_TIMEOUT_S,
-                verify=_verify(url),
             )
         except requests.exceptions.SSLError as e:
             if LOCAL:
