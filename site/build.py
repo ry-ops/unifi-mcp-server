@@ -890,7 +890,7 @@ def landing(readme: str, ver: str, rows: list[dict]) -> str:
         ("Shared over HTTP", "UNIFI_MCP_TRANSPORT=http UNIFI_MCP_AUTH_TOKEN=… uvx unifi-cloud-mcp", "One server for clients on other machines, behind a bearer token. Kubernetes manifests included."),
     ]
     run_lis = "".join(f'<li><h3>{html.escape(t)}</h3><pre><code>{html.escape(cmd)}</code></pre><p>{html.escape(d)}</p></li>' for t, cmd, d in anywhere)
-    run_lis += f'<li class="glama"><h3>Or in your browser</h3><p>The <a href="https://glama.ai/mcp/servers/ry-ops/unifi-mcp-server">Glama listing</a> runs the demo network: call any tool online, no install.</p></li>'
+    run_lis += '<li class="glama"><h3>Or in your browser</h3><p>The <a href="https://glama.ai/mcp/servers/ry-ops/unifi-mcp-server">Glama listing</a> runs the demo network: call any tool online, no install.</p></li>'
 
     side_tools = [n for n, _ in G.HELPERS if len(n) <= 24] + [r["name"] for r in REGISTRY if not r["optional"] and r["read_only"] and len(r["name"]) <= 24][:22]
     hero_side_art = art.hero_side(side_tools, c["total"], len(G.PROMPTS) + sum(len(v) for v in G.OPTIONAL_PROMPTS.values()),

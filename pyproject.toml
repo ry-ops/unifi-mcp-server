@@ -86,3 +86,12 @@ constraint-dependencies = [
     "starlette>=0.49.1",
     "urllib3>=2.8.0",
 ]
+
+[tool.ruff.lint]
+# Real mistakes only (syntax errors, undefined names, unused imports and variables); the style is the project's own.
+select = ["E9", "F"]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.177.1",
+]

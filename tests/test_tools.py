@@ -1000,7 +1000,6 @@ class ApplySetupTest(unittest.TestCase):
         out = self.tool("apply_network_setup")(plan_code=plan["plan_code"], tier="essentials", site_id="site-1")
         zone_id = out["created"][0]["id"]
         calls = {"n": 0}
-        real_get = unifi_tools.get_firewall_zone
         def flaky(site_id=None, **kw):
             calls["n"] += 1
             raise uc.UniFiHTTPError("GET .../zones -> 500 Internal Server Error")
@@ -1077,7 +1076,7 @@ class ProtectTest(unittest.TestCase):
         self.assertEqual(req.call_args.kwargs["headers"]["Accept"], "*/*")
         self.assertEqual(req.call_args.kwargs["params"], {"highQuality": "true"})
         with mock.patch.object(uc.SESSION, "request", return_value=FakeResponse()):
-            content = asyncio.run(main.mcp._tool_manager.call_tool("get_application_info", {}))  # json tools unaffected
+            asyncio.run(main.mcp._tool_manager.call_tool("get_application_info", {}))  # json tools unaffected
         bad = FakeResponse()
         bad.headers = {"Content-Type": "application/json"}
         with mock.patch.object(uc.SESSION, "request", return_value=bad), self.assertRaisesRegex(uc.UniFiHTTPError, "Expected an image"):

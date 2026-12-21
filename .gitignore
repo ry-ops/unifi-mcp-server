@@ -20,3 +20,6 @@ setup-runs.json
 
 # Project site built by site/build.py
 _site/
+
+# Hypothesis example database
+.hypothesis/
