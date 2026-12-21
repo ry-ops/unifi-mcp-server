@@ -8,9 +8,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-os.environ.setdefault("UNIFI_API_KEY", "test-key")
-os.environ.setdefault("UNIFI_CONSOLE_ID", "CONSOLE:1")
-os.environ.setdefault("UNIFI_SITE_ID", "11111111-1111-1111-1111-111111111111")
+# The same settings as test_tools.py: unittest imports this module first, and the client reads them once on import.
+os.environ["UNIFI_API_KEY"] = "test-key"
+os.environ["UNIFI_CONSOLE_ID"] = "CONSOLE:1"
+os.environ["UNIFI_SITE_ID"] = "11111111-1111-1111-1111-111111111111"
+os.environ["UNIFI_READ_ONLY"] = "false"
 
 from hypothesis import given, settings, strategies as st
 
