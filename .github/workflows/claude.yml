@@ -10,15 +10,18 @@ on:
   pull_request_review:
     types: [submitted]
 
+# Read-only by default; the one job that acts gets its write access below.
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
-  id-token: write
+  contents: read
 
 jobs:
   claude:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
     # Only when asked: an issue labeled 'claude', or a comment or review that mentions @claude.
     # (It used to run on every pull request, with write access, whether or not anyone asked.)
     if: |
