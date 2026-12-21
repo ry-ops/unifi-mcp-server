@@ -14,13 +14,12 @@
 import json, re, secrets, time
 
 _sleep = time.sleep  # tests replace it
-from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from unifi_mcp import client as uc
 from unifi_mcp import paths
 from unifi_mcp import tools as t
-from unifi_mcp.guards import UniFiGuardError, _code
+from unifi_mcp.guards import UniFiGuardError
 from unifi_mcp.redact import redact_text
 from unifi_mcp.setup_plan import GENERATED, plan, plan_code
 

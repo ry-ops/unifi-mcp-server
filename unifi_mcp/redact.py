@@ -9,7 +9,7 @@
 # UNIFI_SHOW_SECRETS=true turns all of this off.
 
 import copy, functools, inspect, re
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, Optional
 
 from unifi_mcp import client as uc
 from unifi_mcp.tools import FUNCTIONS, OPERATIONS, SECRET_FIELDS
