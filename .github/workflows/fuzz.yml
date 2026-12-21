@@ -1,0 +1,27 @@
+name: Fuzz
+
+# Coverage-guided fuzzing (Atheris) of secret redaction and input parsing: on pull requests that touch that code,
+# weekly, and on demand.
+on:
+  pull_request:
+    branches: [main]
+    paths: ["unifi_mcp/redact.py", "unifi_mcp/audit.py", "tests/test_properties.py", "fuzz/**", ".github/workflows/fuzz.yml"]
+  schedule:
+    - cron: "29 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  atheris:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Fuzz redaction and parsing for 2 minutes
+        run: uv run --with atheris==3.1.0 python fuzz/fuzz_redact.py -max_total_time=120 -timeout=10
