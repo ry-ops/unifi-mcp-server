@@ -22,7 +22,7 @@ STATE_DIR = _xdg("XDG_STATE_HOME", ".local/state")
 
 
 def spec(rel: str) -> Path:
-    """A bundled spec, given as the generator names it (specs/network-v11.1.61.openapi.json)."""
+    """A bundled spec, given as the generator names it (specs/network-v11.1.65.openapi.json)."""
     for base in (PACKAGE, CHECKOUT):
         if base and (base / rel).exists():
             return base / rel

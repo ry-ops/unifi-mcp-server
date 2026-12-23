@@ -233,6 +233,9 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 - [ ] Docker's MCP catalog: on hold; Docker archived docker/mcp-registry on 2026-12-16, and the entry waits on a new route
 - [x] Smithery and mcp.so: skipped. Smithery stopped taking submissions on 2026-10-31, and mcp.so now charges for a listing
 
+### ✅ 18. Network API v11.1.65 (December 22, 2026)
+- [x] Bundle `specs/network-v11.1.65.openapi.json` and drop 11.1.61 (#111). The two specs are the same apart from the version number: no operation, schema or field changed, so the 79 Network tools are unchanged
+
 ## ✅ 2.2.0: Network API v11.0.97 (done)
 
 - [x] Tools regenerated from the UniFi Network API v11.0.97 spec (same 73 operations, no paths added or removed)

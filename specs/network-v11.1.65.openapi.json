@@ -10449,7 +10449,7 @@
     "description": "",
     "license": {},
     "title": "UniFi Network API",
-    "version": "11.1.61"
+    "version": "11.1.65"
   },
   "openapi": "3.1.0",
   "paths": {

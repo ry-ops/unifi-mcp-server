@@ -25,7 +25,7 @@ body:
     attributes:
       label: Settings
       description: UNIFI_PROFILE, UNIFI_READ_ONLY, UNIFI_APIS, and your console model and Network version if you know them.
-      placeholder: "mean, read-only, UDM Pro, Network 11.1.61"
+      placeholder: "mean, read-only, UDM Pro, Network 11.1.65"
   - type: textarea
     id: what
     attributes:
