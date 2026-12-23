@@ -1022,7 +1022,7 @@ wheels = [
 
 [[package]]
 name = "unifi-cloud-mcp"
-version = "3.11.1"
+version = "3.11.2"
 source = { editable = "." }
 dependencies = [
     { name = "mcp", extra = ["cli"] },

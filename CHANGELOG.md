@@ -4,6 +4,8 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [3.11.2] - 2026-12-22
+
 ### Changed
 - UniFi Network API v11.1.65 (was v11.1.61). The spec is the same apart from its version number, so every tool is unchanged.
 
@@ -123,7 +125,8 @@ Includes 3.2.0.
 
 - Initial release.
 
-[Unreleased]: https://github.com/ry-ops/unifi-mcp-server/compare/v3.11.1...HEAD
+[Unreleased]: https://github.com/ry-ops/unifi-mcp-server/compare/v3.11.2...HEAD
+[3.11.2]: https://github.com/ry-ops/unifi-mcp-server/compare/v3.11.1...v3.11.2
 [3.11.1]: https://github.com/ry-ops/unifi-mcp-server/compare/v3.11.0...v3.11.1
 [3.11.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.11.0
 [3.10.0]: https://github.com/ry-ops/unifi-mcp-server/releases/tag/v3.10.0
