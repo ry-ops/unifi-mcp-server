@@ -4,6 +4,9 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+- UniFi Network API v11.1.65 (was v11.1.61). The spec is the same apart from its version number, so every tool is unchanged.
+
 ## [3.11.1] - 2026-12-20
 
 ### Fixed

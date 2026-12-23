@@ -77,7 +77,7 @@ PROMPTS = [
 # To move to a new API version, drop the new spec into specs/ and change "file" here.
 SPECS = [
     {"api": "network", "title": "UniFi Network API", "slug": "network",
-     "file": "specs/network-v11.1.61.openapi.json", "prefix": "", "skip": set()},
+     "file": "specs/network-v11.1.65.openapi.json", "prefix": "", "skip": set()},
     # The connector operations are the transport the Network tools already use
     {"api": "cloud", "title": "Site Manager API", "slug": "site-manager",
      "file": "specs/site-manager-v1.0.0.openapi.json", "prefix": "cloud_",

@@ -1,7 +1,7 @@
 {
   "$schema": "https://modelcontextprotocol.io/schemas/agent-card.schema.json",
   "name": "UniFi MCP Server",
-  "description": "MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.61 operations, through UniFi's cloud connector at api.ui.com or (local mode) straight to the console on the LAN, plus the 10 Site Manager API operations and helpers for site status, search, ports, clients per device, security audits and change previews. Protect, InnerSpace and Mobility tools are opt-in. Read-only by default; a demo mode answers from a made-up network.",
+  "description": "MCP server for UniFi: one tool for each of the 79 UniFi Network API v11.1.65 operations, through UniFi's cloud connector at api.ui.com or (local mode) straight to the console on the LAN, plus the 10 Site Manager API operations and helpers for site status, search, ports, clients per device, security audits and change previews. Protect, InnerSpace and Mobility tools are opt-in. Read-only by default; a demo mode answers from a made-up network.",
   "version": "3.11.1",
   "url": "https://github.com/ry-ops/unifi-mcp-server",
   "protocol": {
@@ -481,7 +481,7 @@
     "documentation": "https://github.com/ry-ops/unifi-mcp-server/blob/main/README.md",
     "playbook": "https://github.com/ry-ops/unifi-mcp-server/blob/main/docs/network-playbook.md",
     "api_specs": [
-      "https://developer.ui.com/network/v11.1.61/openapi.json",
+      "https://developer.ui.com/network/v11.1.65/openapi.json",
       "https://developer.ui.com/site-manager/v1.0.0/openapi.json"
     ],
     "package": "https://pypi.org/project/unifi-cloud-mcp/",

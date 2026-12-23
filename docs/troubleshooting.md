@@ -152,7 +152,7 @@ The plugin runs `uvx unifi-cloud-mcp@latest`, so `uv` must be on your `PATH`. Ru
 A **401** means the request had no `Authorization: Bearer <token>` header, or the wrong token. A **421** means the Host header isn't allowed: the server accepts localhost and its listening address; add the name clients use, such as a Tailscale name, with `UNIFI_MCP_ALLOWED_HOSTS=name:*`. The server won't start at all without `UNIFI_MCP_AUTH_TOKEN` of 32+ characters.
 
 ### What the API can't reach
-The UniFi Network API (v11.1.61) has no endpoint for these, so no tool can read or change them. Use the UniFi app or the console's web UI:
+The UniFi Network API (v11.1.65) has no endpoint for these, so no tool can read or change them. Use the UniFi app or the console's web UI:
 
 - **Switching:** IGMP snooping and querier, STP and port modes (Edge, Infrastructure), BPDU guard, loop protection, port profiles, a port's native and tagged VLANs, and port names. For ports the API can only power-cycle PoE.
 - **Gateway:** port forwarding, static and policy-based routes, UPnP, IDS/IPS (threat management), SafeOps.
