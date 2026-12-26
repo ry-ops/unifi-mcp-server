@@ -7,7 +7,7 @@
 # Settings come from the environment (secrets.env isn't in the image). Read-only unless UNIFI_READ_ONLY=false.
 
 # Base images are pinned by digest; Dependabot (docker) moves the digests.
-FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7 AS build
+FROM python:3.15-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 AS build
 COPY --from=ghcr.io/astral-sh/uv:0.12.10@sha256:2bb3ebca0a796a155094a27773d290c4b074572e6107f171d88d086682fd2500 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/app/.venv
 WORKDIR /src
@@ -21,7 +21,7 @@ COPY main.py CHANGELOG.md secrets.env.example ./
 RUN uv sync --frozen --no-dev --no-editable \
  && cd / && /app/.venv/bin/python -I -c "from unifi_mcp import paths; assert paths.CHECKOUT is None; print('specs at', paths.PACKAGE)"
 
-FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
+FROM python:3.15-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017
 LABEL org.opencontainers.image.source="https://github.com/ry-ops/unifi-mcp-server" \
       org.opencontainers.image.description="MCP server for UniFi: every Network, Site Manager, Protect, InnerSpace and Mobility API call as a tool. Read-only by default." \
       org.opencontainers.image.licenses="MIT" \
