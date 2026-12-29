@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-labelledby="t d">
   <title id="t">UniFi MCP Server: ask your UniFi network anything</title>
-  <desc id="d">You ask your AI about your UniFi network and the UniFi MCP Server answers with its tools: 101 by default, all 79 UniFi Network API calls among them, and 15 playbooks. It reaches the console through UniFi's cloud at api.ui.com, straight over the LAN with the console's certificate pinned, or answers from a made-up demo network. Three examples, answered by the demo network: an offline access point, a 10 Mbps cable found by the find_physical_problems playbook, and a security audit. Built on UniFi's current APIs: Network v11.1.65, Site Manager v1.0.0, Protect v7.4.119, InnerSpace v1.3.23, Mobility v1.0.0.</desc>
+  <desc id="d">You ask your AI about your UniFi network and the UniFi MCP Server answers with its tools: 101 by default, all 79 UniFi Network API calls among them, and 15 playbooks. It reaches the console through UniFi's cloud at api.ui.com, straight over the LAN with the console's certificate pinned, or answers from a made-up demo network. Three examples, answered by the demo network: an offline access point, a 10 Mbps cable found by the find_physical_problems playbook, and a security audit. Built on UniFi's current APIs: Network v11.1.65, Site Manager v1.0.0, Protect v7.4.120, InnerSpace v1.3.23, Mobility v1.0.0.</desc>
   <defs><linearGradient id="title" x1="0" x2="1"><stop offset="0" stop-color="#1f7cff"/><stop offset=".6" stop-color="#3ec7ff"/><stop offset="1" stop-color="#b58cff"/></linearGradient><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; fill: #e6ebf5; }
@@ -94,7 +94,7 @@
   <text x="40" y="494" font-size="11" font-weight="700" class="muted" letter-spacing=".1em">ON UNIFI'S CURRENT APIS</text>
   <rect x="222" y="480" width="122" height="22" rx="6" fill="#132a1f" stroke="#3ddc84" stroke-opacity=".6"/><text x="230" y="495" font-size="11" class="mono" style="fill:#3ddc84">Network v11.1.65</text>
   <rect x="352" y="480" width="141" height="22" rx="6" fill="#132a1f" stroke="#3ddc84" stroke-opacity=".6"/><text x="360" y="495" font-size="11" class="mono" style="fill:#3ddc84">Site Manager v1.0.0</text>
-  <rect x="501" y="480" width="122" height="22" rx="6" fill="#132a1f" stroke="#3ddc84" stroke-opacity=".6"/><text x="509" y="495" font-size="11" class="mono" style="fill:#3ddc84">Protect v7.4.119</text>
+  <rect x="501" y="480" width="122" height="22" rx="6" fill="#132a1f" stroke="#3ddc84" stroke-opacity=".6"/><text x="509" y="495" font-size="11" class="mono" style="fill:#3ddc84">Protect v7.4.120</text>
   <rect x="631" y="480" width="135" height="22" rx="6" fill="#132a1f" stroke="#3ddc84" stroke-opacity=".6"/><text x="639" y="495" font-size="11" class="mono" style="fill:#3ddc84">InnerSpace v1.3.23</text>
   <rect x="773" y="480" width="115" height="22" rx="6" fill="#132a1f" stroke="#3ddc84" stroke-opacity=".6"/><text x="781" y="495" font-size="11" class="mono" style="fill:#3ddc84">Mobility v1.0.0</text>
 </svg>

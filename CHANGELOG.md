@@ -4,6 +4,9 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+- UniFi Protect API v7.4.120 (was v7.4.119). The spec is identical to v7.4.119's, so every Protect tool is unchanged.
+
 ## [3.11.2] - 2026-12-22
 
 ### Changed

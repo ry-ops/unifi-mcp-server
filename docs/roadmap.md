@@ -236,6 +236,9 @@ Decided December 5, 2026: reviews come before Protect; setup only ever creates; 
 ### ✅ 18. Network API v11.1.65 (December 22, 2026)
 - [x] Bundle `specs/network-v11.1.65.openapi.json` and drop 11.1.61 (#111). The two specs are the same apart from the version number: no operation, schema or field changed, so the 79 Network tools are unchanged
 
+### ✅ 19. Protect API v7.4.120 (December 29, 2026)
+- [x] Bundle `specs/protect-v7.4.120.openapi.json` and drop 7.4.119 (#116). The two files are byte-identical (the spec's own version field is 0.0.0 in both), so the 80 Protect tools are unchanged. The weekly check compares the bundled file with the one published for v7.4.120
+
 ## ✅ 2.2.0: Network API v11.0.97 (done)
 
 - [x] Tools regenerated from the UniFi Network API v11.0.97 spec (same 73 operations, no paths added or removed)

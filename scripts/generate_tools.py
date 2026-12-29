@@ -86,7 +86,7 @@ SPECS = [
     # method and path, the way developer.ui.com names its pages. The 3 WebSocket subscriptions become
     # the collect_protect_events helper.
     {"api": "protect", "title": "Protect API", "slug": "protect", "optional": True,
-     "file": "specs/protect-v7.4.119.openapi.json", "prefix": "protect_", "version": "7.4.119",
+     "file": "specs/protect-v7.4.120.openapi.json", "prefix": "protect_", "version": "7.4.120",
      "skip": {"get-v1subscribedevices", "get-v1subscribeevents", "get-v1subscribeupdates"}},
     # Optional, read-only: floor plans and where devices are placed on them. The spec says version 1.
     {"api": "innerspace", "title": "InnerSpace API", "slug": "innerspace", "optional": True,
