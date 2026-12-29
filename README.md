@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/hero.svg" width="100%" alt="You ask your AI about your UniFi network and the UniFi MCP Server answers with its tools: 101 by default, all 79 UniFi Network API calls among them, and 15 playbooks. It reaches the console through UniFi's cloud at api.ui.com, straight over the LAN with the console's certificate pinned, or answers from a made-up demo network. Three examples, answered by the demo network: an offline access point, a 10 Mbps cable found by the find_physical_problems playbook, and a security audit. Built on UniFi's current APIs: Network v11.1.65, Site Manager v1.0.0, Protect v7.4.119, InnerSpace v1.3.23, Mobility v1.0.0.">
+  <img src="docs/hero.svg" width="100%" alt="You ask your AI about your UniFi network and the UniFi MCP Server answers with its tools: 101 by default, all 79 UniFi Network API calls among them, and 15 playbooks. It reaches the console through UniFi's cloud at api.ui.com, straight over the LAN with the console's certificate pinned, or answers from a made-up demo network. Three examples, answered by the demo network: an offline access point, a 10 Mbps cable found by the find_physical_problems playbook, and a security audit. Built on UniFi's current APIs: Network v11.1.65, Site Manager v1.0.0, Protect v7.4.120, InnerSpace v1.3.23, Mobility v1.0.0.">
 </p>
 
 <p align="center">
@@ -43,7 +43,7 @@
 ## ✨ What it does
 
 - 🧬 **Generated from UniFi's official specs.** Each API tool is built from the OpenAPI specs UniFi publishes on developer.ui.com, so names, parameters and request bodies match the API exactly, and a new API version is a regenerate, not a rewrite. A weekly job checks developer.ui.com and opens an issue when UniFi ships a new version or changes a spec in place.
-- 📡 **On UniFi's current APIs.** Every tool is built from the newest spec UniFi publishes on developer.ui.com: Network v11.1.65, Site Manager v1.0.0, Protect v7.4.119, InnerSpace v1.3.23 and Mobility v1.0.0. A weekly check compares them with developer.ui.com; when UniFi ships a newer version, or edits a spec without changing its version, it opens an issue to regenerate the tools.
+- 📡 **On UniFi's current APIs.** Every tool is built from the newest spec UniFi publishes on developer.ui.com: Network v11.1.65, Site Manager v1.0.0, Protect v7.4.120, InnerSpace v1.3.23 and Mobility v1.0.0. A weekly check compares them with developer.ui.com; when UniFi ships a newer version, or edits a spec without changing its version, it opens an issue to regenerate the tools.
 - 🌐 **Covers the whole Network API.** One tool for each of the 79 operations in the UniFi Network API v11.1.65: devices, clients, networks, Wi-Fi, firewall zones and policies, ACL rules, DNS policies, traffic matching lists, hotspot vouchers and guests, switching, VPN and WAN.
 - ☁️ **Works from anywhere.** By default every call goes to `api.ui.com` with your API key and reaches the console through UniFi's cloud connector. The server finds your console and site by itself, and `unifi_health` says what your key can reach and when it expires.
 - 🏠 **Or straight to the console.** Set `UNIFI_LOCAL_URL` and the Network, Protect and InnerSpace tools talk to the console on your LAN, at the local address UniFi's specs list, with a key made on the console and its certificate pinned. It keeps working when the internet or UniFi's cloud doesn't. See [Local mode](#local-mode).
@@ -128,7 +128,7 @@
 - `whats_new`: devices waiting for adoption, newly adopted devices, clients that joined today
 - `monthly_review`: firmware, audit gaps, stale firewall rules, VPNs, vouchers, key expiry, outages
 
-**With `UNIFI_APIS=protect`: 81 more tools** for UniFi Protect v7.4.119: 1 helper and 80 Protect API tools in 22 groups. 39 only read, 7 create something harmless, and 35 can disrupt (arm or disarm, sirens, relays, PTZ, stream and talkback access). Plus 4 playbooks.
+**With `UNIFI_APIS=protect`: 81 more tools** for UniFi Protect v7.4.120: 1 helper and 80 Protect API tools in 22 groups. 39 only read, 7 create something harmless, and 35 can disrupt (arm or disarm, sirens, relays, PTZ, stream and talkback access). Plus 4 playbooks.
 
 | Group | Tools |
 |---|---|

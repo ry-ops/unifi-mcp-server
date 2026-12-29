@@ -262,7 +262,7 @@
     },
     {
       "name": "protect",
-      "description": "Optional, with UNIFI_APIS=protect: UniFi Protect v7.4.119 cameras, snapshots (as images), lights, sensors, sirens, relays, chimes, arm profiles, live views, and a few seconds of the live event feed. Arming, sirens, relays, PTZ, stream and talkback access need confirmation; permanently disabling a microphone also needs UNIFI_PROTECT_ALLOW_MIC_DISABLE=true.",
+      "description": "Optional, with UNIFI_APIS=protect: UniFi Protect v7.4.120 cameras, snapshots (as images), lights, sensors, sirens, relays, chimes, arm profiles, live views, and a few seconds of the live event feed. Arming, sirens, relays, PTZ, stream and talkback access need confirmation; permanently disabling a microphone also needs UNIFI_PROTECT_ALLOW_MIC_DISABLE=true.",
       "category": "cameras-and-security",
       "prompts": [
         "check_cameras",
